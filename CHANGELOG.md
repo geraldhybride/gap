@@ -2,7 +2,7 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
-## 0.2.0 — 12 décembre 2026 (pas encore en ligne)
+## 0.2.0 — 12 décembre 2026 à 23 h 27
 
 Étape 2 du cahier des charges : clients et tâches.
 

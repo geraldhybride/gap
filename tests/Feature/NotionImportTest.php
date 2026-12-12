@@ -90,6 +90,13 @@ class NotionImportTest extends TestCase
         $this->assertSame(1.0, NotionImport::score('CANET EN ROUSSILLON', $canet));
         $this->assertLessThan(0.5, NotionImport::score('BOITACLOUS', $canet));
         $this->assertSame('Mairie de St Paul Fenouillet', NotionImport::niceName('MAIRIE DE ST PAUL FENOUILLET'));
-        $this->assertSame('Sdis 66', NotionImport::niceName('SDIS 66'));
+        $this->assertSame('SDIS 66', NotionImport::niceName('SDIS 66'));
+        $this->assertSame('FFP', NotionImport::niceName('FFP'));
+        $this->assertSame('Pilote Drone', NotionImport::niceName('PILOTE DRONE'));
+
+        HmClient::create(['id' => 399, 'name' => 'MAIRIE DE THEZAN LES BEZIERS', 'sites' => []]);
+        HmClient::create(['id' => 488, 'name' => 'MAIRIE DE THEZA', 'sites' => []]);
+        $this->assertSame(1.0, NotionImport::score('THEZA', HmClient::find(488)));
+        $this->assertSame(0.99, NotionImport::score('THEZA', HmClient::find(399)));
     }
 }

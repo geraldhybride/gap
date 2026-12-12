@@ -103,10 +103,15 @@ class NotionImport
         }
         $targets = array_filter($targets, fn ($t) => strlen($t) >= 3);
 
+        // Nom identique (hors mots ignorés) : 1 ; l'un contient l'autre : 0,99 (un nom identique passe devant,
+        // « THEZA » choisit Theza et non Thezan-lès-Béziers).
+        if ($compact !== '' && in_array($compact, $targets, true)) {
+            return 1.0;
+        }
         foreach ($targets as $target) {
-            if ($compact !== '' && ($target === $compact || (strlen($compact) >= 5 && str_contains($target, $compact))
+            if ($compact !== '' && ((strlen($compact) >= 5 && str_contains($target, $compact))
                 || (strlen($target) >= 5 && str_contains($compact, $target)))) {
-                return 1.0;
+                return 0.99;
             }
         }
 
@@ -227,18 +232,24 @@ class NotionImport
         return preg_match('/([0-9a-f]{32})/i', str_replace('-', '', $url), $m) ? strtolower($m[1]) : $url;
     }
 
-    /** « CANET EN ROUSSILLON » → « Canet en Roussillon » (nom d'un nouveau client de GAP). */
+    /** « CANET EN ROUSSILLON » → « Canet en Roussillon », sigles gardés (« FFP », « SDIS 66 ») : nom d'un nouveau client de GAP. */
     public static function niceName(string $name): string
     {
         $small = ['de', 'du', 'des', 'la', 'le', 'les', 'en', 'et', 'd', 'l', 'à'];
         $words = explode(' ', mb_strtolower(trim($name)));
 
-        return implode(' ', array_map(fn ($w, $i) => $i > 0 && in_array($w, $small, true) ? $w : (preg_match('/\d/', $w) ? mb_strtoupper($w) : mb_convert_case($w, MB_CASE_TITLE)), $words, array_keys($words)));
+        return implode(' ', array_map(fn ($w, $i) => $i > 0 && in_array($w, $small, true) ? $w : (preg_match('/\d/', $w) || self::isAcronym($w) ? mb_strtoupper($w) : mb_convert_case($w, MB_CASE_TITLE)), $words, array_keys($words)));
+    }
+
+    /** Mot court avec au plus une voyelle : sigle (ALMB, FFP, CDG, SDIS). */
+    private static function isAcronym(string $word): bool
+    {
+        return ! in_array($word, ['st', 'ste', 'mas'], true) && mb_strlen($word) <= 4 && preg_match_all('/[aeiouyéèàù]/u', $word) <= 1 && mb_strlen($word) >= 2;
     }
 
     private static function compact(string $text): string
     {
-        return implode('', self::words($text, false));
+        return implode('', self::words($text));
     }
 
     /** @return list<string> */
