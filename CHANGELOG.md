@@ -2,6 +2,23 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.3.0 — 12 décembre 2026 (pas encore en ligne)
+
+Étape 3 du cahier des charges : le temps passé, en lean.
+
+### Ajouts
+- Chrono : ▶ sur une tâche (liste, kanban, semaine, fiche client) ; le chrono en cours s'affiche en haut de chaque
+  écran avec le temps écoulé et un bouton Arrêter. Un seul chrono à la fois : en démarrer un arrête le précédent.
+- Chrono oublié (plus de 4 heures, ou commencé un autre jour) : signalé en rouge en haut et sur l'accueil ; l'arrêter
+  demande l'heure réelle de fin.
+- Saisie de temps à la main (« 1h30 », « 45 », « 2:15 »), sur une tâche ou pour un client sans tâche ; chaque saisie
+  est facturable ou non (non facturable par défaut pour HC et Nematis).
+- Rubrique Temps : Totaux (semaine, mois ou année ; par jour, semaine ou mois ; par client ; part facturable ;
+  tâches terminées, lead time moyen et ratio TT / LD) et Saisies (liste par jour, totaux, modification, filtres).
+- Touch time (TT) et lead time (LD) dans la liste des tâches et sur les cartes ; temps du mois et de l'année, avec
+  la part facturable, sur la fiche client.
+- Accueil : temps passé aujourd'hui et cette semaine, tâches du jour et en retard.
+
 ## 0.2.0 — 12 décembre 2026 à 23 h 27
 
 Étape 2 du cahier des charges : clients et tâches.

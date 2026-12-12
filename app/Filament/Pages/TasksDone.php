@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\TaskState;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Models\Task;
+use App\Support\Duration;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -42,25 +43,16 @@ class TasksDone extends Page
         $this->days = array_key_exists($this->days, self::PERIODS) ? $this->days : 30;
     }
 
-    /** « 3 j », « 5 h », « 12 min » : durée de la création à la clôture. */
+    /** « 3 j », « 5 h 00 », « 12 min » : durée de la création à la clôture. */
     public static function leadTime(Task $task): ?string
     {
-        if (! $task->closed_at || ! $task->created_at) {
-            return null;
-        }
-        $minutes = (int) $task->created_at->diffInMinutes($task->closed_at, true);
-
-        return match (true) {
-            $minutes >= 1440 => round($minutes / 1440, $minutes < 14400 ? 1 : 0).' j',
-            $minutes >= 60 => round($minutes / 60).' h',
-            default => $minutes.' min',
-        };
+        return $task->closed_at ? Duration::long($task->leadMinutes()) : null;
     }
 
     protected function getViewData(): array
     {
         $days = array_key_exists($this->days, self::PERIODS) ? $this->days : 30;
-        $tasks = Task::query()->with(['client', 'type'])
+        $tasks = Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')
             ->where('state', TaskState::Done)
             ->where('closed_at', '>=', now()->subDays($days)->startOfDay())
             ->orderByDesc('closed_at')->get();

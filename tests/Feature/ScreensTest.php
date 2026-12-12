@@ -21,7 +21,7 @@ class ScreensTest extends TestCase
             ->assertSee('Construction de GAP')
             ->assertSee('Clients et tâches')
             ->assertSee('lb-rail', false)
-            ->assertSee('Temps (bientôt disponible)', false)
+            ->assertSee('Agenda (bientôt disponible)', false)
             ->assertSee('css/gap/theme.css', false);
     }
 

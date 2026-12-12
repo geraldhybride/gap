@@ -61,6 +61,8 @@ class GapPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.gap.rail')->render())
             ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (): string => view('filament.gap.section-tabs')->render())
             // Saisie rapide d'une tâche : bouton de la barre du haut et touche N (App\Livewire\QuickTask).
+            // Chrono en cours (App\Livewire\RunningTimer), avant le bouton de saisie rapide.
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.gap.running-timer')->render())
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.gap.quick-task-button')->render())
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.gap.quick-task')->render())
             ->globalSearchKeyBindings(['mod+k'])

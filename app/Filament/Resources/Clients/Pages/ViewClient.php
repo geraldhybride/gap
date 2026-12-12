@@ -6,6 +6,7 @@ use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Models\Task;
+use App\Services\Time\TimeStats;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -13,8 +14,8 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * Fiche d'un client : lien vers Hybride Manager et sites connus de HM, tâches ouvertes par suivi. Le temps passé
- * du mois et de l'année s'ajoutera à l'étape 3.
+ * Fiche d'un client : lien vers Hybride Manager et sites connus de HM, temps passé du mois et de l'année (part
+ * facturable), tâches ouvertes par suivi.
  */
 class ViewClient extends ViewRecord
 {
@@ -46,7 +47,7 @@ class ViewClient extends ViewRecord
 
     protected function getViewData(): array
     {
-        $tasks = $this->record->openTasks()->with(['client', 'type'])
+        $tasks = $this->record->openTasks()->with(['client', 'type'])->withSum('timeEntries', 'minutes')
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->get();
 
         return [
@@ -58,6 +59,7 @@ class ViewClient extends ViewRecord
             'openCount' => $tasks->count(),
             'doneCount' => $this->record->tasks()->whereNotNull('closed_at')->count(),
             'sites' => $this->record->hmClient?->sites ?? [],
+            'time' => TimeStats::forClient($this->record),
         ];
     }
 }

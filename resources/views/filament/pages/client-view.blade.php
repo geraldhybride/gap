@@ -12,7 +12,13 @@
     <div class="gc-kpis">
         <div class="gc-kpi"><div class="gc-kpi-value">{{ $openCount }}</div><div class="gc-kpi-label">Tâches ouvertes</div></div>
         <div class="gc-kpi"><div class="gc-kpi-value">{{ $doneCount }}</div><div class="gc-kpi-label">Tâches terminées dans GAP</div></div>
-        <div class="gc-kpi"><div class="gc-kpi-value">—</div><div class="gc-kpi-label">Temps passé du mois et de l'année (étape 3)</div></div>
+        @foreach (['month' => 'Temps passé ce mois-ci', 'year' => 'Temps passé cette année'] as $key => $label)
+            <div class="gc-kpi">
+                <div class="gc-kpi-value">{{ \App\Support\Duration::format($time[$key]['minutes'], '0 min') }}</div>
+                <div class="gc-kpi-label">{{ $label }}</div>
+                @if ($time[$key]['minutes'])<div class="gc-kpi-label">dont {{ \App\Support\Duration::format($time[$key]['billable'], '0 min') }} facturables</div>@endif
+            </div>
+        @endforeach
     </div>
 
     @if ($sites)

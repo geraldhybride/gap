@@ -69,6 +69,23 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   Gardés : date de création, lien Notion (`notion_url`, `notion_id` unique : import relançable sans doublon), LD
   (`notion_lead_time`) ; TT vide.
 
+## Temps passé (0.3.0)
+
+- Saisies : `App\Models\TimeEntry` (table `time_entries` : tâche et/ou client, `started_at`, `ended_at` null tant
+  qu'un chrono tourne, `minutes` = durée retenue, `billable`, `source` chrono|manual, `note`). Le client suit celui de
+  la tâche (événement `saving`). Touch time = somme des `minutes` (`Task::touchMinutes()`, `withSum('timeEntries',
+  'minutes')`) ; lead time = création → clôture, ou → maintenant si ouverte (`Task::leadMinutes()`).
+- Chrono : `App\Services\Time\TimeTracker` (un seul à la fois : `start()` arrête le précédent ; `stop(entrée, fin)` ;
+  `log()` pour la saisie à la main ; facturable par défaut sauf client interne ou sans client). Oublié =
+  `TimeEntry::isForgotten()` (plus de `gap.timer.forgotten_hours` heures, 4 par défaut, ou commencé un autre jour).
+  Barre du haut : `App\Livewire\RunningTimer` (vue `filament.gap.running-timer`, événement `gap-timer-changed`).
+  Actions communes : `App\Filament\Support\TimeActions` ; cartes : `startTimer()` et action `logTime` du trait
+  `EditsTasks`.
+- Totaux : `App\Services\Time\TimeStats` (période [du, au[ par `period(semaine|mois|annee)`, `totals()`, `byClient()`,
+  `series()`, `flow()` = ratio TT / LD des tâches clôturées dans la période, `forClient()` pour la fiche client).
+  Écrans Temps › Totaux (`TimeReport`, `/temps`, `?par=&le=`, unité retenue « time.unit ») et Temps › Saisies
+  (`TimeEntryResource`, `/temps/saisies`). Durées : `App\Support\Duration` (`format`, `long`, `parse`).
+
 ## Secrets
 
 - Jetons Google, jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais

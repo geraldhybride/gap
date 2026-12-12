@@ -22,9 +22,12 @@
     .gt-card-client { font-weight: 600; color: var(--primary-700); }
     html.dark .gt-card-client { color: var(--primary-300); }
     .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
-    .gt-card-done-btn { border: 0; background: none; cursor: pointer; padding: .55rem .5rem; color: var(--lb-muted); border-radius: .6rem; }
+    .gt-card-tools { display: flex; flex-direction: column; padding: .25rem .2rem; }
+    .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .3rem; color: var(--lb-muted); border-radius: .6rem; display: inline-flex; }
+    .gt-card-btn:hover { color: var(--primary-600); background: color-mix(in oklab, var(--primary-500) 10%, transparent); }
     .gt-card-done-btn:hover { color: var(--success-600); }
-    .gt-card-done-btn svg { width: 1.1rem; height: 1.1rem; }
+    .gt-card-btn svg { width: 1rem; height: 1rem; }
+    .gt-card-tt { font-variant-numeric: tabular-nums; }
     .gt-days { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
     .gt-day-today { box-shadow: inset 0 0 0 2px var(--primary-500); }
     .gt-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .6rem; }

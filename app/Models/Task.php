@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Tâche (champs repris de la base Notion « Tâches »). Passer à « Terminé » pose closed_at (fin du lead time) ; en
@@ -53,6 +54,27 @@ class Task extends Model
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
         ];
+    }
+
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
+    /** Touch time : somme des saisies terminées (time_entries_sum_minutes si chargé par withSum). */
+    public function touchMinutes(): int
+    {
+        return (int) ($this->time_entries_sum_minutes ?? $this->timeEntries()->sum('minutes'));
+    }
+
+    /** Lead time : de la création à la clôture (ou à maintenant pour une tâche ouverte), en minutes. */
+    public function leadMinutes(): ?int
+    {
+        if (! $this->created_at) {
+            return null;
+        }
+
+        return (int) $this->created_at->diffInMinutes($this->closed_at ?? now(), true);
     }
 
     public function client(): BelongsTo

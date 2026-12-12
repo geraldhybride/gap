@@ -36,6 +36,11 @@ class Client extends Model
         return $this->tasks()->whereIn('state', TaskState::open());
     }
 
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderByDesc('is_internal')->orderBy('name');

@@ -22,4 +22,12 @@ return [
         'countries' => ['FR'],
     ],
 
+    /*
+     * Temps passé : un chrono qui tourne depuis plus de ce nombre d'heures, ou qui a commencé un autre jour, est signalé
+     * comme oublié (barre du haut, accueil).
+     */
+    'timer' => [
+        'forgotten_hours' => (int) env('GAP_TIMER_FORGOTTEN_HOURS', 4),
+    ],
+
 ];

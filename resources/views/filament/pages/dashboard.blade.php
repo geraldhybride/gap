@@ -14,6 +14,25 @@
         .gd-badge { margin-left: .5rem; font-size: .7rem; font-weight: 600; padding: .1rem .45rem; border-radius: 999px; background: var(--primary-50); color: var(--primary-700); }
     </style>
 
+    <style>
+        .gd-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+        .gd-kpi { display: block; background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; color: inherit; text-decoration: none; }
+        .gd-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .gd-kpi-label { font-size: .8rem; color: var(--gray-500); }
+        .gd-alert { border-radius: 1rem; padding: .85rem 1.1rem; background: var(--danger-50); color: var(--danger-700); font-size: .9rem; }
+    </style>
+
+    @if ($timer?->isForgotten())
+        <div class="gd-alert" role="alert">Chrono oublié ? Il tourne depuis le {{ $timer->started_at->format('d/m à H:i') }} sur « {{ $timer->label() }} ». Arrêtez-le depuis la barre du haut, en indiquant l'heure de fin.</div>
+    @endif
+
+    <div class="gd-kpis">
+        <a class="gd-kpi" href="{{ $timeUrl }}"><div class="gd-kpi-value">{{ \App\Support\Duration::format($today['minutes'], '0 min') }}</div><div class="gd-kpi-label">Temps passé aujourd'hui</div></a>
+        <a class="gd-kpi" href="{{ $timeUrl }}"><div class="gd-kpi-value">{{ \App\Support\Duration::format($week['minutes'], '0 min') }}</div><div class="gd-kpi-label">Cette semaine{{ $week['share'] !== null ? ', '.round($week['share'] * 100).' % facturable' : '' }}</div></a>
+        <div class="gd-kpi"><div class="gd-kpi-value">{{ $dueToday }}</div><div class="gd-kpi-label">Tâches pour aujourd'hui</div></div>
+        <div class="gd-kpi"><div class="gd-kpi-value" @if ($late) style="color: var(--danger-600)" @endif>{{ $late }}</div><div class="gd-kpi-label">Tâches en retard</div></div>
+    </div>
+
     <x-filament::section heading="Construction de GAP" description="Huit étapes, chacune mise en ligne et validée avant la suivante." icon="heroicon-o-map">
         <ol class="gd-steps">
             @foreach ($steps as $step)

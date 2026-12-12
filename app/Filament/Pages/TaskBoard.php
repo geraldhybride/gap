@@ -71,7 +71,7 @@ class TaskBoard extends Page
 
     protected function getViewData(): array
     {
-        $query = Task::query()->with(['client', 'type'])
+        $query = Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')
             ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId))
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->orderBy('id');
 

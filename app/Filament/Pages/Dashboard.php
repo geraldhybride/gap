@@ -2,8 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Task;
+use App\Services\Time\TimeStats;
+use App\Services\Time\TimeTracker;
 use App\Support\AppVersion;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -55,7 +59,15 @@ class Dashboard extends BaseDashboard
     {
         $current = AppVersion::number();
 
+        $today = CarbonImmutable::today();
+
         return [
+            'today' => (new TimeStats($today, $today->addDay()))->totals(),
+            'week' => (new TimeStats(...TimeStats::period('semaine', $today)))->totals(),
+            'timer' => app(TimeTracker::class)->running(),
+            'late' => Task::query()->open()->whereDate('due_on', '<', $today)->count(),
+            'dueToday' => Task::query()->open()->whereDate('due_on', $today)->count(),
+            'timeUrl' => TimeReport::getUrl(),
             'steps' => collect(self::STEPS)->map(fn (array $step, string $version) => [
                 'version' => $version,
                 'name' => $step[0],

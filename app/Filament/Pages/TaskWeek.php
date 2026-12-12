@@ -74,7 +74,7 @@ class TaskWeek extends Page
         $today = CarbonImmutable::today();
         $current = $monday->equalTo($today->startOfWeek());
 
-        $base = fn () => Task::query()->with(['client', 'type'])->where('track', TaskTrack::InProduction)
+        $base = fn () => Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')->where('track', TaskTrack::InProduction)
             ->where(fn ($q) => $q->whereIn('state', TaskState::open())->orWhere('state', TaskState::Done));
 
         $week = $base()->whereBetween('due_on', [$monday->toDateString(), $sunday->toDateString()])

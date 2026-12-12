@@ -10,9 +10,11 @@ use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\Tasks;
 use App\Filament\Pages\TasksDone;
 use App\Filament\Pages\TaskWeek;
+use App\Filament\Pages\TimeReport;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\TaskOptions\TaskOptionResource;
 use App\Filament\Resources\Tasks\TaskResource;
+use App\Filament\Resources\TimeEntries\TimeEntryResource;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -34,7 +36,8 @@ final class GapNavigation
             ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
                 'screens' => [TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
-            ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'soon' => true],
+            ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
+                'screens' => [TimeReport::class, TimeEntryResource::class]],
             ['key' => 'agenda', 'label' => 'Agenda', 'icon' => Heroicon::OutlinedCalendarDays, 'soon' => true],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles, 'soon' => true],
         ];

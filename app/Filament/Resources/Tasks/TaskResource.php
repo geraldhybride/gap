@@ -7,8 +7,10 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Filament\Support\TaskForm;
+use App\Filament\Support\TimeActions;
 use App\Models\Task;
 use App\Models\TaskOption;
+use App\Support\Duration;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -59,7 +61,7 @@ class TaskResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'type', 'action', 'channel', 'when']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'type', 'action', 'channel', 'when'])->withSum('timeEntries', 'minutes'))
             ->columns([
                 TextColumn::make('name')->label('Tâche')->searchable()->wrap()->weight('medium')
                     ->description(fn (Task $record) => $record->summary ? str($record->summary)->limit(90) : null),
@@ -74,6 +76,11 @@ class TaskResource extends Resource
                 TextColumn::make('type.label')->label('Type')->badge()->color('gray')->placeholder('—')->toggleable(),
                 TextColumn::make('action.label')->label('Action')->placeholder('—')->toggleable(),
                 TextColumn::make('channel.label')->label('Canal')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('time_entries_sum_minutes')->label('TT')->tooltip('Touch time : temps saisi sur la tâche')
+                    ->formatStateUsing(fn ($state) => Duration::format((int) $state))->placeholder('—')->alignEnd()->toggleable(),
+                TextColumn::make('lead')->label('LD')->tooltip('Lead time : de la création à la clôture (à maintenant si ouverte)')
+                    ->state(fn (Task $record) => Duration::long($record->leadMinutes()))->color('gray')->alignEnd()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->groups([
                 Group::make('track')->label('Suivi')->collapsible()
@@ -95,12 +102,15 @@ class TaskResource extends Resource
             ->persistFiltersInSession()
             ->recordAction('edit')
             ->recordActions([
+                TimeActions::startAction()->label('')->iconButton()->tooltip('Démarrer le chrono')
+                    ->visible(fn (Task $record) => $record->state->isOpen()),
                 Action::make('finish')->label('Terminer')->icon(Heroicon::OutlinedCheck)->color('success')->iconButton()
                     ->tooltip('Marquer terminée')
                     ->visible(fn (Task $record) => $record->state->isOpen())
                     ->action(fn (Task $record) => $record->update(['state' => TaskState::Done])),
                 ActionGroup::make([
                     EditAction::make()->label('Modifier')->modalWidth('3xl'),
+                    TimeActions::logAction(),
                     Action::make('notion')->label('Page Notion')->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                         ->url(fn (Task $record) => $record->notion_url, shouldOpenInNewTab: true)
                         ->visible(fn (Task $record) => filled($record->notion_url)),

@@ -1,4 +1,5 @@
-{{-- Carte d'une tâche (kanban, semaine, terminées) : un clic ouvre la fiche, ✓ la termine, glisser la déplace (kanban). --}}
+{{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
+     ⏱ saisit du temps, ✓ termine ; glisser la déplace (kanban). --}}
 <article wire:key="task-{{ $task->id }}" @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen()])
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
@@ -8,12 +9,23 @@
             @if ($task->dueLabel())<span class="gt-card-due">{{ $task->dueLabel() }}</span>@endif
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
+            @if ($task->time_entries_sum_minutes)<span class="gt-card-tt" title="Touch time">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>@endif
         </span>
     </button>
     @if ($task->state->isOpen())
-        <button type="button" class="gt-card-done-btn" title="Terminer" aria-label="Terminer « {{ $task->name }} »"
-                wire:click="finishTask({{ $task->id }})">
-            <x-filament::icon icon="heroicon-m-check" />
-        </button>
+        <span class="gt-card-tools">
+            <button type="button" class="gt-card-btn" title="Démarrer le chrono" aria-label="Démarrer le chrono sur « {{ $task->name }} »"
+                    wire:click="startTimer({{ $task->id }})">
+                <x-filament::icon icon="heroicon-m-play" />
+            </button>
+            <button type="button" class="gt-card-btn" title="Saisir du temps" aria-label="Saisir du temps sur « {{ $task->name }} »"
+                    wire:click="mountAction('logTime', { task: {{ $task->id }} })">
+                <x-filament::icon icon="heroicon-m-clock" />
+            </button>
+            <button type="button" class="gt-card-btn gt-card-done-btn" title="Terminer" aria-label="Terminer « {{ $task->name }} »"
+                    wire:click="finishTask({{ $task->id }})">
+                <x-filament::icon icon="heroicon-m-check" />
+            </button>
+        </span>
     @endif
 </article>
