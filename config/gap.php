@@ -1,0 +1,25 @@
+<?php
+
+/*
+ * Réglages propres à GAP (Gérald App).
+ */
+
+return [
+
+    /*
+     * Connexion : par Google uniquement, réservée à cette adresse (une seule personne). Toute autre adresse est
+     * refusée, même d'un domaine Google Workspace connu.
+     */
+    'allowed_email' => env('GAP_ALLOWED_EMAIL', 'gerald@hybride-conseil.fr'),
+
+    /*
+     * Blocage hors France (App\Http\Middleware\RestrictToFrance) : seules les adresses situées dans ces pays passent,
+     * d'après la base DB-IP Lite (storage/app/geoip, commande geoip:update). Coupé par GAP_COUNTRY_FILTER=false, ou
+     * en secours par « php artisan gap:filtre off ».
+     */
+    'country_filter' => [
+        'enabled' => (bool) env('GAP_COUNTRY_FILTER', true),
+        'countries' => ['FR'],
+    ],
+
+];

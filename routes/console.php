@@ -1,0 +1,13 @@
+<?php
+
+use Illuminate\Support\Facades\Schedule;
+
+/*
+ * Tâches planifiées : une seule tâche cron sur le serveur, « php artisan schedule:run » chaque minute.
+ */
+
+// Base des pays DB-IP Lite (blocage hors France) : publiée en début de mois.
+Schedule::command('geoip:update')->monthlyOn(5, '04:10')->withoutOverlapping();
+
+// File d'attente « database » traitée par le planificateur (pas de processus permanent chez o2switch).
+Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping();
