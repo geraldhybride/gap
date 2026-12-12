@@ -141,7 +141,7 @@ class TaskResource extends Resource
         return match ($due) {
             'late' => $query->whereDate('due_on', '<', $today),
             'today' => $query->whereDate('due_on', $today),
-            'week' => $query->whereBetween('due_on', [$today->startOfWeek()->toDateString(), $today->endOfWeek()->toDateString()]),
+            'week' => $query->whereDate('due_on', '>=', $today->startOfWeek())->whereDate('due_on', '<=', $today->endOfWeek()),
             'none' => $query->whereNull('due_on'),
             default => $query,
         };

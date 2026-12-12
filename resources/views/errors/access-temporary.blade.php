@@ -13,7 +13,7 @@
         <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">
             Votre adresse ({{ $ip }}) peut ouvrir GAP jusqu'à {{ $until }}. La connexion par Google reste obligatoire.
         </p>
-        <a href="{{ url('/') }}" style="display:inline-block; padding:.7rem 1.2rem; border-radius:.6rem; background:#ea5153; color:#fff; text-decoration:none; font-weight:bold;">Ouvrir GAP</a>
+        <a href="{{ url('/') }}" style="display:inline-block; padding:.7rem 1.2rem; border-radius:.6rem; background:#134b91; color:#fff; text-decoration:none; font-weight:bold;">Ouvrir GAP</a>
     </main>
 </body>
 </html>

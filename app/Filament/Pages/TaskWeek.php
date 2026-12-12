@@ -77,7 +77,7 @@ class TaskWeek extends Page
         $base = fn () => Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')->where('track', TaskTrack::InProduction)
             ->where(fn ($q) => $q->whereIn('state', TaskState::open())->orWhere('state', TaskState::Done));
 
-        $week = $base()->whereBetween('due_on', [$monday->toDateString(), $sunday->toDateString()])
+        $week = $base()->whereDate('due_on', '>=', $monday)->whereDate('due_on', '<=', $sunday)
             ->orderBy('due_time')->orderBy('id')->get()->groupBy(fn (Task $t) => $t->due_on->toDateString());
 
         $days = collect(range(0, 6))->map(fn (int $i) => $monday->addDays($i))->map(fn (CarbonImmutable $day) => [

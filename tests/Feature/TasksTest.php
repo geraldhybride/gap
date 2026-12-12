@@ -118,10 +118,11 @@ class TasksTest extends TestCase
         $this->signIn();
         $monday = CarbonImmutable::today()->startOfWeek();
         Task::create(['name' => 'Mercredi', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(2)]);
+        Task::create(['name' => 'Dimanche', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(6)]);
         Task::create(['name' => 'Pas en production', 'track' => TaskTrack::ToPlan, 'due_on' => $monday->addDays(2)]);
         Task::create(['name' => 'Semaine prochaine', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addWeek()]);
 
-        Livewire::test(TaskWeek::class)->assertSee('Mercredi')->assertDontSee('Pas en production')->assertDontSee('Semaine prochaine')
+        Livewire::test(TaskWeek::class)->assertSee('Mercredi')->assertSee('Dimanche')->assertDontSee('Pas en production')->assertDontSee('Semaine prochaine')
             ->call('shift', 1)->assertSee('Semaine prochaine');
     }
 
