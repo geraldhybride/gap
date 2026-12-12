@@ -42,6 +42,33 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Écrans : Accueil (`Dashboard`, avancement des étapes `Dashboard::STEPS`), Réglages › Sécurité (`Security`),
   Nouveautés (`Changelog`, lit CHANGELOG.md).
 
+## Clients et tâches (0.2.0)
+
+- Clients : `App\Models\Client` (nom propre à GAP, `is_internal` pour HC et Nematis, `hm_client_id` unique facultatif).
+  Copie des clients de HM : `App\Models\HmClient` (id = id dans HM, `sites` JSON, `missing_since` si disparu),
+  remplie par `App\Services\Hm\HmSyncer` (`GET {hm.url}/api/gap/clients`, Bearer ; garde-fou : réponse refusée si
+  elle contient moins de la moitié des clients connus, au-delà de 10) ; `hm:sync` à 03:40, `hm:sync --cle` lit la clé
+  sur l'entrée standard. Réglages `App\Services\Hm\HmSettings` (`hm.url`, `hm.api_key` chiffrée, `hm.last_sync`),
+  écran Réglages › Connexions (`App\Filament\Pages\Connections`, clé jamais réaffichée).
+- Tâches : `App\Models\Task`, État `App\Enums\TaskState`, Suivi `App\Enums\TaskTrack` (`orderSql()` pour trier les
+  groupes), listes modifiables `task_options` (`App\Enums\TaskOptionField` : Type, Action, Canal, Quand ; écran
+  Réglages › Listes de valeurs). `closed_at` posé par le modèle quand l'État passe à Terminé, effacé sinon ;
+  `created_at` peut être ancien (reprise Notion). Formulaire commun `App\Filament\Support\TaskForm`.
+- Vues (rubrique Tâches, onglets `filament.gap.section-tabs` tirés de `GapNavigation::tabs()`) : Liste
+  (`TaskResource`, groupée par Suivi, filtres retenus en session), Kanban (`TaskBoard`, `?par=suivi|etat`, glisser
+  = `move()`), Semaine (`TaskWeek`, tâches En production par jour d'échéance, `?du=`), Terminées (`TasksDone`,
+  `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière vue choisie
+  (`users.preferences` `tasks.view`). Cartes : vue `filament.gap.tasks.card`, édition par le trait
+  `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`).
+- Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
+  `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
+- Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]
+  [--limite=N] [--confirmer]`. Fichier JSON (colonnes + lignes) lu depuis Notion par le connecteur de Claude, gardé
+  hors Git dans `storage/app/import/`. Trois temps validés par Gérald : correspondances de clients
+  (`correspondances.json`, choix hm / interne / nouveau), essai sur 10 tâches sans écriture, import complet.
+  Gardés : date de création, lien Notion (`notion_url`, `notion_id` unique : import relançable sans doublon), LD
+  (`notion_lead_time`) ; TT vide.
+
 ## Secrets
 
 - Jetons Google, jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais

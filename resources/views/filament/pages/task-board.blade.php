@@ -1,0 +1,38 @@
+<x-filament-panels::page>
+    @include('filament.gap.tasks.styles')
+
+    <div class="gt-toolbar">
+        <div class="gt-switch" role="group" aria-label="Colonnes">
+            <button type="button" wire:click="$set('by', 'suivi')" @class(['gt-switch-on' => $by === 'suivi'])>Par suivi</button>
+            <button type="button" wire:click="$set('by', 'etat')" @class(['gt-switch-on' => $by === 'etat'])>Par état</button>
+        </div>
+        <select wire:model.live="clientId" class="gt-select" aria-label="Client">
+            <option value="">Tous les clients</option>
+            @foreach ($clients as $id => $name)
+                <option value="{{ $id }}">{{ $name }}</option>
+            @endforeach
+        </select>
+    </div>
+
+    <div class="gt-board" x-data="{ dragging: null, over: null }">
+        @foreach ($columns as $column)
+            <section class="gt-col" wire:key="col-{{ $by }}-{{ $column['value'] }}"
+                     x-on:dragover.prevent="over = '{{ $column['value'] }}'"
+                     x-on:dragleave="over = (over === '{{ $column['value'] }}' ? null : over)"
+                     x-on:drop.prevent="if (dragging) { $wire.move(dragging, '{{ $column['value'] }}') } dragging = null; over = null"
+                     x-bind:class="{ 'gt-col-over': over === '{{ $column['value'] }}' }">
+                <header class="gt-col-head">
+                    <x-filament::badge :color="$column['color']">{{ $column['label'] }}</x-filament::badge>
+                    <span class="gt-count">{{ $column['tasks']->count() }}</span>
+                </header>
+                <div class="gt-col-body">
+                    @forelse ($column['tasks'] as $task)
+                        @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true])
+                    @empty
+                        <p class="gt-empty">Déposez une carte ici</p>
+                    @endforelse
+                </div>
+            </section>
+        @endforeach
+    </div>
+</x-filament-panels::page>

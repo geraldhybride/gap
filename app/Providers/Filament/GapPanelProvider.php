@@ -59,6 +59,10 @@ class GapPanelProvider extends PanelProvider
             ->maxContentWidth('full')
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => GapNavigation::build($builder))
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): string => view('filament.gap.rail')->render())
+            ->renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, fn (): string => view('filament.gap.section-tabs')->render())
+            // Saisie rapide d'une tâche : bouton de la barre du haut et touche N (App\Livewire\QuickTask).
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.gap.quick-task-button')->render())
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => view('filament.gap.quick-task')->render())
             ->globalSearchKeyBindings(['mod+k'])
             ->globalSearchFieldKeyBindingSuffix()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

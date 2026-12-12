@@ -29,6 +29,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'preferences' => 'array',
             'password' => 'hashed',
         ];
     }
@@ -36,6 +37,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function canAccessPanel(Panel $panel): bool
     {
         return mb_strtolower((string) $this->email) === GoogleController::allowedEmail();
+    }
+
+    /** Choix retenu (ex. « tasks.view »), dans users.preferences. */
+    public function preference(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->preferences ?? [], $key, $default);
+    }
+
+    public function rememberPreference(string $key, mixed $value): void
+    {
+        if ($this->preference($key) === $value) {
+            return;
+        }
+        $preferences = $this->preferences ?? [];
+        data_set($preferences, $key, $value);
+        $this->forceFill(['preferences' => $preferences])->save();
     }
 
     public function getFilamentAvatarUrl(): ?string

@@ -7,6 +7,13 @@
         <x-filament::icon :icon="$section['icon']" />
         <span class="lb-rail-label" aria-hidden="true">{{ $section['label'] }}</span>
     </span>
+@elseif (isset($section['url']))
+    {{-- Rubrique à page d'entrée (Tâches : dernière vue choisie) ; les onglets mènent aux autres écrans. --}}
+    <a href="{{ $section['url'] }}" @class(['lb-rail-btn', 'lb-rail-on' => $section['active']])
+       data-tip="{{ $section['label'] }}" aria-label="{{ $section['label'] }}" @if ($section['active']) aria-current="page" @endif>
+        <x-filament::icon :icon="$section['icon']" />
+        <span class="lb-rail-label" aria-hidden="true">{{ $section['label'] }}</span>
+    </a>
 @elseif (count($section['items']) === 1)
     @php($item = $section['items'][0])
     <a href="{{ $item['url'] }}" @class(['lb-rail-btn', 'lb-rail-on' => $item['active']])

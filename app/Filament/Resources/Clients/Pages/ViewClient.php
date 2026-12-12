@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Filament\Resources\Clients\Pages;
+
+use App\Enums\TaskTrack;
+use App\Filament\Pages\Concerns\EditsTasks;
+use App\Filament\Resources\Clients\ClientResource;
+use App\Models\Task;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+
+/**
+ * Fiche d'un client : lien vers Hybride Manager et sites connus de HM, tâches ouvertes par suivi. Le temps passé
+ * du mois et de l'année s'ajoutera à l'étape 3.
+ */
+class ViewClient extends ViewRecord
+{
+    use EditsTasks;
+
+    protected static string $resource = ClientResource::class;
+
+    protected string $view = 'filament.pages.client-view';
+
+    public function getTitle(): string|Htmlable
+    {
+        return $this->record->name;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return $this->record->is_internal ? 'Client interne' : ($this->record->hm_client_id ? 'Client de Hybride Manager' : 'Client propre à GAP');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('hm')->label('Ouvrir dans Hybride Manager')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
+                ->url(fn () => $this->record->hmUrl(), shouldOpenInNewTab: true)
+                ->visible(fn () => filled($this->record->hmUrl())),
+            EditAction::make()->label('Modifier'),
+        ];
+    }
+
+    protected function getViewData(): array
+    {
+        $tasks = $this->record->openTasks()->with(['client', 'type'])
+            ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->get();
+
+        return [
+            'groups' => collect(TaskTrack::cases())->map(fn (TaskTrack $t) => [
+                'label' => $t->getLabel(),
+                'color' => $t->getColor(),
+                'tasks' => $tasks->filter(fn (Task $task) => $task->track === $t)->values(),
+            ])->filter(fn ($g) => $g['tasks']->isNotEmpty())->values()->all(),
+            'openCount' => $tasks->count(),
+            'doneCount' => $this->record->tasks()->whereNotNull('closed_at')->count(),
+            'sites' => $this->record->hmClient?->sites ?? [],
+        ];
+    }
+}

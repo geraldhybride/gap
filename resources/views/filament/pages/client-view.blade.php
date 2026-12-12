@@ -1,0 +1,48 @@
+<x-filament-panels::page>
+    @include('filament.gap.tasks.styles')
+    <style>
+        .gc-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+        .gc-kpi { background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; }
+        .gc-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .gc-kpi-label { font-size: .8rem; color: var(--lb-muted); }
+        .gc-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
+        .gc-sites a { color: var(--primary-600); }
+    </style>
+
+    <div class="gc-kpis">
+        <div class="gc-kpi"><div class="gc-kpi-value">{{ $openCount }}</div><div class="gc-kpi-label">Tâches ouvertes</div></div>
+        <div class="gc-kpi"><div class="gc-kpi-value">{{ $doneCount }}</div><div class="gc-kpi-label">Tâches terminées dans GAP</div></div>
+        <div class="gc-kpi"><div class="gc-kpi-value">—</div><div class="gc-kpi-label">Temps passé du mois et de l'année (étape 3)</div></div>
+    </div>
+
+    @if ($sites)
+        <x-filament::section heading="Sites (Hybride Manager)" icon="heroicon-o-globe-alt" collapsible>
+            <ul class="gc-sites">
+                @foreach ($sites as $site)
+                    <li>
+                        @if (! empty($site['adresse']))<a href="{{ $site['adresse'] }}" target="_blank" rel="noopener">{{ $site['nom'] ?? $site['adresse'] }}</a>@else{{ $site['nom'] }}@endif
+                        @if (($site['statut'] ?? 'active') !== 'active') <span class="gt-lead">({{ $site['statut'] === 'paused' ? 'en pause' : 'archivé' }})</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
+
+    @if ($record->notes)
+        <x-filament::section heading="Notes" collapsible>
+            <p style="white-space: pre-line; margin: 0;">{{ $record->notes }}</p>
+        </x-filament::section>
+    @endif
+
+    @forelse ($groups as $group)
+        <x-filament::section :heading="$group['label'].' ('.$group['tasks']->count().')'">
+            <div class="gt-list-items">
+                @foreach ($group['tasks'] as $task)
+                    @include('filament.gap.tasks.card', ['task' => $task, 'showState' => true])
+                @endforeach
+            </div>
+        </x-filament::section>
+    @empty
+        <x-filament::section><p class="gt-empty">Aucune tâche ouverte pour ce client.</p></x-filament::section>
+    @endforelse
+</x-filament-panels::page>

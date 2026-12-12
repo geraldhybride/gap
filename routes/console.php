@@ -9,5 +9,8 @@ use Illuminate\Support\Facades\Schedule;
 // Base des pays DB-IP Lite (blocage hors France) : publiée en début de mois.
 Schedule::command('geoip:update')->monthlyOn(5, '04:10')->withoutOverlapping();
 
+// Clients de Hybride Manager (API en lecture).
+Schedule::command('hm:sync')->dailyAt('03:40')->withoutOverlapping();
+
 // File d'attente « database » traitée par le planificateur (pas de processus permanent chez o2switch).
 Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping();

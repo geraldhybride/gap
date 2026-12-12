@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\TaskState;
+use App\Enums\TaskTrack;
+use App\Filament\Pages\Connections;
+use App\Filament\Pages\TaskBoard;
+use App\Filament\Pages\Tasks;
+use App\Filament\Pages\TasksDone;
+use App\Filament\Pages\TaskWeek;
+use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\Clients\Pages\ManageClients;
+use App\Filament\Resources\Clients\Pages\ViewClient;
+use App\Filament\Resources\TaskOptions\Pages\ManageTaskOptions;
+use App\Filament\Resources\Tasks\Pages\ManageTasks;
+use App\Livewire\QuickTask;
+use App\Models\Client;
+use App\Models\HmClient;
+use App\Models\Task;
+use App\Services\Hm\HmSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/** Étape 2 (0.2.0) : clients, tâches et leurs quatre vues, saisie rapide, réglages. */
+class TasksTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_internal_clients_and_options_are_seeded(): void
+    {
+        $this->assertSame(['HC', 'Nematis'], Client::query()->where('is_internal', true)->orderBy('name')->pluck('name')->all());
+        $this->assertDatabaseHas('task_options', ['field' => 'type', 'label' => 'Technique']);
+        $this->assertDatabaseHas('task_options', ['field' => 'action', 'label' => 'RDV']);
+    }
+
+    public function test_closing_a_task_stamps_closed_at_and_reopening_clears_it(): void
+    {
+        $task = Task::create(['name' => 'Essai']);
+        $this->assertNull($task->closed_at);
+
+        $task->update(['state' => TaskState::Done]);
+        $this->assertNotNull($task->fresh()->closed_at);
+
+        $task->update(['state' => TaskState::InProgress]);
+        $this->assertNull($task->fresh()->closed_at);
+    }
+
+    public function test_every_task_screen_opens(): void
+    {
+        $this->signIn();
+        $client = Client::create(['name' => 'Mairie de Test']);
+        Task::create(['name' => 'Tâche visible', 'client_id' => $client->id, 'track' => TaskTrack::InProduction, 'due_on' => today()]);
+
+        foreach (['/taches/liste', '/taches/kanban', '/taches/semaine', '/taches/terminees', '/clients', '/clients/'.$client->id,
+            '/reglages/connexions', '/reglages/listes'] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        $this->get('/taches/semaine')->assertSee('Tâche visible');
+        $this->get('/clients/'.$client->id)->assertSee('Tâche visible')->assertSee('Mairie de Test');
+    }
+
+    public function test_tasks_hub_opens_the_last_chosen_view(): void
+    {
+        $user = $this->signIn();
+
+        $this->get('/taches')->assertRedirect('/taches/liste');
+
+        $this->get('/taches/kanban')->assertOk();
+        $this->assertSame('kanban', $user->fresh()->preference('tasks.view'));
+        $this->get('/taches')->assertRedirect('/taches/kanban');
+    }
+
+    public function test_list_hides_finished_tasks_by_default(): void
+    {
+        $this->signIn();
+        $open = Task::create(['name' => 'Ouverte']);
+        $done = Task::create(['name' => 'Finie', 'state' => TaskState::Done]);
+
+        Livewire::test(ManageTasks::class)->assertCanSeeTableRecords([$open])->assertCanNotSeeTableRecords([$done]);
+    }
+
+    public function test_dragging_a_card_changes_track_or_state(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'À déplacer']);
+
+        Livewire::test(TaskBoard::class, ['by' => 'suivi'])->call('move', $task->id, 'in_production');
+        $this->assertSame(TaskTrack::InProduction, $task->fresh()->track);
+
+        Livewire::test(TaskBoard::class, ['by' => 'etat'])->call('move', $task->id, 'urgent')->call('move', $task->id, 'n_importe_quoi');
+        $this->assertSame(TaskState::Urgent, $task->fresh()->state);
+    }
+
+    public function test_board_card_edits_and_finishes_a_task(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Avant']);
+
+        Livewire::test(TaskBoard::class)
+            ->mountAction('editTask', ['task' => $task->id])
+            ->assertActionDataSet(['name' => 'Avant'])
+            ->setActionData(['name' => 'Après'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+        $this->assertSame('Après', $task->fresh()->name);
+
+        Livewire::test(TaskWeek::class)->call('finishTask', $task->id);
+        $this->assertSame(TaskState::Done, $task->fresh()->state);
+        $this->get('/taches/terminees')->assertSee('Après');
+    }
+
+    public function test_week_view_groups_production_tasks_by_day(): void
+    {
+        $this->signIn();
+        $monday = CarbonImmutable::today()->startOfWeek();
+        Task::create(['name' => 'Mercredi', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(2)]);
+        Task::create(['name' => 'Pas en production', 'track' => TaskTrack::ToPlan, 'due_on' => $monday->addDays(2)]);
+        Task::create(['name' => 'Semaine prochaine', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addWeek()]);
+
+        Livewire::test(TaskWeek::class)->assertSee('Mercredi')->assertDontSee('Pas en production')->assertDontSee('Semaine prochaine')
+            ->call('shift', 1)->assertSee('Semaine prochaine');
+    }
+
+    public function test_quick_task_creates_a_task_in_the_inbox(): void
+    {
+        $this->signIn();
+        $client = Client::query()->where('name', 'HC')->first();
+
+        Livewire::test(QuickTask::class)->call('open')->assertActionMounted('quickTask');
+
+        Livewire::test(QuickTask::class)
+            ->callAction('quickTask', ['name' => 'Rappeler le client', 'client_id' => $client->id])
+            ->assertDispatched('gap-task-saved');
+
+        $task = Task::query()->where('name', 'Rappeler le client')->firstOrFail();
+        $this->assertSame(TaskTrack::Inbox, $task->track);
+        $this->assertSame($client->id, $task->client_id);
+    }
+
+    public function test_quick_task_button_and_key_are_on_every_screen(): void
+    {
+        $this->signIn();
+
+        $this->get('/')->assertSee("Livewire.dispatch('gap-quick-task')", false)->assertSee('Nouvelle tâche (touche N)');
+    }
+
+    public function test_client_can_be_linked_to_hybride_manager(): void
+    {
+        $this->signIn();
+        HmClient::create(['id' => 42, 'name' => 'Boitaclous', 'url' => 'https://hybride.app/admin/clients/42', 'sites' => [['nom' => 'boitaclous.com', 'adresse' => 'https://boitaclous.com', 'statut' => 'active']]]);
+
+        Livewire::test(ManageClients::class)
+            ->callAction('create', ['hm_client_id' => 42, 'name' => 'Boitaclous', 'is_internal' => false])
+            ->assertHasNoActionErrors();
+
+        $client = Client::query()->where('hm_client_id', 42)->firstOrFail();
+        $this->assertSame('https://hybride.app/admin/clients/42', $client->hmUrl());
+        Livewire::test(ViewClient::class, ['record' => $client->id])->assertSee('boitaclous.com');
+        $this->assertStringContainsString('/clients/'.$client->id, ClientResource::getUrl('view', ['record' => $client]));
+    }
+
+    public function test_option_lists_can_grow(): void
+    {
+        $this->signIn();
+
+        Livewire::test(ManageTaskOptions::class)
+            ->callAction('create', ['field' => 'type', 'label' => 'Hébergement'])
+            ->assertHasNoActionErrors();
+        $this->assertDatabaseHas('task_options', ['field' => 'type', 'label' => 'Hébergement']);
+    }
+
+    public function test_connections_page_never_shows_the_key(): void
+    {
+        $this->signIn();
+
+        Livewire::test(Connections::class)
+            ->callAction('hmSettings', ['url' => 'https://hybride.app', 'key' => 'hmgap_secret_de_test'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('hmgap_secret_de_test', HmSettings::apiKey());
+        $this->get('/reglages/connexions')->assertOk()->assertSee('enregistrée (chiffrée)')->assertDontSee('hmgap_secret_de_test');
+        $this->assertDatabaseMissing('app_settings', ['value' => json_encode('hmgap_secret_de_test')]);
+    }
+
+    public function test_tasks_done_lists_recently_closed_tasks_with_lead_time(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Vieille tâche']);
+        $task->created_at = now()->subDays(3);
+        $task->save();
+        $task->update(['state' => TaskState::Done]);
+
+        $this->assertSame('3 j', TasksDone::leadTime($task->fresh()));
+        $this->get('/taches/terminees')->assertSee('Vieille tâche')->assertSee('Lead time : 3 j');
+    }
+
+    public function test_tasks_view_urls(): void
+    {
+        $this->assertStringEndsWith('/taches/semaine', Tasks::viewUrl('semaine'));
+        $this->assertStringEndsWith('/taches/liste', Tasks::viewUrl('inconnue'));
+    }
+}

@@ -1,0 +1,25 @@
+<x-filament-panels::page>
+    <style>
+        .gs-dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1rem; font-size: .9rem; margin: 0; }
+        .gs-dl dt { color: var(--gray-500); }
+        .gs-dl dd { margin: 0; font-weight: 500; }
+        .gs-ok { color: var(--success-600); }
+        .gs-bad { color: var(--danger-600); }
+        .gs-note { font-size: .8rem; color: var(--gray-500); margin: .75rem 0 0; }
+    </style>
+
+    <x-filament::section heading="Hybride Manager" description="Liste des clients, en lecture seule, relue chaque nuit à 3 h 40." icon="heroicon-o-building-office-2">
+        <dl class="gs-dl">
+            <dt>Adresse</dt><dd>{{ $url }}</dd>
+            <dt>Clé de l'API</dt><dd class="{{ $configured ? 'gs-ok' : 'gs-bad' }}">{{ $configured ? 'enregistrée (chiffrée)' : 'absente' }}</dd>
+            <dt>Dernière lecture</dt>
+            <dd class="{{ $last && ! $last['ok'] ? 'gs-bad' : '' }}">{{ $last ? $last['when'].' : '.$last['message'] : 'jamais' }}</dd>
+            <dt>Clients de HM</dt><dd>{{ $count }} ({{ $linked }} reliés à un client de GAP)</dd>
+        </dl>
+        <p class="gs-note">GAP n'écrit jamais dans Hybride Manager.</p>
+    </x-filament::section>
+
+    <x-filament::section heading="À venir" icon="heroicon-o-clock">
+        <p class="gs-note" style="margin: 0">Google Agenda (étape 4), connecteur Claude (étape 5), tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
+    </x-filament::section>
+</x-filament-panels::page>

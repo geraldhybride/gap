@@ -1,0 +1,36 @@
+{{-- Styles des vues de tâches (kanban, semaine, terminées), appuyés sur les variables du thème. --}}
+<style>
+    .gt-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+    .gt-switch { display: inline-flex; padding: .2rem; border-radius: 999px; background: var(--lb-card, #fff); box-shadow: var(--lb-shadow); }
+    .gt-switch button, .gt-switch a { border: 0; background: none; cursor: pointer; font: inherit; font-size: .85rem; padding: .35rem .85rem; border-radius: 999px; color: var(--lb-ink); text-decoration: none; }
+    .gt-switch .gt-switch-on { background: var(--primary-600); color: #fff; }
+    .gt-select { font: inherit; font-size: .85rem; padding: .4rem 2rem .4rem .8rem; border-radius: 999px; border: 1px solid var(--lb-line); background-color: var(--lb-card, #fff); color: var(--lb-ink); }
+    .gt-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; overflow-x: auto; padding-bottom: .5rem; align-items: start; }
+    .gt-col { background: color-mix(in oklab, var(--lb-card, #fff) 55%, transparent); border-radius: 1.25rem; padding: .75rem; min-height: 8rem; transition: box-shadow .12s; }
+    .gt-col-over { box-shadow: inset 0 0 0 2px var(--primary-400); }
+    .gt-col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+    .gt-count { font-size: .8rem; color: var(--lb-muted); font-variant-numeric: tabular-nums; }
+    .gt-col-body { display: grid; gap: .5rem; }
+    .gt-empty { font-size: .8rem; color: var(--lb-muted); text-align: center; padding: 1rem 0; margin: 0; }
+    .gt-card { position: relative; display: flex; align-items: flex-start; gap: .25rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
+    .gt-card[draggable="true"] { cursor: grab; }
+    .gt-card-late { border-left-color: var(--danger-500); }
+    .gt-card-done .gt-card-name { text-decoration: line-through; color: var(--lb-muted); }
+    .gt-card-main { flex: 1; min-width: 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: .65rem .75rem; display: grid; gap: .35rem; }
+    .gt-card-name { font-size: .9rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+    .gt-card-meta { display: flex; flex-wrap: wrap; gap: .25rem .6rem; font-size: .75rem; color: var(--lb-muted); align-items: center; }
+    .gt-card-client { font-weight: 600; color: var(--primary-700); }
+    html.dark .gt-card-client { color: var(--primary-300); }
+    .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
+    .gt-card-done-btn { border: 0; background: none; cursor: pointer; padding: .55rem .5rem; color: var(--lb-muted); border-radius: .6rem; }
+    .gt-card-done-btn:hover { color: var(--success-600); }
+    .gt-card-done-btn svg { width: 1.1rem; height: 1.1rem; }
+    .gt-days { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
+    .gt-day-today { box-shadow: inset 0 0 0 2px var(--primary-500); }
+    .gt-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .6rem; }
+    .gt-day-name { font-weight: 600; text-transform: capitalize; }
+    .gt-list { display: grid; gap: 1.25rem; }
+    .gt-list h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .5rem; text-transform: capitalize; }
+    .gt-list-items { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+    .gt-lead { font-size: .75rem; color: var(--lb-muted); }
+</style>

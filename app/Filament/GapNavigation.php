@@ -3,8 +3,16 @@
 namespace App\Filament;
 
 use App\Filament\Pages\Changelog;
+use App\Filament\Pages\Connections;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Security;
+use App\Filament\Pages\TaskBoard;
+use App\Filament\Pages\Tasks;
+use App\Filament\Pages\TasksDone;
+use App\Filament\Pages\TaskWeek;
+use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\TaskOptions\TaskOptionResource;
+use App\Filament\Resources\Tasks\TaskResource;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -12,18 +20,20 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * Navigation de GAP, sur le modèle du Labo de Hybride Manager : une barre de pictos sur grand écran (vue
- * filament.gap.rail) et le même classement dans le menu latéral sur mobile. Une seule liste, sections() ;
- * « soon » = rubrique des étapes suivantes du cahier des charges (grisée). Un nouvel écran se range ici.
+ * filament.gap.rail), des onglets entre les écrans d'une rubrique (vue filament.gap.section-tabs) et le même
+ * classement dans le menu latéral sur mobile. Une seule liste, sections() ; « soon » = étape à venir (grisée) ;
+ * « hub » = page d'entrée de la rubrique (Tâches : dernière vue choisie). Un nouvel écran se range ici.
  */
 final class GapNavigation
 {
-    /** @return list<array{key: string, label: string, icon: mixed, screens?: list<class-string>, soon?: bool}> */
+    /** @return list<array<string, mixed>> */
     public static function sections(): array
     {
         return [
             ['key' => 'home', 'label' => 'Accueil', 'icon' => Heroicon::OutlinedHome, 'screens' => [Dashboard::class]],
-            ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'soon' => true],
-            ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'soon' => true],
+            ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
+                'screens' => [TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
+            ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'soon' => true],
             ['key' => 'agenda', 'label' => 'Agenda', 'icon' => Heroicon::OutlinedCalendarDays, 'soon' => true],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles, 'soon' => true],
@@ -33,37 +43,57 @@ final class GapNavigation
     /** Rubrique du bas de la barre. */
     public static function administration(): array
     {
-        return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth, 'screens' => [Security::class, Changelog::class]];
+        return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth,
+            'screens' => [Connections::class, TaskOptionResource::class, Security::class, Changelog::class]];
     }
 
     /** Données de la barre : rubriques prêtes à afficher (écrans accessibles, écran courant allumé). */
     public static function rail(): array
     {
-        $prepare = function (array $section): ?array {
-            if ($section['soon'] ?? false) {
-                return $section + ['items' => [], 'active' => false];
-            }
-
-            $items = self::items($section['screens']);
-            if ($items === []) {
-                return null;
-            }
-
-            return $section + [
-                'items' => array_map(fn (NavigationItem $item) => [
-                    'label' => $item->getLabel(),
-                    'icon' => $item->getIcon(),
-                    'url' => $item->getUrl(),
-                    'active' => $item->isActive(),
-                ], $items),
-                'active' => (bool) array_filter($items, fn (NavigationItem $item) => $item->isActive()),
-            ];
-        };
-
         return [
-            'main' => array_values(array_filter(array_map($prepare, self::sections()))),
-            'admin' => $prepare(self::administration()),
+            'main' => array_values(array_filter(array_map(self::prepare(...), self::sections()))),
+            'admin' => self::prepare(self::administration()),
         ];
+    }
+
+    /** Onglets de la rubrique de l'écran affiché (rubrique de plusieurs écrans seulement), sinon null. */
+    public static function tabs(): ?array
+    {
+        foreach ([...self::sections(), self::administration()] as $section) {
+            $prepared = self::prepare($section);
+            if ($prepared && count($prepared['items']) > 1 && $prepared['active']) {
+                return ['label' => $prepared['label'], 'items' => $prepared['items']];
+            }
+        }
+
+        return null;
+    }
+
+    private static function prepare(array $section): ?array
+    {
+        if ($section['soon'] ?? false) {
+            return $section + ['items' => [], 'active' => false];
+        }
+
+        $items = self::items($section['screens']);
+        if ($items === []) {
+            return null;
+        }
+
+        $prepared = $section + [
+            'items' => array_map(fn (NavigationItem $item) => [
+                'label' => $item->getLabel(),
+                'icon' => $item->getIcon(),
+                'url' => $item->getUrl(),
+                'active' => $item->isActive(),
+            ], $items),
+            'active' => (bool) array_filter($items, fn (NavigationItem $item) => $item->isActive()),
+        ];
+        if (isset($section['hub'])) {
+            $prepared['url'] = $section['hub']::getUrl();
+        }
+
+        return $prepared;
     }
 
     /** Menu latéral sur mobile : même classement, rubriques à venir grisées. */
