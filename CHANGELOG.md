@@ -2,7 +2,7 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
-## 0.4.0 — 13 décembre 2026 (pas encore en ligne)
+## 0.4.0 — 13 décembre 2026 à 13 h 41
 
 Étape 4 du cahier des charges : Google Agenda, en lecture et en écriture.
 
