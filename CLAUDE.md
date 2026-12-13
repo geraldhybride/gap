@@ -115,9 +115,39 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Déconnexion (`CalendarSync::disconnect()`) : canal fermé, accès révoqué chez Google, copies locales et liens effacés
   (les événements restent dans Google). Tests `CalendarTest`.
 
+## Connecteur Claude (0.5.0)
+
+- Serveur MCP `App\Mcp\Servers\GapServer` à `https://g.hybride.app/mcp`, sur le modèle de celui de HM :
+  `laravel/mcp` ^1.3 + `laravel/passport` ^13.12. `routes/mcp.php` (chargé par `then:` de `bootstrap/app.php`) :
+  `Mcp::oauthRoutes()` (découverte `.well-known/oauth-*`, inscription `POST /oauth/register`, 30/min) et
+  `Mcp::web('/mcp')` avec `auth:api` (garde passport), `EnsureClaudeAccess` (seul le compte de `User::isAllowed()`,
+  portée `mcp:use` ; note `mcp.last_call` et le client OAuth de l'appel) et `throttle:mcp` (60/min).
+- `App\Providers\ClaudeConnectorServiceProvider` : page de consentement `mcp.authorize`, jeton 1 h, renouvellement
+  30 jours. Adresses de retour permises (`config/mcp.php`) : claude.ai, claude.com, http://localhost (Claude Code).
+  Connexion : `/oauth/authorize` → connexion Google de GAP si besoin (`redirectGuestsTo`) → consentement.
+  Chemins ouverts hors de France : `mcp`, `.well-known/oauth-*`, `oauth/register`, `oauth/token` (Anthropic appelle
+  depuis les États-Unis) ; `/oauth/authorize` reste filtré (navigateur de Gérald).
+- Clés `storage/oauth-private.key` / `oauth-public.key` : `php artisan passport:keys` une fois sur le serveur,
+  `chmod 600`, hors Git (`/storage/*.key`), à sauvegarder à part.
+- Outils (`App\Mcp\Tools`, base `GapTool` : clés de réponse en français, recherche de client par numéro ou nom sans
+  accents, plusieurs → erreur avec la liste) : lecture `lister_taches`, `fiche_tache`, `lister_clients`,
+  `temps_passe`, `agenda` (#[IsReadOnly]) ; écriture `creer_tache`, `modifier_tache` (trait `WritesTask` : seuls les
+  paramètres donnés changent, chaîne vide = effacer), `saisir_temps` (`TimeTracker::log`), `deposer_compte_rendu`.
+  Nouvel outil = classe + `GapServer::$tools` + test dans `ClaudeConnectorTest` (liste des outils comparée).
+- Journal : toute écriture appelle `GapTool::record()` → `activity_logs` (`ActivityLog` : agent = paramètre `agent`,
+  sinon nom du client OAuth, sinon « Claude » ; action, sujet, résumé, paramètres, client OAuth). Les lectures ne sont
+  pas notées. Écran Agents › Journal (`ActivityLogResource`, lecture seule).
+- Comptes rendus : `agent_reports` (`AgentReport` : agent, titre, texte Markdown, client, tâche, `read_at`), écran
+  Agents › Comptes rendus (`AgentReportResource`, pastille des non lus, lu à l'ouverture ; Markdown nettoyé par
+  Filament). La rubrique Agents n'est plus grisée ; le registre des agents viendra en 0.6.0.
+- Réglages › Connexions : bloc « Connecteur Claude » (adresse, connexions actives par client OAuth, dernier appel),
+  action « Couper Claude » (tous les jetons et renouvellements révoqués). Tests `ClaudeConnectorTest` (parcours OAuth
+  complet avec PKCE, clés RSA générées dans le test ; sous Windows, `OPENSSL_CONF` vers `extras/ssl/openssl.cnf` du
+  PHP de winget).
+
 ## Secrets
 
-- Jetons Google, jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais
+- Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais
   réaffichés après la saisie. Le `.env` de production n'existe que sur le serveur (`chmod 600`) ; jamais dans Git,
   jamais affiché. Le `.env` local pointe vers SQLite (pas vers la production).
 

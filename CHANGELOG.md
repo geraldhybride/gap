@@ -2,6 +2,22 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.5.0 — 13 décembre 2026 (pas encore en ligne)
+
+Étape 5 du cahier des charges : le connecteur Claude, en lecture et en écriture.
+
+### Ajouts
+- Connecteur Claude : adresse `https://g.hybride.app/mcp` à ajouter dans claude.ai (Paramètres › Connecteurs). Claude
+  passe par la connexion Google de GAP puis demande l'autorisation ; seul le compte de Gérald est accepté.
+- Lecture : tâches du jour, en retard, de la semaine, ouvertes ou terminées (par client), fiche d'une tâche, clients,
+  temps passé (semaine, mois, année, par client, ratio touch time / lead time) et agenda.
+- Écriture : créer une tâche (Inbox par défaut, créneau dans l'agenda possible), la modifier ou la terminer, saisir du
+  temps, déposer le compte rendu d'un agent.
+- Journal : chaque écriture de Claude ou d'un agent est notée avec son nom (Agents › Journal).
+- Rubrique Agents : comptes rendus déposés par Claude et les agents, avec la pastille des non lus.
+- Réglages › Connexions : bloc « Connecteur Claude » (adresse, connexions actives, dernier appel) et bouton « Couper
+  Claude » qui révoque tous ses accès.
+
 ## 0.4.0 — 13 décembre 2026 à 13 h 41
 
 Étape 4 du cahier des charges : Google Agenda, en lecture et en écriture.

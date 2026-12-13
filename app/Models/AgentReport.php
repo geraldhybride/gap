@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Compte rendu déposé par un agent (tâche planifiée de claude.ai) ou par Claude, avec l'outil « deposer_compte_rendu »
+ * du connecteur. Texte en Markdown, affiché comme du texte (jamais exécuté). read_at = lu dans GAP.
+ */
+class AgentReport extends Model
+{
+    protected $fillable = ['agent', 'title', 'body', 'client_id', 'task_id', 'read_at'];
+
+    protected function casts(): array
+    {
+        return ['read_at' => 'immutable_datetime'];
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
+    }
+}

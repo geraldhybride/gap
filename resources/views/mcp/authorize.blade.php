@@ -1,0 +1,66 @@
+{{-- Connecteur Claude (0.5.0) : consentement OAuth (Laravel Passport, App\Providers\ClaudeConnectorServiceProvider). --}}
+@php
+    $allowed = $user->isAllowed();
+@endphp
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Connecter Claude à GAP</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+</head>
+<body style="margin:0; min-height:100vh; display:grid; place-items:center; background:#e9e8e3; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
+    <main style="max-width:30rem; margin:1rem; padding:2rem; background:#fff; border-radius:1.25rem; text-align:center;">
+        <img src="{{ asset('favicon.svg') }}" alt="" style="height:44px;">
+        @if ($allowed)
+            <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Connecter Claude à GAP ?</h1>
+            <p style="color:#6b7280; line-height:1.5; margin:0 0 1rem;">
+                <strong style="color:#1f2937;">{{ $client->name }}</strong> demande à utiliser GAP en votre nom
+                (<strong style="color:#1f2937;">{{ $user->email }}</strong>).
+            </p>
+            <ul style="text-align:left; color:#4b5563; line-height:1.5; margin:0 0 1.25rem; padding-left:1.25rem;">
+                <li>Lecture : tâches, clients, temps passé, agenda.</li>
+                <li>Écriture : créer ou modifier une tâche, saisir du temps, déposer le compte rendu d'un agent.</li>
+                <li>Chaque écriture est notée dans le journal de GAP, avec l'agent qui l'a faite.</li>
+                <li>La connexion se coupe dans Réglages › Connexions.</li>
+            </ul>
+            <div style="display:flex; gap:.75rem; justify-content:center;">
+                <form method="post" action="{{ route('passport.authorizations.deny') }}">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="state" value="{{ $request->state }}">
+                    <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
+                    <input type="hidden" name="auth_token" value="{{ $authToken }}">
+                    <button type="submit" style="font-size:1rem; padding:.7rem 1.25rem; border:1px solid #d1d5db; border-radius:.75rem; background:#fff; color:#374151; cursor:pointer;">
+                        Refuser
+                    </button>
+                </form>
+                <form method="post" action="{{ route('passport.authorizations.approve') }}">
+                    @csrf
+                    <input type="hidden" name="state" value="{{ $request->state }}">
+                    <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
+                    <input type="hidden" name="auth_token" value="{{ $authToken }}">
+                    <button type="submit" style="font-size:1rem; padding:.7rem 1.5rem; border:0; border-radius:.75rem; background:#134b91; color:#fff; cursor:pointer;">
+                        Autoriser
+                    </button>
+                </form>
+            </div>
+        @else
+            <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Compte non autorisé</h1>
+            <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">GAP est réservé à un seul compte.</p>
+            <form method="post" action="{{ route('passport.authorizations.deny') }}">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" name="state" value="{{ $request->state }}">
+                <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
+                <input type="hidden" name="auth_token" value="{{ $authToken }}">
+                <button type="submit" style="font-size:1rem; padding:.7rem 1.25rem; border:1px solid #d1d5db; border-radius:.75rem; background:#fff; color:#374151; cursor:pointer;">
+                    Revenir à Claude
+                </button>
+            </form>
+        @endif
+    </main>
+</body>
+</html>

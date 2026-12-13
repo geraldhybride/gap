@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\AppSetting;
 use App\Models\CalendarEvent;
 use App\Models\Client;
 use App\Models\HmClient;
@@ -17,6 +18,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Client as OAuthClient;
 use Throwable;
 
 /**
@@ -63,6 +66,17 @@ class Connections extends Page
                     app(CalendarSync::class)->disconnect();
                     Notification::make()->title('Google Agenda déconnecté')->success()->send();
                 }),
+            Action::make('claudeRevoke')->label('Couper Claude')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
+                ->visible(fn () => self::claudeConnections() !== [])
+                ->requiresConfirmation()
+                ->modalHeading('Couper les connexions de Claude ?')
+                ->modalDescription('Tous les jetons du connecteur sont révoqués : Claude devra être reconnecté (et autorisé) pour accéder de nouveau à GAP.')
+                ->action(function () {
+                    $ids = DB::table('oauth_access_tokens')->where('revoked', false)->pluck('id');
+                    DB::table('oauth_access_tokens')->whereIn('id', $ids)->update(['revoked' => true]);
+                    DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $ids)->update(['revoked' => true]);
+                    Notification::make()->title('Connexions de Claude coupées')->success()->send();
+                }),
             Action::make('hmSettings')->label('Régler Hybride Manager')->icon(Heroicon::OutlinedKey)->color('gray')
                 ->fillForm(fn () => ['url' => HmSettings::url()])
                 ->schema([
@@ -90,8 +104,31 @@ class Connections extends Page
         ];
     }
 
+    /**
+     * Connexions actives du connecteur : une par client OAuth (organisation Claude, Claude Code…) ayant un jeton non
+     * révoqué (jeton d'accès valable ou renouvelable).
+     *
+     * @return list<array{name: string, since: string, last: string}>
+     */
+    public static function claudeConnections(): array
+    {
+        $rows = DB::table('oauth_access_tokens as t')
+            ->leftJoin('oauth_refresh_tokens as r', 'r.access_token_id', '=', 't.id')
+            ->where('t.revoked', false)
+            ->where(fn ($q) => $q->where('t.expires_at', '>', now())->orWhere(fn ($q) => $q->where('r.revoked', false)->where('r.expires_at', '>', now())))
+            ->groupBy('t.client_id')
+            ->selectRaw('t.client_id, MIN(t.created_at) as since, MAX(t.created_at) as last')
+            ->get();
+        $names = OAuthClient::query()->whereIn('id', $rows->pluck('client_id'))->pluck('name', 'id');
+        $format = fn ($at) => CarbonImmutable::parse($at)->timezone(config('app.timezone'))->format('d/m/Y à H:i');
+
+        return $rows->map(fn ($r) => ['name' => (string) ($names[$r->client_id] ?? 'Client inconnu'), 'since' => $format($r->since), 'last' => $format($r->last)])->all();
+    }
+
     protected function getViewData(): array
     {
+        $lastCall = AppSetting::get('mcp.last_call');
+
         $last = HmSettings::lastSync();
 
         return [
@@ -100,6 +137,11 @@ class Connections extends Page
             'last' => $last ? $last + ['when' => CarbonImmutable::parse($last['at'])->timezone(config('app.timezone'))->format('d/m/Y à H:i')] : null,
             'count' => HmClient::query()->whereNull('missing_since')->count(),
             'linked' => Client::query()->whereNotNull('hm_client_id')->count(),
+            'claude' => [
+                'url' => url('/mcp'),
+                'connections' => self::claudeConnections(),
+                'last' => $lastCall ? $lastCall + ['when' => CarbonImmutable::parse($lastCall['at'])->timezone(config('app.timezone'))->format('d/m/Y à H:i')] : null,
+            ],
             'calendar' => [
                 'connected' => CalendarSettings::connected(),
                 'account' => CalendarSettings::account(),

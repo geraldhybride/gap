@@ -12,17 +12,20 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 /**
  * Compte de GAP : une seule personne (config('gap.allowed_email')), connectée par Google. Pas de mot de passe.
  * L'accès est revérifié à chaque requête : changer l'adresse autorisée ferme aussitôt l'accès aux autres comptes.
+ * Jetons OAuth du connecteur Claude (0.5.0) : Laravel Passport (HasApiTokens).
  */
 #[Fillable(['name', 'email'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser, HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAvatar, OAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected function casts(): array
     {
@@ -35,6 +38,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     }
 
     public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAllowed();
+    }
+
+    /** Seul compte autorisé dans GAP (écrans et connecteur Claude). */
+    public function isAllowed(): bool
     {
         return mb_strtolower((string) $this->email) === GoogleController::allowedEmail();
     }

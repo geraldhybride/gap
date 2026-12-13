@@ -50,7 +50,12 @@ class CountryFilterTest extends TestCase
     public function test_open_paths_stay_reachable_from_abroad(): void
     {
         $this->fromIp(self::ABROAD)->get('/up')->assertOk();
-        $this->fromIp(self::ABROAD)->get('/mcp')->assertNotFound(); // pas encore de connecteur : 404, pas 403
+        // Connecteur Claude (serveurs d'Anthropic aux États-Unis) : jamais 403 du blocage, le jeton OAuth décide.
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $private);
+        config(['passport.private_key' => $private, 'passport.public_key' => openssl_pkey_get_details($key)['key']]);
+        $this->fromIp(self::ABROAD)->postJson('/mcp', [])->assertUnauthorized();
+        $this->fromIp(self::ABROAD)->getJson('/.well-known/oauth-authorization-server')->assertOk();
     }
 
     public function test_private_addresses_pass(): void

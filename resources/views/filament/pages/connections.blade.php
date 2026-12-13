@@ -35,7 +35,23 @@
         <p class="gs-note">Un créneau déplacé dans Google déplace la tâche dans GAP, et inversement. Supprimé dans Google, la tâche garde sa date mais perd son créneau.</p>
     </x-filament::section>
 
+    <x-filament::section heading="Connecteur Claude" description="Serveur MCP de GAP, en lecture et en écriture, pour claude.ai et les agents." icon="heroicon-o-sparkles">
+        <dl class="gs-dl">
+            <dt>Adresse à donner à Claude</dt><dd><code>{{ $claude['url'] }}</code></dd>
+            <dt>Connexions actives</dt>
+            <dd class="{{ $claude['connections'] ? 'gs-ok' : '' }}">
+                @forelse ($claude['connections'] as $c)
+                    <div>{{ $c['name'] }} : autorisé le {{ $c['since'] }}, dernier jeton le {{ $c['last'] }}</div>
+                @empty
+                    aucune
+                @endforelse
+            </dd>
+            <dt>Dernier appel</dt><dd>{{ $claude['last'] ? $claude['last']['when'].' : outil « '.$claude['last']['tool'].' »' : 'jamais' }}</dd>
+        </dl>
+        <p class="gs-note">Sur claude.ai : Paramètres › Connecteurs › Ajouter un connecteur personnalisé, avec cette adresse. Claude ouvre alors la connexion Google de GAP, puis demande l'autorisation. Chaque écriture de Claude est notée dans Agents › Journal.</p>
+    </x-filament::section>
+
     <x-filament::section heading="À venir" icon="heroicon-o-clock">
-        <p class="gs-note" style="margin: 0">Connecteur Claude (étape 5), tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
+        <p class="gs-note" style="margin: 0">Tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
     </x-filament::section>
 </x-filament-panels::page>

@@ -1,25 +1,34 @@
 <?php
 
 use App\Http\Middleware\RestrictToFrance;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Connecteur Claude (0.5.0) : serveur MCP et routes OAuth, hors du groupe « web ».
+        then: function () {
+            Route::group([], base_path('routes/mcp.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Blocage hors France, global : les pages de Filament n'utilisent pas le groupe « web ».
         $middleware->prepend(RestrictToFrance::class);
         // Notifications de Google Agenda (et des services des étapes suivantes) : protégées par leur propre jeton.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);
+        // Page d'autorisation OAuth du connecteur Claude ouverte sans être connecté : connexion Google, puis retour
+        // à cette page (GoogleController : redirect()->intended()).
+        $middleware->redirectGuestsTo(fn () => Filament::getPanel('app')->getLoginUrl());
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 'mcp', 'oauth/register', 'oauth/token') || $request->expectsJson(),
         );
     })->create();
