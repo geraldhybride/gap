@@ -1,6 +1,6 @@
 // GAP (0.7.0) : service worker. Rien n'est mis en cache sauf la page « hors connexion » : GAP lit toujours le serveur.
 // Reçoit les notifications (Web Push) et ouvre GAP à la bonne page au toucher.
-const VERSION = 'gap-0.7.2';
+const VERSION = 'gap-0.7.3';
 const OFFLINE = '/hors-connexion.html';
 
 self.addEventListener('install', (event) => {

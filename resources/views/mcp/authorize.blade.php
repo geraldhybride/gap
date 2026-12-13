@@ -42,7 +42,7 @@
                     <input type="hidden" name="state" value="{{ $request->state }}">
                     <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
                     <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                    <button type="submit" style="font-size:1rem; padding:.7rem 1.5rem; border:0; border-radius:.75rem; background:#cf401c; color:#fff; cursor:pointer;">
+                    <button type="submit" style="font-size:1rem; padding:.7rem 1.5rem; border:0; border-radius:.75rem; background:#a21968; color:#fff; cursor:pointer;">
                         Autoriser
                     </button>
                 </form>

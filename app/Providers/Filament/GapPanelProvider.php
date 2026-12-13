@@ -22,24 +22,24 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
- * Espace unique de GAP, à la racine de g.hybride.app. Apparence reprise du Labo de Hybride Manager : orange #f2542d
+ * Espace unique de GAP, à la racine de g.hybride.app. Apparence reprise du Labo de Hybride Manager : framboise #a21968
  * sur fond beige (public/css/gap/theme.css), barre de pictos (App\Filament\GapNavigation), recherche Ctrl+K.
  */
 class GapPanelProvider extends PanelProvider
 {
-    /** Palette de GAP : orange #f2542d (nuance 600), décidé le 13/12/2026 (avant : bleu #436bd7 puis #134b91, à la place du corail de Hybride Manager). Nuances claires un peu moins saturées pour rester dans la gamme sRGB. */
+    /** Palette de GAP : framboise #a21968 (nuance 600), décidé le 13/12/2026 (avant : orange #f2542d, bleu #436bd7 puis #134b91, à la place du corail de Hybride Manager). Texte blanc sur #a21968 : contraste 7,3. */
     public const BRAND_PALETTE = [
-        50 => 'oklch(0.972 0.0125 34.78)',
-        100 => 'oklch(0.940 0.0270 34.78)',
-        200 => 'oklch(0.890 0.0540 34.78)',
-        300 => 'oklch(0.830 0.0880 34.78)',
-        400 => 'oklch(0.760 0.1300 34.78)', // #f89178
-        500 => 'oklch(0.705 0.1830 34.78)',
-        600 => 'oklch(0.6558 0.2008 34.78)', // #f2542d
-        700 => 'oklch(0.575 0.1850 34.78)',
-        800 => 'oklch(0.485 0.1550 34.78)',
-        900 => 'oklch(0.400 0.1200 34.78)',
-        950 => 'oklch(0.300 0.0850 34.78)',
+        50 => 'oklch(0.975 0.0120 351.83)',
+        100 => 'oklch(0.945 0.0280 351.83)',
+        200 => 'oklch(0.895 0.0620 351.83)',
+        300 => 'oklch(0.820 0.1050 351.83)',
+        400 => 'oklch(0.720 0.1500 351.83)', // #ea7aaf
+        500 => 'oklch(0.600 0.1850 351.83)',
+        600 => 'oklch(0.4785 0.1820 351.83)', // #a21968
+        700 => 'oklch(0.410 0.1600 351.83)',
+        800 => 'oklch(0.350 0.1350 351.83)',
+        900 => 'oklch(0.290 0.1050 351.83)',
+        950 => 'oklch(0.220 0.0750 351.83)',
     ];
 
     public function panel(Panel $panel): Panel

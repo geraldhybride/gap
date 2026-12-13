@@ -1,6 +1,6 @@
 /*
- * Thème de GAP : copie de la feuille du Labo de Hybride Manager (public/css/labo/labo.css, 12/12/2026), orange
- * #f2542d (13/12/2026 ; avant bleu #436bd7 puis #134b91, à la place du corail de HM), fond beige, cartes blanches très arrondies. Copiée et non partagée : GAP la fait évoluer seul.
+ * Thème de GAP : copie de la feuille du Labo de Hybride Manager (public/css/labo/labo.css, 12/12/2026), framboise
+ * #a21968 (13/12/2026 ; avant orange #a21968, bleu #436bd7 puis #134b91, à la place du corail de HM), fond beige, cartes blanches très arrondies. Copiée et non partagée : GAP la fait évoluer seul.
  * Chargée par resources/views/filament/gap/theme.blade.php, après la feuille de Filament (pas de compilation :
  * classes .fi-* de Filament et classes .lb-* du Labo, gardées telles quelles pour reprendre facilement des écrans).
  */
@@ -42,13 +42,12 @@ html.dark {
     --lb-shadow: none;
 }
 
-/* Boutons pleins : orange foncé #cf401c (nuance 700, 0.7.2) et texte blanc, dans les deux modes ; #f2542d (600) reste
-   la couleur de la marque (icônes, picto actif, graphiques) mais n'est pas assez contrasté sous un texte blanc (3,45). */
+/* Boutons pleins : framboise #a21968 (nuance 600) et texte blanc, dans les deux modes. */
 .fi-btn:not(.fi-outlined).fi-color.fi-color-primary:not(label):not([aria-pressed]) {
-    --bg: var(--primary-700);
-    --dark-bg: var(--primary-700);
-    --hover-bg: var(--primary-800);
-    --dark-hover-bg: var(--primary-600);
+    --bg: var(--primary-600);
+    --dark-bg: var(--primary-600);
+    --hover-bg: var(--primary-700);
+    --dark-hover-bg: var(--primary-500);
     --text: #fff;
     --dark-text: #fff;
     --hover-text: #fff;
@@ -57,12 +56,12 @@ html.dark {
 
 .fi-btn { border-radius: .875rem; }
 
-/* Liens en orange foncé #cf401c (nuance 700, 0.7.2) en mode clair ; le mode sombre garde ses nuances claires. */
+/* Liens en framboise #a21968 (nuance 600) en mode clair ; le mode sombre garde ses nuances claires. */
 .fi-link.fi-color.fi-color-primary,
 .fi-ta-text-item.fi-color.fi-color-primary,
-.fi-in-text-item.fi-color.fi-color-primary { --text: var(--primary-700); }
+.fi-in-text-item.fi-color.fi-color-primary { --text: var(--primary-600); }
 .lb-msg-body a, .lb-cell-link, .lb-request-count-on,
-.lb-site-sources-link:hover, .lb-rail-version:hover { color: var(--primary-700); }
+.lb-site-sources-link:hover, .lb-rail-version:hover { color: var(--primary-600); }
 html.dark .lb-msg-body a, html.dark .lb-cell-link, html.dark .lb-request-count-on,
 html.dark .lb-site-sources-link:hover, html.dark .lb-rail-version:hover { color: var(--primary-400); }
 
@@ -1610,7 +1609,7 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-net-bar { display: inline-block; width: 1.1rem; height: 3px; margin-right: .3rem; vertical-align: .2rem; }
 .lb-net-btn, .lb-net-seg label { font: inherit; font-size: .85rem; min-height: 2.5rem; padding: .45rem .75rem; border-radius: .6rem; border: 1px solid var(--lb-line); background: var(--lb-card); color: var(--lb-ink); cursor: pointer; }
 .lb-net-btn:hover, .lb-net-seg label:hover { border-color: var(--lb-muted); }
-.lb-net-btn:focus-visible, .lb-net-seg input:focus-visible + label, .lb-net-search:focus-visible, .lb-net-list button:focus-visible { outline: 2px solid #f2542d; outline-offset: 2px; }
+.lb-net-btn:focus-visible, .lb-net-seg input:focus-visible + label, .lb-net-search:focus-visible, .lb-net-list button:focus-visible { outline: 2px solid #a21968; outline-offset: 2px; }
 .lb-net-side { display: grid; gap: 1.25rem; align-content: start; }
 .lb-net-box { padding: 1.1rem 1.2rem; }
 .lb-net-h { margin: 0 0 .75rem; font-size: .95rem; font-weight: 600; }
@@ -1619,10 +1618,10 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-net-seg { display: flex; flex-wrap: wrap; gap: .4rem; }
 .lb-net-seg input { position: absolute; opacity: 0; pointer-events: none; }
 .lb-net-seg input:checked + label { background: var(--lb-ink); color: var(--lb-card); border-color: var(--lb-ink); }
-.lb-net-ctl input[type=range] { width: 100%; accent-color: #f2542d; }
+.lb-net-ctl input[type=range] { width: 100%; accent-color: #a21968; }
 .lb-net-search { width: 100%; font: inherit; font-size: 1rem; padding: .5rem .75rem; border-radius: .6rem; border: 1px solid var(--lb-line); background: var(--lb-card); color: var(--lb-ink); }
 .lb-net-chk { display: flex; gap: .5rem; align-items: center; min-height: 2.5rem; font-size: .875rem; cursor: pointer; }
-.lb-net-chk input { width: 1.1rem; height: 1.1rem; accent-color: #f2542d; }
+.lb-net-chk input { width: 1.1rem; height: 1.1rem; accent-color: #a21968; }
 .lb-net-card p { margin: 0; font-size: .875rem; }
 .lb-net-title { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .lb-net-card .lb-net-sub { margin: .1rem 0 .7rem; font-size: .8rem; }
@@ -1633,11 +1632,11 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-net-facts .is-bad { color: var(--lb-down); }
 .lb-net-facts .is-ok { color: var(--lb-up); }
 .lb-net-card .lb-net-risk { margin-bottom: .6rem; padding: .5rem .65rem; border-radius: .6rem; background: color-mix(in srgb, var(--lb-down) 12%, transparent); }
-.lb-net-open { display: inline-block; margin-bottom: .6rem; font-size: .875rem; font-weight: 600; color: #cf401c; }
+.lb-net-open { display: inline-block; margin-bottom: .6rem; font-size: .875rem; font-weight: 600; color: #a21968; }
 .lb-net-list { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; border-top: 1px solid var(--lb-line); }
 .lb-net-list li { border-bottom: 1px solid var(--lb-line); }
 .lb-net-list button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; width: 100%; padding: .45rem .1rem; font-size: .875rem; cursor: pointer; }
-.lb-net-list button:hover b { color: #cf401c; }
+.lb-net-list button:hover b { color: #a21968; }
 .lb-net-list b { font-weight: 500; overflow-wrap: anywhere; }
 .lb-net-list small { grid-column: 1 / -1; font-size: .75rem; color: var(--lb-muted); }
 .lb-net-st { font-size: .75rem; font-weight: 600; white-space: nowrap; }
@@ -1657,7 +1656,7 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-city-district small { margin-left: .3rem; font-weight: 400; color: var(--lb-muted); }
 .lb-city-tip { position: absolute; display: none; pointer-events: none; max-width: 16rem; padding: .4rem .6rem; border-radius: .5rem; font-size: .8rem; line-height: 1.35; background: var(--lb-ink); color: var(--lb-card); box-shadow: var(--lb-shadow); }
 .lb-city-tip b { display: block; font-size: .875rem; overflow-wrap: anywhere; }
-.lb-net-btn.is-on { border-color: #f2542d; color: #f2542d; }
+.lb-net-btn.is-on { border-color: #a21968; color: #a21968; }
 .lb-city-ramp { display: flex; align-items: center; gap: .4rem; }
 .lb-city-ramp i { display: block; width: 7rem; height: .5rem; border-radius: .25rem; }
 .lb-city-tag { display: inline-block; margin-bottom: .6rem; padding: .1rem .55rem; border-radius: 1rem; font-size: .75rem; font-weight: 600; }
@@ -1673,9 +1672,9 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-city-table th, .lb-city-table td { padding: .4rem .6rem; border-bottom: 1px solid var(--lb-line); text-align: left; }
 .lb-city-table th { position: sticky; top: 0; background: var(--lb-card); font-size: .8rem; font-weight: 500; color: var(--lb-muted); }
 .lb-city-table td a { color: inherit; }
-.lb-city-table td a:hover { color: #cf401c; }
+.lb-city-table td a:hover { color: #a21968; }
 .lb-city-n { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lb-city-table tr.is-hit td { background: color-mix(in srgb, #f2542d 10%, transparent); }
+.lb-city-table tr.is-hit td { background: color-mix(in srgb, #a21968 10%, transparent); }
 
 /* Comportement des visiteurs, mois par mois (1.127.0). */
 .lb-behavior-monthly { margin-top: 1.25rem; }
@@ -1695,14 +1694,14 @@ tr.lb-mailbox-off .lb-mailbox-address { color: var(--lb-muted); font-style: ital
    Avec des notifications non lues : cloche en couleur de GAP sur fond teinté, compteur en pastille rouge pleine à chiffres
    blancs, détachée de la cloche par un liseré de la couleur du fond, et un léger balancement à l'arrivée. */
 .fi-topbar-database-notifications-btn:has(.fi-icon-btn-badge-ctn) {
-    color: var(--primary-600, #f2542d) !important;
-    background: color-mix(in oklch, var(--primary-500, #f2542d) 14%, transparent);
+    color: var(--primary-600, #a21968) !important;
+    background: color-mix(in oklch, var(--primary-500, #a21968) 14%, transparent);
     border-radius: 999px;
 }
 .fi-topbar-database-notifications-btn:has(.fi-icon-btn-badge-ctn):hover { color: var(--primary-700, #c9393b) !important; }
 .dark .fi-topbar-database-notifications-btn:has(.fi-icon-btn-badge-ctn) {
-    color: var(--primary-400, #f89178) !important;
-    background: color-mix(in oklch, var(--primary-400, #f89178) 18%, transparent);
+    color: var(--primary-400, #ea7aaf) !important;
+    background: color-mix(in oklch, var(--primary-400, #ea7aaf) 18%, transparent);
 }
 .fi-topbar-database-notifications-btn:has(.fi-icon-btn-badge-ctn) > .fi-icon {
     transform-origin: 50% 10%;
