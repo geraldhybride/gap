@@ -1,6 +1,6 @@
 /*
  * Thème de GAP : copie de la feuille du Labo de Hybride Manager (public/css/labo/labo.css, 12/12/2026), orange
- * #f2542d (13/12/2026 ; avant bleu #f2542d puis #134b91, à la place du corail de HM), fond beige, cartes blanches très arrondies. Copiée et non partagée : GAP la fait évoluer seul.
+ * #f2542d (13/12/2026 ; avant bleu #436bd7 puis #134b91, à la place du corail de HM), fond beige, cartes blanches très arrondies. Copiée et non partagée : GAP la fait évoluer seul.
  * Chargée par resources/views/filament/gap/theme.blade.php, après la feuille de Filament (pas de compilation :
  * classes .fi-* de Filament et classes .lb-* du Labo, gardées telles quelles pour reprendre facilement des écrans).
  */
@@ -42,12 +42,13 @@ html.dark {
     --lb-shadow: none;
 }
 
-/* Boutons pleins : orange (#f2542d) et texte blanc, dans les deux modes. */
+/* Boutons pleins : orange foncé #cf401c (nuance 700, 0.7.2) et texte blanc, dans les deux modes ; #f2542d (600) reste
+   la couleur de la marque (icônes, picto actif, graphiques) mais n'est pas assez contrasté sous un texte blanc (3,45). */
 .fi-btn:not(.fi-outlined).fi-color.fi-color-primary:not(label):not([aria-pressed]) {
-    --bg: var(--primary-600);
-    --dark-bg: var(--primary-600);
-    --hover-bg: var(--primary-700);
-    --dark-hover-bg: var(--primary-500);
+    --bg: var(--primary-700);
+    --dark-bg: var(--primary-700);
+    --hover-bg: var(--primary-800);
+    --dark-hover-bg: var(--primary-600);
     --text: #fff;
     --dark-text: #fff;
     --hover-text: #fff;
@@ -55,6 +56,16 @@ html.dark {
 }
 
 .fi-btn { border-radius: .875rem; }
+
+/* Liens en orange foncé #cf401c (nuance 700, 0.7.2) en mode clair ; le mode sombre garde ses nuances claires. */
+.fi-link.fi-color.fi-color-primary,
+.fi-ta-text-item.fi-color.fi-color-primary,
+.fi-in-text-item.fi-color.fi-color-primary { --text: var(--primary-700); }
+.lb-msg-body a, .lb-cell-link, .lb-request-count-on,
+.lb-site-sources-link:hover, .lb-rail-version:hover { color: var(--primary-700); }
+html.dark .lb-msg-body a, html.dark .lb-cell-link, html.dark .lb-request-count-on,
+html.dark .lb-site-sources-link:hover, html.dark .lb-rail-version:hover { color: var(--primary-400); }
+
 
 /* ---------- Mise en page générale ---------- */
 .fi-body { background: var(--lb-bg); }
@@ -1622,11 +1633,11 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-net-facts .is-bad { color: var(--lb-down); }
 .lb-net-facts .is-ok { color: var(--lb-up); }
 .lb-net-card .lb-net-risk { margin-bottom: .6rem; padding: .5rem .65rem; border-radius: .6rem; background: color-mix(in srgb, var(--lb-down) 12%, transparent); }
-.lb-net-open { display: inline-block; margin-bottom: .6rem; font-size: .875rem; font-weight: 600; color: #f2542d; }
+.lb-net-open { display: inline-block; margin-bottom: .6rem; font-size: .875rem; font-weight: 600; color: #cf401c; }
 .lb-net-list { list-style: none; margin: 0; padding: 0; max-height: 22rem; overflow: auto; border-top: 1px solid var(--lb-line); }
 .lb-net-list li { border-bottom: 1px solid var(--lb-line); }
 .lb-net-list button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; width: 100%; padding: .45rem .1rem; font-size: .875rem; cursor: pointer; }
-.lb-net-list button:hover b { color: #f2542d; }
+.lb-net-list button:hover b { color: #cf401c; }
 .lb-net-list b { font-weight: 500; overflow-wrap: anywhere; }
 .lb-net-list small { grid-column: 1 / -1; font-size: .75rem; color: var(--lb-muted); }
 .lb-net-st { font-size: .75rem; font-weight: 600; white-space: nowrap; }
@@ -1662,7 +1673,7 @@ html.dark .lb-net-stage { box-shadow: 0 0 0 1px oklch(1 0 0 / .06); }
 .lb-city-table th, .lb-city-table td { padding: .4rem .6rem; border-bottom: 1px solid var(--lb-line); text-align: left; }
 .lb-city-table th { position: sticky; top: 0; background: var(--lb-card); font-size: .8rem; font-weight: 500; color: var(--lb-muted); }
 .lb-city-table td a { color: inherit; }
-.lb-city-table td a:hover { color: #f2542d; }
+.lb-city-table td a:hover { color: #cf401c; }
 .lb-city-n { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lb-city-table tr.is-hit td { background: color-mix(in srgb, #f2542d 10%, transparent); }
 
