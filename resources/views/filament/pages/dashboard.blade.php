@@ -1,6 +1,15 @@
+{{--
+    Accueil de GAP (App\Filament\Pages\Dashboard). 0.7.6 : cartes au choix (App\Support\DashboardCards), une vue par
+    carte dans filament/pages/dashboard/<clé>. Mode personnalisation repris de Hybride Manager : chaque carte du
+    catalogue est rendue dans un emplacement .lb-dash-slot ; ordre et affichage tenus par Alpine (propriété CSS
+    « order »), envoyés à saveLayout() à l'enregistrement. Styles .lb-dash-* dans public/css/gap/theme.css.
+--}}
 @php
-    use App\Filament\Pages\Dashboard;
-    use App\Support\Duration;
+    use App\Support\DashboardCards;
+    use Filament\Support\Icons\Heroicon;
+    use Illuminate\Support\Js;
+
+    $widthLabel = fn (int $columns) => match ($columns) { 4 => 'Toute la ligne', 2 => '2 colonnes', default => '1 colonne' };
 @endphp
 <x-filament-panels::page>
     <style>
@@ -10,7 +19,10 @@
         a.gd-kpi:hover { box-shadow: var(--lb-shadow), 0 0 0 2px var(--primary-200); }
         .gd-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .gd-kpi-label, .gd-muted { font-size: .8rem; color: var(--gray-500); }
-        .gd-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+        .gd-cards > div { display: flex; flex-direction: column; min-width: 0; }
+        .gd-cards > div > .fi-section, .lb-dash-slot-body > .fi-section { flex: 1; }
+        .gd-empty { margin: 0; }
+        @media (max-width: 640px) { .gd-figures { grid-template-columns: 1fr 1fr; } }
         .gd-list { list-style: none; margin: 0; padding: 0; }
         .gd-row { display: flex; gap: .75rem; align-items: baseline; justify-content: space-between; padding: .5rem 0; border-top: 1px solid var(--gray-200); font-size: .9rem; }
         .gd-row:first-child { border-top: 0; padding-top: 0; }
@@ -49,126 +61,133 @@
         <div class="gd-alert" role="alert">Chrono oublié ? Il tourne depuis le {{ $timer->started_at->format('d/m à H:i') }} sur « {{ $timer->label() }} ». Arrêtez-le depuis la barre du haut, en indiquant l'heure de fin.</div>
     @endif
 
-    <div class="gd-kpis">
-        <a class="gd-kpi" href="{{ $timeUrl }}"><div class="gd-kpi-value">{{ Duration::format($today['minutes'], '0 min') }}</div><div class="gd-kpi-label">Temps passé aujourd'hui</div></a>
-        <a class="gd-kpi" href="{{ $timeUrl }}"><div class="gd-kpi-value">{{ Duration::format($week['minutes'], '0 min') }}</div><div class="gd-kpi-label">Cette semaine{{ $week['share'] !== null ? ', '.round($week['share'] * 100).' % facturable' : '' }}</div></a>
-        <a class="gd-kpi" href="{{ $todayUrl }}"><div class="gd-kpi-value">{{ $dueToday }}</div><div class="gd-kpi-label">Tâches pour aujourd'hui</div></a>
-        <a class="gd-kpi" href="{{ $lateUrl }}"><div class="gd-kpi-value" @if ($late) style="color: var(--danger-600)" @endif>{{ $late }}</div><div class="gd-kpi-label">Tâches en retard</div></a>
-        <a class="gd-kpi" href="{{ $inboxUrl }}"><div class="gd-kpi-value">{{ $inboxCount }}</div><div class="gd-kpi-label">Dans l'Inbox, à trier</div></a>
-    </div>
-
-    <div class="gd-grid">
-        <x-filament::section heading="À faire aujourd'hui" description="Tâches du jour et en retard" icon="heroicon-o-check-circle">
-            @if ($focus->isEmpty())
-                <p class="gd-muted" style="margin: 0">Rien pour aujourd'hui, et aucun retard.</p>
-            @else
-                <ul class="gd-list">
-                    @foreach ($focus as $task)
-                        <li class="gd-row">
-                            <a href="{{ Dashboard::taskUrl($task) }}"><span class="gd-name">{{ $task->name ?: '(sans titre)' }}</span>@if ($task->client)<span class="gd-client">{{ $task->client->name }}</span>@endif</a>
-                            <span @class(['gd-due', 'gd-due-late' => $task->isLate()])>{{ $task->dueLabel() }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($focusCount > $focus->count())
-                    <a class="gd-more" href="{{ $late ? $lateUrl : $todayUrl }}">Voir les {{ $focusCount }} tâches →</a>
-                @endif
-            @endif
-        </x-filament::section>
-
-        @if ($calendar)
-            <x-filament::section heading="Agenda du jour" icon="heroicon-o-calendar-days">
-                <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ $weekUrl }}">Voir la semaine →</a></x-slot>
-                @forelse ($agenda as $event)
-                    <div class="gd-event">
-                        <span class="gd-event-time">{{ $event->timeLabel() }}</span>
-                        <span>{{ $event->summary }}@if ($event->task)<span class="gd-kpi-label"> · tâche de GAP</span>@endif</span>
-                    </div>
-                @empty
-                    <p class="gd-muted" style="margin: 0">Aucun rendez-vous aujourd'hui.</p>
-                @endforelse
-            </x-filament::section>
-        @endif
-
-        <x-filament::section heading="7 prochains jours" description="Échéances à venir" icon="heroicon-o-calendar">
-            <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ $weekUrl }}">Vue Semaine →</a></x-slot>
-            @if ($upcoming->isEmpty())
-                <p class="gd-muted" style="margin: 0">Aucune échéance dans les 7 prochains jours.</p>
-            @else
-                <ul class="gd-list">
-                    @foreach ($upcoming as $task)
-                        <li class="gd-row">
-                            <a href="{{ Dashboard::taskUrl($task) }}"><span class="gd-name">{{ $task->name ?: '(sans titre)' }}</span>@if ($task->client)<span class="gd-client">{{ $task->client->name }}</span>@endif</a>
-                            <span class="gd-due">{{ $task->dueLabel() }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($upcomingCount > $upcoming->count())
-                    <a class="gd-more" href="{{ $listUrl }}">Voir les {{ $upcomingCount }} tâches →</a>
-                @endif
-            @endif
-        </x-filament::section>
-
-        <x-filament::section heading="Inbox à trier" description="Dernières tâches arrivées, sans suivi décidé" icon="heroicon-o-inbox-arrow-down">
-            @if ($inbox->isEmpty())
-                <p class="gd-muted" style="margin: 0">L'Inbox est vide.</p>
-            @else
-                <ul class="gd-list">
-                    @foreach ($inbox as $task)
-                        <li class="gd-row">
-                            <a href="{{ Dashboard::taskUrl($task) }}"><span class="gd-name">{{ $task->name ?: '(sans titre)' }}</span>@if ($task->client)<span class="gd-client">{{ $task->client->name }}</span>@endif</a>
-                            <span class="gd-due">{{ $task->created_at?->format('d/m') }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-                <a class="gd-more" href="{{ $inboxUrl }}">Trier les {{ $inboxCount }} tâches de l'Inbox →</a>
-            @endif
-        </x-filament::section>
-
-        <x-filament::section heading="Temps de la semaine par client" description="En foncé, la part facturable" icon="heroicon-o-clock">
-            <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ $timeUrl }}">Détail →</a></x-slot>
-            @if (! $clients)
-                <p class="gd-muted" style="margin: 0">Aucun temps saisi cette semaine.</p>
-            @else
-                @foreach ($clients as $row)
-                    <div class="gd-bar-row">
-                        <div class="gd-bar-head"><span>{{ $row['client']?->name ?? 'Sans client' }}</span><span class="gd-muted">{{ Duration::format($row['minutes'], '0 min') }}</span></div>
-                        <div class="gd-bar" aria-hidden="true">
-                            <span class="gd-bar-all" style="width: {{ $clientsMax ? round($row['minutes'] / $clientsMax * 100, 1) : 0 }}%"></span>
-                            <span class="gd-bar-bill" style="width: {{ $clientsMax ? round($row['billable'] / $clientsMax * 100, 1) : 0 }}%"></span>
-                        </div>
-                    </div>
-                @endforeach
-            @endif
-        </x-filament::section>
-
-        <x-filament::section heading="Terminées cette semaine" icon="heroicon-o-flag">
-            <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ \App\Filament\Pages\TasksDone::getUrl() }}">Voir →</a></x-slot>
-            <div class="gd-figures">
-                <div><div class="gd-figure-value">{{ $flow['tasks'] }}</div><div class="gd-muted">tâches terminées</div></div>
-                <div><div class="gd-figure-value">{{ $flow['avg_lead'] !== null ? Duration::format($flow['avg_lead'], '—') : '—' }}</div><div class="gd-muted">lead time moyen</div></div>
-                <div><div class="gd-figure-value">{{ $flow['ratio'] !== null ? number_format($flow['ratio'] * 100, 1, ',', ' ').' %' : '—' }}</div><div class="gd-muted">touch time / lead time</div></div>
+    @if ($editor)
+        <div class="lb-dash-editor" wire:key="gd-dash-editor"
+            x-data="{
+                order: {{ Js::from($editor['order']) }},
+                defaults: {{ Js::from($editor['default']) }},
+                isDefault: {{ Js::from($editor['isDefault']) }},
+                drag: null,
+                over: null,
+                saving: false,
+                shown(k) { return this.order.includes(k) },
+                pos(k) { return this.order.indexOf(k) },
+                place(k, before) {
+                    const list = this.order.filter((x) => x !== k)
+                    const i = before ? list.indexOf(before) : -1
+                    if (i < 0) { list.push(k) } else { list.splice(i, 0, k) }
+                    this.order = list
+                    this.drag = null
+                    this.over = null
+                    this.isDefault = false
+                },
+                shift(k, d) {
+                    const i = this.order.indexOf(k)
+                    const j = i + d
+                    if (j < 0 || j >= this.order.length) return
+                    const list = [...this.order]
+                    list[i] = list[j]
+                    list[j] = k
+                    this.order = list
+                    this.isDefault = false
+                },
+                hide(k) { this.order = this.order.filter((x) => x !== k); this.isDefault = false },
+                reset() { this.order = [...this.defaults]; this.isDefault = true },
+                save() { this.saving = true; $wire.saveLayout(this.order, this.isDefault).finally(() => { this.saving = false }) },
+            }">
+            <div class="lb-dash-editbar" role="region" aria-label="Mode personnalisation">
+                <x-filament::icon :icon="Heroicon::OutlinedSquares2x2" class="lb-dash-editbar-icon" />
+                <div class="lb-dash-editbar-text">
+                    <strong>Mode personnalisation</strong>
+                    <span>Glissez une carte pour la déplacer (ou ‹ ›), ✕ pour la masquer ; ajoutez-en depuis la réserve. Rien n'est gardé avant « Enregistrer ».</span>
+                </div>
+                <button type="button" class="lb-dash-editbar-btn" x-on:click="reset()">Disposition par défaut</button>
+                <button type="button" class="lb-dash-editbar-btn" wire:click="stopEditing">Annuler</button>
+                <button type="button" class="lb-dash-editbar-btn lb-dash-editbar-save" x-on:click="save()" x-bind:disabled="saving">Enregistrer</button>
             </div>
-        </x-filament::section>
 
-        <x-filament::section heading="Agents" icon="heroicon-o-cpu-chip">
-            <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ $reportsUrl }}">Comptes rendus →</a></x-slot>
-            @if ($nextAgent)
-                <p class="gd-muted" style="margin: 0 0 .5rem">Prochain lancement : <strong>{{ $nextAgent->name }}</strong>, {{ $nextAgent->next_run_at->timezone(config('app.timezone'))->translatedFormat('D j/m à H:i') }}</p>
-            @endif
-            @if ($reports->isEmpty())
-                <p class="gd-muted" style="margin: 0">Aucun compte rendu reçu. <a class="gd-more" style="margin: 0" href="{{ $agentsUrl }}">Registre des agents →</a></p>
-            @else
-                @if ($unread)<p style="margin: 0 0 .5rem; font-size: .9rem"><span class="gd-unread">{{ $unread }}</span> compte{{ $unread > 1 ? 's' : '' }} rendu{{ $unread > 1 ? 's' : '' }} non lu{{ $unread > 1 ? 's' : '' }}</p>@endif
-                <ul class="gd-list">
-                    @foreach ($reports as $report)
-                        <li class="gd-row">
-                            <span><span @class(['gd-name', 'gd-unread' => ! $report->read_at])>{{ $report->title }}</span><span class="gd-client">{{ $report->agent }}</span></span>
-                            <span class="gd-due">{{ $report->created_at?->format('d/m H:i') }}</span>
-                        </li>
+            <div class="lb-dash-edit">
+                <div class="lb-grid lb-dash-edit-grid">
+                    @foreach ($editor['cards'] as $key => $card)
+                        <div class="lb-dash-slot {{ DashboardCards::spanClass($key) }}" wire:key="slot-{{ $key }}" draggable="true"
+                            x-show="shown(@js($key))" x-bind:style="{ order: pos(@js($key)) }"
+                            x-bind:class="{ 'is-over': over === @js($key) && drag && drag !== @js($key), 'is-dragging': drag === @js($key) }"
+                            x-on:dragstart="drag = @js($key); $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', @js($key))"
+                            x-on:dragend="drag = null; over = null"
+                            x-on:dragover.prevent="if (drag) over = @js($key)"
+                            x-on:drop.prevent="if (drag) place(drag, @js($key))">
+                            <div class="lb-dash-slot-tools">
+                                <x-filament::icon :icon="Heroicon::OutlinedArrowsPointingOut" class="lb-dash-slot-grip" />
+                                <strong>{{ $card['label'] }}</strong>
+                                <span class="lb-dash-slot-width">{{ $widthLabel($card['columns']) }}</span>
+                                <button type="button" class="lb-dash-slot-btn" x-on:click="shift(@js($key), -1)" aria-label="Avancer « {{ $card['label'] }} »" title="Avancer">‹</button>
+                                <button type="button" class="lb-dash-slot-btn" x-on:click="shift(@js($key), 1)" aria-label="Reculer « {{ $card['label'] }} »" title="Reculer">›</button>
+                                <button type="button" class="lb-dash-slot-btn lb-dash-slot-hide" x-on:click="hide(@js($key))" aria-label="Masquer « {{ $card['label'] }} »" title="Masquer">✕</button>
+                            </div>
+                            <div class="lb-dash-slot-body" inert>
+                                @include('filament.pages.dashboard.'.$key)
+                            </div>
+                        </div>
                     @endforeach
-                </ul>
-            @endif
-        </x-filament::section>
-    </div>
+                    <div class="lb-dash-end lb-span-4" style="order: 9999"
+                        x-bind:class="{ 'is-over': over === '__end' }"
+                        x-on:dragover.prevent="if (drag) over = '__end'"
+                        x-on:drop.prevent="if (drag) place(drag, null)">Déposez une carte ici pour l'ajouter à la fin</div>
+                </div>
+
+                <aside class="lb-dash-reserve" aria-label="Réserve de cartes">
+                    <div>
+                        <h2 class="lb-title">Réserve de cartes</h2>
+                        <p class="lb-muted">Glissez une carte dans la grille, ou « + » pour l'ajouter à la fin.</p>
+                    </div>
+                    <div class="lb-dash-reserve-legend" aria-hidden="true">
+                        <span><i class="is-on"></i>colonne occupée</span>
+                        <span><i></i>libre</span>
+                    </div>
+                    @foreach ($editor['groups'] as $group)
+                        @php
+                            $keys = array_keys(array_filter($editor['cards'], fn (array $c) => $c['group'] === $group));
+                        @endphp
+                        <div class="lb-dash-reserve-group">
+                            <h3>{{ $group }}</h3>
+                            <p class="lb-muted" x-show="{{ Js::from($keys) }}.every((k) => shown(k))">Toutes affichées.</p>
+                            @foreach ($keys as $key)
+                                @php
+                                    $card = $editor['cards'][$key];
+                                @endphp
+                                <div class="lb-dash-tile" wire:key="tile-{{ $key }}" draggable="true" x-show="! shown(@js($key))"
+                                    x-on:dragstart="drag = @js($key); $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', @js($key))"
+                                    x-on:dragend="drag = null; over = null">
+                                    <div class="lb-dash-tile-text">
+                                        <strong>{{ $card['label'] }}</strong>
+                                        <span>{{ $card['description'] }}@if (! $card['available']) (Google Agenda à connecter)@endif</span>
+                                        <span class="lb-dash-tile-width" role="img" aria-label="{{ $widthLabel($card['columns']) }}">
+                                            @foreach ([1, 2, 3, 4] as $i)
+                                                <i @class(['is-on' => $i <= $card['columns']])></i>
+                                            @endforeach
+                                            <small>{{ $widthLabel($card['columns']) }}</small>
+                                        </span>
+                                    </div>
+                                    <button type="button" class="lb-dash-tile-add" x-on:click="place(@js($key), null)" aria-label="Ajouter « {{ $card['label'] }} »" title="Ajouter à la fin">+</button>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </aside>
+            </div>
+        </div>
+    @else
+        <div class="lb-grid gd-cards">
+            @forelse ($cards as $key)
+                <div class="{{ DashboardCards::spanClass($key) }}" wire:key="card-{{ $key }}">
+                    @include('filament.pages.dashboard.'.$key)
+                </div>
+            @empty
+                <section class="lb-card lb-span-4" style="text-align: center; padding: 2.5rem 1rem">
+                    <h2 class="lb-title">Aucune carte affichée</h2>
+                    <p class="lb-muted">Cliquez sur « Personnaliser » en haut de la page pour choisir les cartes de l'accueil.</p>
+                </section>
+            @endforelse
+        </div>
+    @endif
 </x-filament-panels::page>

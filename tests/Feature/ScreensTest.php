@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Security;
 use App\Models\Client;
 use App\Models\Task;
 use App\Services\Security\TemporaryAccess;
+use App\Support\DashboardCards;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -37,6 +39,37 @@ class ScreensTest extends TestCase
             ->assertSee('lb-rail', false)
             ->assertSee('Comptes rendus')
             ->assertSee('css/gap/theme.css', false);
+    }
+
+    public function test_home_cards_can_be_customised(): void
+    {
+        $user = $this->signIn();
+        Task::create(['name' => 'Urgence du jour', 'state' => TaskState::Urgent, 'track' => TaskTrack::ToPlan]);
+
+        $this->get('/')->assertOk()->assertSee('Personnaliser')->assertDontSee('Urgence du jour');
+
+        Livewire::test(Dashboard::class)
+            ->set('editing', true)
+            ->assertSee('Réserve de cartes')
+            ->assertSee('Urgentes')
+            ->call('saveLayout', ['urgent', 'kpis', 'inconnue', 'urgent'])
+            ->assertSet('editing', false);
+
+        $this->assertSame(['urgent', 'kpis'], DashboardCards::chosen($user->fresh()));
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['Urgentes', 'Urgence du jour', 'Dans l\'Inbox, à trier'])
+            ->assertDontSee('7 prochains jours');
+
+        Livewire::test(Dashboard::class)->set('editing', true)->call('saveLayout', ['kpis'], true);
+        $this->assertFalse(DashboardCards::hasPersonalLayout($user->fresh()));
+        $this->assertSame(DashboardCards::DEFAULT, DashboardCards::chosen($user->fresh()));
+    }
+
+    public function test_every_card_has_its_view(): void
+    {
+        foreach (array_keys(DashboardCards::CARDS) as $key) {
+            $this->assertFileExists(resource_path('views/filament/pages/dashboard/'.$key.'.blade.php'));
+        }
     }
 
     public function test_security_and_changelog_pages_open(): void

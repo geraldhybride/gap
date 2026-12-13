@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.6 — 13 décembre 2026 (pas encore en ligne)
+
+### Ajouts
+- Accueil personnalisable, comme dans Hybride Manager : bouton « Personnaliser », puis glisser une carte pour la
+  déplacer (ou ‹ ›), ✕ pour la masquer, « + » pour en ajouter une depuis la réserve ; « Disposition par défaut »
+  pour revenir au départ. Rien n'est gardé avant « Enregistrer ».
+- Trois nouvelles cartes dans la réserve : Urgentes, En attente (état ou suivi), Temps du mois et de l'année.
+
 ## 0.7.5 — 13 décembre 2026 à 20 h 05
 
 ### Modifications

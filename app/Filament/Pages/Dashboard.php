@@ -11,20 +11,25 @@ use App\Models\Agent;
 use App\Models\AgentReport;
 use App\Models\CalendarEvent;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Time\TimeStats;
 use App\Services\Time\TimeTracker;
+use App\Support\DashboardCards;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Accueil (0.7.5, demande de l'utilisateur : déroulé des étapes retiré) : chiffres du jour, tâches du jour et en
- * retard, agenda du jour, 7 prochains jours, Inbox à trier, temps de la semaine par client, tâches terminées et
- * agents. Chaque bloc renvoie vers l'écran détaillé (liste des tâches filtrée par l'adresse, Temps, Agents).
+ * Accueil. 0.7.5 : déroulé des étapes retiré, blocs du jour. 0.7.6 (demande de l'utilisateur, « comme Hybride
+ * Manager ») : cartes au choix (App\Support\DashboardCards), une vue par carte dans filament/pages/dashboard/<clé>,
+ * mode personnalisation sur place (« Personnaliser » → $editing ; ordre et affichage tenus par Alpine, envoyés à
+ * saveLayout() à l'enregistrement ; réserve des cartes masquées).
  */
 class Dashboard extends BaseDashboard
 {
@@ -38,6 +43,8 @@ class Dashboard extends BaseDashboard
 
     /** Lignes affichées au plus dans chaque liste de l'accueil. */
     public const LIST_LIMIT = 8;
+
+    public bool $editing = false;
 
     public function getHeading(): string|Htmlable
     {
@@ -56,7 +63,37 @@ class Dashboard extends BaseDashboard
         return [];
     }
 
-    /** Liste des tâches filtrée par l'adresse ; les états ouverts sont toujours donnés (sinon le filtre par défaut saute). */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('customize')->label('Personnaliser')->icon(Heroicon::OutlinedSquares2x2)->color('gray')
+                ->visible(fn () => ! $this->editing)
+                ->action(fn () => $this->editing = true),
+        ];
+    }
+
+    public function stopEditing(): void
+    {
+        $this->editing = false;
+    }
+
+    /**
+     * Enregistre les cartes affichées, dans l'ordre. $isDefault : disposition par défaut rétablie sans autre changement,
+     * la disposition personnelle est donc oubliée.
+     *
+     * @param  list<string>  $visible
+     */
+    public function saveLayout(array $visible, bool $isDefault = false): void
+    {
+        if (! $this->editing) {
+            return;
+        }
+        DashboardCards::save($this->user(), $isDefault ? null : $visible);
+        $this->editing = false;
+        Notification::make()->title('Accueil enregistré')->success()->send();
+    }
+
+    /** Liste des tâches filtrée par l'adresse ; les états ouverts sont donnés par défaut (sinon le filtre par défaut saute). */
     public static function tasksUrl(array $filters = []): string
     {
         $filters['state'] ??= ['values' => array_map(fn (TaskState $s) => $s->value, TaskState::open())];
@@ -70,23 +107,57 @@ class Dashboard extends BaseDashboard
         return TaskResource::getGlobalSearchResultUrl($task);
     }
 
+    private function user(): User
+    {
+        /** @var User */
+        return auth()->user();
+    }
+
+    /** @return array<string, mixed> */
+    private function editor(): array
+    {
+        $user = $this->user();
+        $cards = [];
+        foreach (array_keys(DashboardCards::CARDS) as $key) {
+            $cards[$key] = [
+                'label' => DashboardCards::label($key),
+                'description' => DashboardCards::description($key),
+                'columns' => DashboardCards::columns($key),
+                'group' => DashboardCards::group($key),
+                'available' => DashboardCards::available($key),
+            ];
+        }
+
+        return [
+            'order' => DashboardCards::chosen($user),
+            'default' => DashboardCards::DEFAULT,
+            'isDefault' => ! DashboardCards::hasPersonalLayout($user),
+            'cards' => $cards,
+            'groups' => DashboardCards::groups(),
+        ];
+    }
+
     protected function getViewData(): array
     {
         $today = CarbonImmutable::today();
         $week = new TimeStats(...TimeStats::period('semaine', $today));
         $open = fn (): Builder => Task::query()->open()->with('client');
+        $byDue = fn (Builder $q): Builder => $q->orderBy('due_on')->orderByRaw('due_time IS NULL')->orderBy('due_time')->orderBy('id');
 
-        $focus = $open()->whereDate('due_on', '<=', $today)
-            ->orderBy('due_on')->orderByRaw('due_time IS NULL')->orderBy('due_time')->orderBy('id');
-        $upcoming = $open()->whereDate('due_on', '>', $today)->whereDate('due_on', '<=', $today->addDays(7))
-            ->orderBy('due_on')->orderByRaw('due_time IS NULL')->orderBy('due_time')->orderBy('id');
+        $focus = $byDue($open()->whereDate('due_on', '<=', $today));
+        $upcoming = $byDue($open()->whereDate('due_on', '>', $today)->whereDate('due_on', '<=', $today->addDays(7)));
         $inbox = $open()->where('track', TaskTrack::Inbox)->latest('created_at')->latest('id');
-
+        $urgent = $byDue($open()->where('state', TaskState::Urgent));
+        $waiting = $byDue($open()->where(fn (Builder $q) => $q->where('state', TaskState::Waiting)->orWhere('track', TaskTrack::Waiting)));
         $byClient = collect($week->byClient());
 
         return [
+            'cards' => DashboardCards::visible($this->user()),
+            'editor' => $this->editing ? $this->editor() : null,
             'today' => (new TimeStats($today, $today->addDay()))->totals(),
             'week' => $week->totals(),
+            'month' => (new TimeStats(...TimeStats::period('mois', $today)))->totals(),
+            'year' => (new TimeStats(...TimeStats::period('annee', $today)))->totals(),
             'timer' => app(TimeTracker::class)->running(),
             'late' => Task::query()->open()->whereDate('due_on', '<', $today)->count(),
             'dueToday' => Task::query()->open()->whereDate('due_on', $today)->count(),
@@ -101,10 +172,17 @@ class Dashboard extends BaseDashboard
             'upcomingCount' => (clone $upcoming)->count(),
             'inbox' => (clone $inbox)->limit(5)->get(),
             'inboxCount' => (clone $inbox)->count(),
+            'urgent' => (clone $urgent)->limit(self::LIST_LIMIT)->get(),
+            'urgentCount' => (clone $urgent)->count(),
+            'waiting' => (clone $waiting)->limit(self::LIST_LIMIT)->get(),
+            'waitingCount' => (clone $waiting)->count(),
             'lateUrl' => self::tasksUrl(['due' => ['value' => 'late']]),
             'todayUrl' => self::tasksUrl(['due' => ['value' => 'today']]),
             'inboxUrl' => self::tasksUrl(['track' => ['values' => [TaskTrack::Inbox->value]]]),
+            'urgentUrl' => self::tasksUrl(['state' => ['values' => [TaskState::Urgent->value]]]),
+            'waitingUrl' => self::tasksUrl(['track' => ['values' => [TaskTrack::Waiting->value]]]),
             'listUrl' => self::tasksUrl(),
+            'doneUrl' => TasksDone::getUrl(),
             'clients' => $byClient->take(5)->all(),
             'clientsMax' => (int) ($byClient->max('minutes') ?: 0),
             'flow' => $week->flow(),
