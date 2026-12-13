@@ -33,4 +33,7 @@
         Header set Cache-Control "no-cache"
         Header set Service-Worker-Allowed "/"
     </Files>
+    <Files "manifest.webmanifest">
+        Header set Cache-Control "no-cache"
+    </Files>
 </IfModule>
