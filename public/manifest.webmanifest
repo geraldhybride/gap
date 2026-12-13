@@ -1,0 +1,23 @@
+{
+    "name": "GAP — Gérald App",
+    "short_name": "GAP",
+    "description": "Tâches, temps, agenda et agents de Gérald (Hybride Conseil).",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "lang": "fr",
+    "dir": "ltr",
+    "background_color": "#e9e8e3",
+    "theme_color": "#436bd7",
+    "icons": [
+        { "src": "/icons/gap-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/gap-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/gap-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Tâches", "url": "/taches/liste", "icons": [{ "src": "/icons/gap-192.png", "sizes": "192x192" }] },
+        { "name": "Semaine", "url": "/taches/semaine", "icons": [{ "src": "/icons/gap-192.png", "sizes": "192x192" }] }
+    ]
+}

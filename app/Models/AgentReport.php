@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\NotifyAgentReport;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,12 @@ class AgentReport extends Model
     protected function casts(): array
     {
         return ['read_at' => 'immutable_datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Notification sur les appareils abonnés (0.7.0).
+        static::created(fn (AgentReport $report) => NotifyAgentReport::dispatch($report->id));
     }
 
     public function registeredAgent(): BelongsTo

@@ -71,6 +71,7 @@ class GapPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([Dashboard::class])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => view('filament.gap.favicons')->render())
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => view('filament.gap.pwa')->render())
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => view('filament.gap.theme')->render())
             ->renderHook(PanelsRenderHook::SIDEBAR_LOGO_AFTER, fn (): string => view('filament.gap.brand-name')->render())
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn (): string => view('filament.gap.brand-name')->render())

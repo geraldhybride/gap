@@ -20,3 +20,6 @@ Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->
 
 // Agents (0.6.0) : lancements programmés des tâches planifiées de claude.ai.
 Schedule::command('agents:lancer')->everyMinute()->withoutOverlapping();
+
+// Notifications (0.7.0) : rappels sur les appareils abonnés.
+Schedule::command('notifications:envoyer')->everyFiveMinutes()->withoutOverlapping();

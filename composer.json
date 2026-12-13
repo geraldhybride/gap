@@ -13,7 +13,8 @@
         "laravel/passport": "^13.12",
         "laravel/socialite": "^5.32",
         "laravel/tinker": "^3.0",
-        "maxmind-db/reader": "^1.12"
+        "maxmind-db/reader": "^1.12",
+        "minishlink/web-push": "^11.0.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

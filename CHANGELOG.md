@@ -2,6 +2,27 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.0 — 13 décembre 2026 (pas encore en ligne)
+
+Étape 7 du cahier des charges : GAP sur le téléphone, avec ses notifications.
+
+### Ajouts
+- Application installable : GAP s'ajoute à l'écran d'accueil du téléphone (iPhone : Safari › Partager › « Sur l'écran
+  d'accueil » ; Android : Chrome › « Installer l'application ») et s'ouvre en plein écran, avec son icône bleue.
+  Page « GAP est injoignable » quand le téléphone n'a pas de réseau.
+- Notifications sur le téléphone (et l'ordinateur) : échéance proche (30 minutes avant une tâche à heure fixe),
+  tâches en retard (chaque matin à 8 h, avec les tâches du jour), chrono oublié (plus de 4 heures ou depuis la veille)
+  et compte rendu d'agent (à son dépôt). Un toucher ouvre GAP à la bonne page. Jamais deux fois la même notification.
+- Réglages › Mobile et notifications : marche à suivre pour installer GAP, activation des notifications sur l'appareil,
+  appareils abonnés (retrait), choix des notifications, essai et dernières notifications envoyées.
+
+### Modifications
+- Vue Semaine sur téléphone : jours plus compacts, un jour vide ne prend plus de place.
+
+### Technique
+- Web Push (minishlink/web-push 11, clés VAPID tirées sur le serveur, clé privée chiffrée) ; service worker `sw.js`,
+  manifeste `manifest.webmanifest` ; commande `notifications:envoyer` toutes les 5 minutes.
+
 ## 0.6.1 — 13 décembre 2026 à 16 h 19
 
 ### Modifications

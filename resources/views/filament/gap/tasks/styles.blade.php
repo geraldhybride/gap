@@ -41,6 +41,8 @@
     .gt-day-today { box-shadow: inset 0 0 0 2px var(--primary-500); }
     .gt-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .6rem; }
     .gt-day-name { font-weight: 600; text-transform: capitalize; }
+    /* Téléphone (0.7.0) : jours plus compacts, un jour vide ne prend presque pas de place. */
+    @media (max-width: 640px) { .gt-days { gap: .6rem; } .gt-days .gt-col { min-height: 0; padding: .6rem .75rem; } .gt-days .gt-day-head { margin-bottom: .3rem; } .gt-days .gt-empty { display: none; } .gt-days .gt-col-body:empty { display: none; } }
     .gt-list { display: grid; gap: 1.25rem; }
     .gt-list h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .5rem; text-transform: capitalize; }
     .gt-list-items { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }

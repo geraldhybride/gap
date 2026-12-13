@@ -5,6 +5,7 @@ namespace App\Filament;
 use App\Filament\Pages\Changelog;
 use App\Filament\Pages\Connections;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\NotificationSettings;
 use App\Filament\Pages\Security;
 use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\Tasks;
@@ -51,7 +52,7 @@ final class GapNavigation
     public static function administration(): array
     {
         return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth,
-            'screens' => [Connections::class, TaskOptionResource::class, Security::class, Changelog::class]];
+            'screens' => [Connections::class, NotificationSettings::class, TaskOptionResource::class, Security::class, Changelog::class]];
     }
 
     /** Données de la barre : rubriques prêtes à afficher (écrans accessibles, écran courant allumé). */

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CalendarConnectController;
 use App\Http\Controllers\GoogleCalendarWebhookController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\TemporaryAccessController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,3 +30,11 @@ Route::post('/webhooks/google-agenda', GoogleCalendarWebhookController::class)
 Route::get('/acces-secours/{token}', TemporaryAccessController::class)
     ->middleware('throttle:10,1')
     ->name('access.bypass');
+
+// Notifications (0.7.0) : abonnement de l'appareil, depuis Réglages › Notifications (compte connecté).
+Route::middleware('auth')->group(function () {
+    Route::post('/notifications/abonnement', [PushSubscriptionController::class, 'store'])
+        ->middleware('throttle:20,1')->name('push.subscribe');
+    Route::delete('/notifications/abonnement', [PushSubscriptionController::class, 'destroy'])
+        ->middleware('throttle:20,1')->name('push.unsubscribe');
+});

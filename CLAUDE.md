@@ -163,6 +163,25 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   résultat, le compte rendu arrive par le connecteur. Le déclencheur s'ajoute sur claude.ai/code/routines (jeton
   affiché une seule fois) ; la tâche planifiée doit avoir le connecteur GAP.
 
+## Mobile et notifications (0.7.0)
+
+- PWA : `public/manifest.webmanifest` (icônes `public/icons/gap-192|512|maskable-512.png`, badge `gap-badge-96.png`
+  blanc sur transparent, rendus par ImageMagick sur le serveur depuis `favicon.svg`), `public/sw.js` (aucun cache
+  sauf `hors-connexion.html` ; push → `showNotification` ; clic → page de la notification, même origine seulement ;
+  changer `VERSION` du fichier pour renouveler le cache), balises de `filament.gap.pwa` (HEAD_END) et
+  `public/js/gap/pwa.js`. `.htaccess` : type du manifeste, `sw.js` sans cache.
+- Web Push : `minishlink/web-push` ^11 (Guzzle 8 par php-http/discovery). Clés VAPID `App\Services\Push\PushKeys`
+  (app_settings `push.vapid`, privée chiffrée par APP_KEY, jamais affichée ; changer les clés = réabonner les
+  appareils). Sous Windows, la création des clés demande `OPENSSL_CONF` (comme les tests du connecteur).
+  Abonnements `App\Models\PushSubscription` (empreinte de l'endpoint, routes `push.subscribe` / `push.unsubscribe`
+  pour le compte connecté, `public/js/gap/push.js`), envoi `PushSender` (expiré 404/410 = supprimé ; faux dans les
+  tests : `FakePushSender`), `Notifier::notify(type, clé, titre, texte, url)` (types `Notifier::TYPES`, réglage
+  `push.types`, clé unique dans `sent_notifications` = jamais deux fois ; textes courts, jamais le contenu d'un
+  compte rendu). Rappels `Reminders` (due 30 min, late de 8 h à 11 h, timer `TimeEntry::isForgotten`) par
+  `notifications:envoyer` toutes les 5 min ; compte rendu par `AgentReport::created` → job `NotifyAgentReport`.
+- Écran `App\Filament\Pages\NotificationSettings` (`reglages/notifications`). iPhone : notifications seulement dans
+  GAP installé (iOS 16.4+).
+
 ## Secrets
 
 - Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais
