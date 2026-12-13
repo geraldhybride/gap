@@ -11,11 +11,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AgentReport extends Model
 {
-    protected $fillable = ['agent', 'title', 'body', 'client_id', 'task_id', 'read_at'];
+    protected $fillable = ['agent', 'agent_id', 'agent_run_id', 'title', 'body', 'client_id', 'task_id', 'read_at'];
 
     protected function casts(): array
     {
         return ['read_at' => 'immutable_datetime'];
+    }
+
+    public function registeredAgent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class, 'agent_id');
+    }
+
+    public function run(): BelongsTo
+    {
+        return $this->belongsTo(AgentRun::class, 'agent_run_id');
     }
 
     public function client(): BelongsTo

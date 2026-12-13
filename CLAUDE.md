@@ -145,6 +145,24 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   complet avec PKCE, clés RSA générées dans le test ; sous Windows, `OPENSSL_CONF` vers `extras/ssl/openssl.cnf` du
   PHP de winget).
 
+## Agents (0.6.0)
+
+- Registre `App\Models\Agent` (table `agents` : name unique, role, client_id, `trigger_id` = « trig_… » tiré de
+  l'adresse de lancement par `RoutineTrigger::parseTriggerId()`, `token` cast `encrypted` + `$hidden`, jamais
+  réaffiché ni journalisé ; default_text ; `schedule_days` jours ISO 1-7 + `schedule_time` HH:MM heure de Paris ;
+  enabled ; `next_run_at` recalculé au `saving` par `nextRunAfter()`). Lancements `App\Models\AgentRun` (trigger
+  manual/schedule, status launched/failed/skipped, http_status, session_id/url, error, texte du lancement).
+- `App\Services\Agents\RoutineTrigger` : `fire()` (POST `ENDPOINT`, en-têtes Bearer + `anthropic-version` +
+  `anthropic-beta`, corps `text` = default_text + texte + rappel « lancement_id = n° » ; garde `HOURLY_LIMIT` 30/h ;
+  messages d'erreur en français sans le jeton), `runDue()` (pose l'échéance suivante AVANT de lancer ; retard >
+  `LATE_MINUTES` = skipped). Commande `agents:lancer` chaque minute. Tests : `Http::fake()` (jamais d'appel réel).
+- Écrans `AgentResource` (`agents/registre`, action `launch`) et `AgentRunResource` (`agents/lancements`, lecture
+  seule). `agent_reports.agent_id` / `agent_run_id` posés par `deposer_compte_rendu` (`lancement_id`, sinon agent de même
+  nom et son dernier lancement réussi de moins de 24 h sans compte rendu).
+- API d'Anthropic expérimentale (doc : platform.claude.com/docs/en/api/claude-code/routines-fire) : aucune lecture du
+  résultat, le compte rendu arrive par le connecteur. Le déclencheur s'ajoute sur claude.ai/code/routines (jeton
+  affiché une seule fois) ; la tâche planifiée doit avoir le connecteur GAP.
+
 ## Secrets
 
 - Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais

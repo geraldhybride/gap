@@ -2,6 +2,27 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.6.0 — 13 décembre 2026 (pas encore en ligne)
+
+Étape 6 du cahier des charges : les agents (tâches planifiées de claude.ai) pilotés depuis GAP.
+
+### Ajouts
+- Agents › Registre : chaque tâche planifiée de claude.ai avec son nom, son rôle, son client, l'adresse et le jeton de
+  son déclencheur API (jeton chiffré, jamais réaffiché ; champ vide à la modification = jeton gardé), un texte envoyé à
+  chaque lancement et sa programmation.
+- Lancer : bouton qui demande à claude.ai de lancer la tâche tout de suite, avec un texte facultatif ; lien vers la
+  session ouverte sur claude.ai.
+- Programmer : jours de la semaine et heure (heure de Paris) ; GAP lance lui-même l'agent à l'heure dite. Un lancement
+  manqué de plus de 30 minutes (serveur indisponible) n'est pas rattrapé et apparaît comme « Manqué ».
+- Agents › Lancements : journal des lancements (à la main ou programmés), avec le résultat, l'explication d'un refus,
+  la session claude.ai et le compte rendu reçu.
+- Comptes rendus rattachés : chaque lancement indique à l'agent son numéro ; l'outil « deposer_compte_rendu » du
+  connecteur reçoit ce numéro (« lancement_id ») et range le compte rendu sous l'agent et le lancement.
+
+### Technique
+- Déclencheur API d'Anthropic (expérimental) : `POST https://api.anthropic.com/v1/claude_code/routines/{trig_…}/fire`,
+  limite de 30 lancements par heure et par tâche respectée par GAP ; commande `agents:lancer` chaque minute.
+
 ## 0.5.0 — 13 décembre 2026 à 14 h 29
 
 Étape 5 du cahier des charges : le connecteur Claude, en lecture et en écriture.

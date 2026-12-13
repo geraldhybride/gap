@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Agents › Comptes rendus (0.5.0) : textes déposés par les agents (tâches planifiées de claude.ai) ou par Claude,
  * avec l'outil « deposer_compte_rendu » du connecteur. Markdown affiché nettoyé (Filament : Str::sanitizeHtml).
- * Ouvrir un compte rendu le marque lu. Le registre des agents (lancer, programmer) viendra à l'étape 6.
+ * Ouvrir un compte rendu le marque lu. Depuis la 0.6.0, rattaché à l'agent du registre et au lancement (agent_id, agent_run_id).
  */
 class AgentReportResource extends Resource
 {
@@ -55,6 +55,8 @@ class AgentReportResource extends Resource
                 TextEntry::make('created_at')->label('Déposé le')->dateTime('d/m/Y à H:i'),
                 TextEntry::make('client.name')->label('Client')->placeholder('—'),
             ]),
+            TextEntry::make('run.created_at')->label('Lancement par GAP')->dateTime('d/m/Y à H:i')
+                ->prefix(fn (AgentReport $record) => 'n° '.$record->agent_run_id.' du ')->visible(fn (AgentReport $record) => $record->agent_run_id !== null),
             TextEntry::make('task.name')->label('Tâche')->placeholder('—'),
             TextEntry::make('body')->label('Compte rendu')->markdown()->columnSpanFull(),
         ]);
@@ -74,6 +76,8 @@ class AgentReportResource extends Resource
             ->filters([
                 SelectFilter::make('agent')->label('Agent')
                     ->options(fn () => AgentReport::query()->distinct()->orderBy('agent')->pluck('agent', 'agent')->all()),
+                SelectFilter::make('agent_run_id')->label('Lancement')
+                    ->options(fn () => AgentReport::query()->whereNotNull('agent_run_id')->distinct()->pluck('agent_run_id')->mapWithKeys(fn ($id) => [$id => 'n° '.$id])->all()),
                 TernaryFilter::make('unread')->label('Non lus')
                     ->queries(true: fn (Builder $query) => $query->whereNull('read_at'), false: fn (Builder $query) => $query->whereNotNull('read_at')),
             ])

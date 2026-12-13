@@ -17,3 +17,6 @@ Schedule::command('agenda:sync')->everyFifteenMinutes()->withoutOverlapping();
 
 // File d'attente « database » traitée par le planificateur (pas de processus permanent chez o2switch).
 Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping();
+
+// Agents (0.6.0) : lancements programmés des tâches planifiées de claude.ai.
+Schedule::command('agents:lancer')->everyMinute()->withoutOverlapping();
