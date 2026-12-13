@@ -44,7 +44,7 @@ class GoogleLoginTest extends TestCase
         $this->assertSame('g-123', $user->google_id);
         $this->assertNotNull($user->last_login_at);
         $this->assertAuthenticatedAs($user);
-        $this->get('/')->assertOk()->assertSee('Construction de GAP');
+        $this->get('/')->assertOk()->assertSee('À faire aujourd\'hui');
     }
 
     public function test_any_other_address_is_refused(): void

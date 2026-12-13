@@ -2,21 +2,29 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\TaskState;
+use App\Enums\TaskTrack;
+use App\Filament\Resources\AgentReports\AgentReportResource;
+use App\Filament\Resources\Agents\AgentResource;
+use App\Filament\Resources\Tasks\TaskResource;
+use App\Models\Agent;
+use App\Models\AgentReport;
 use App\Models\CalendarEvent;
 use App\Models\Task;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Time\TimeStats;
 use App\Services\Time\TimeTracker;
-use App\Support\AppVersion;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Accueil. Étape 1 (socle) : bienvenue et avancement des huit étapes du cahier des charges ; les tâches du jour,
- * le temps et l'agenda viendront ici aux étapes suivantes.
+ * Accueil (0.7.5, demande de l'utilisateur : déroulé des étapes retiré) : chiffres du jour, tâches du jour et en
+ * retard, agenda du jour, 7 prochains jours, Inbox à trier, temps de la semaine par client, tâches terminées et
+ * agents. Chaque bloc renvoie vers l'écran détaillé (liste des tâches filtrée par l'adresse, Temps, Agents).
  */
 class Dashboard extends BaseDashboard
 {
@@ -28,17 +36,8 @@ class Dashboard extends BaseDashboard
 
     protected string $view = 'filament.pages.dashboard';
 
-    /** Étapes du cahier des charges (10/12/2026) : version => [nom, contenu]. */
-    public const STEPS = [
-        '0.1.0' => ['Socle', 'Connexion Google, thème, blocage hors France, lien de secours, déploiement'],
-        '0.2.0' => ['Clients et tâches', 'Clients reliés à Hybride Manager, tâches, liste, kanban, semaine, reprise Notion'],
-        '0.3.0' => ['Temps passé', 'Chrono, saisie à la main, facturable ou non, touch time, lead time'],
-        '0.4.0' => ['Google Agenda', 'Lecture, créneaux, synchronisation dans les deux sens'],
-        '0.5.0' => ['Connecteur Claude', 'Serveur MCP en lecture et en écriture'],
-        '0.6.0' => ['Agents', 'Tâches planifiées de claude.ai : lancer, programmer, comptes rendus'],
-        '0.7.0' => ['Mobile', 'Application installable, notifications'],
-        '0.8.0' => ['WhatsApp', 'Échanges en langage naturel, point du matin'],
-    ];
+    /** Lignes affichées au plus dans chaque liste de l'accueil. */
+    public const LIST_LIMIT = 8;
 
     public function getHeading(): string|Htmlable
     {
@@ -57,15 +56,37 @@ class Dashboard extends BaseDashboard
         return [];
     }
 
+    /** Liste des tâches filtrée par l'adresse ; les états ouverts sont toujours donnés (sinon le filtre par défaut saute). */
+    public static function tasksUrl(array $filters = []): string
+    {
+        $filters['state'] ??= ['values' => array_map(fn (TaskState $s) => $s->value, TaskState::open())];
+
+        return TaskResource::getUrl('index', ['filters' => $filters]);
+    }
+
+    /** Fiche d'une tâche, ouverte par-dessus la liste. */
+    public static function taskUrl(Task $task): string
+    {
+        return TaskResource::getGlobalSearchResultUrl($task);
+    }
+
     protected function getViewData(): array
     {
-        $current = AppVersion::number();
-
         $today = CarbonImmutable::today();
+        $week = new TimeStats(...TimeStats::period('semaine', $today));
+        $open = fn (): Builder => Task::query()->open()->with('client');
+
+        $focus = $open()->whereDate('due_on', '<=', $today)
+            ->orderBy('due_on')->orderByRaw('due_time IS NULL')->orderBy('due_time')->orderBy('id');
+        $upcoming = $open()->whereDate('due_on', '>', $today)->whereDate('due_on', '<=', $today->addDays(7))
+            ->orderBy('due_on')->orderByRaw('due_time IS NULL')->orderBy('due_time')->orderBy('id');
+        $inbox = $open()->where('track', TaskTrack::Inbox)->latest('created_at')->latest('id');
+
+        $byClient = collect($week->byClient());
 
         return [
             'today' => (new TimeStats($today, $today->addDay()))->totals(),
-            'week' => (new TimeStats(...TimeStats::period('semaine', $today)))->totals(),
+            'week' => $week->totals(),
             'timer' => app(TimeTracker::class)->running(),
             'late' => Task::query()->open()->whereDate('due_on', '<', $today)->count(),
             'dueToday' => Task::query()->open()->whereDate('due_on', $today)->count(),
@@ -74,12 +95,24 @@ class Dashboard extends BaseDashboard
             'agenda' => CalendarEvent::query()->with('task')->where('starts_at', '<', $today->addDay())->where('ends_at', '>', $today)
                 ->orderByDesc('all_day')->orderBy('starts_at')->get(),
             'weekUrl' => TaskWeek::getUrl(),
-            'steps' => collect(self::STEPS)->map(fn (array $step, string $version) => [
-                'version' => $version,
-                'name' => $step[0],
-                'text' => $step[1],
-                'state' => version_compare($version, $current, '<') ? 'done' : ($version === $current ? 'current' : 'next'),
-            ])->values()->all(),
+            'focus' => (clone $focus)->limit(self::LIST_LIMIT)->get(),
+            'focusCount' => (clone $focus)->count(),
+            'upcoming' => (clone $upcoming)->limit(self::LIST_LIMIT)->get(),
+            'upcomingCount' => (clone $upcoming)->count(),
+            'inbox' => (clone $inbox)->limit(5)->get(),
+            'inboxCount' => (clone $inbox)->count(),
+            'lateUrl' => self::tasksUrl(['due' => ['value' => 'late']]),
+            'todayUrl' => self::tasksUrl(['due' => ['value' => 'today']]),
+            'inboxUrl' => self::tasksUrl(['track' => ['values' => [TaskTrack::Inbox->value]]]),
+            'listUrl' => self::tasksUrl(),
+            'clients' => $byClient->take(5)->all(),
+            'clientsMax' => (int) ($byClient->max('minutes') ?: 0),
+            'flow' => $week->flow(),
+            'reports' => AgentReport::query()->latest('created_at')->latest('id')->limit(3)->get(),
+            'unread' => AgentReport::query()->whereNull('read_at')->count(),
+            'reportsUrl' => AgentReportResource::getUrl(),
+            'nextAgent' => Agent::query()->where('enabled', true)->whereNotNull('next_run_at')->orderBy('next_run_at')->first(),
+            'agentsUrl' => AgentResource::getUrl(),
         ];
     }
 }

@@ -39,7 +39,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Lien de secours : `App\Services\Security\TemporaryAccess` (empreinte du secret dans `app_settings`
   `security.bypass`, route `access.bypass` `/acces-secours/{jeton}`, 10 minutes pour l'adresse, utilisations notées).
 - Réglages clé => valeur : `App\Models\AppSetting` (en cache).
-- Écrans : Accueil (`Dashboard`, avancement des étapes `Dashboard::STEPS`), Réglages › Sécurité (`Security`),
+- Écrans : Accueil (`Dashboard` : chiffres, à faire aujourd'hui, agenda, 7 prochains jours, Inbox, temps par client, terminées, agents ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`),
   Nouveautés (`Changelog`, lit CHANGELOG.md).
 
 ## Clients et tâches (0.2.0)

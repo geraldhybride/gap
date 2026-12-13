@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskState;
+use App\Enums\TaskTrack;
 use App\Filament\Pages\Security;
+use App\Models\Client;
+use App\Models\Task;
 use App\Services\Security\TemporaryAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -12,14 +16,24 @@ class ScreensTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_home_shows_the_steps_and_the_rail(): void
+    public function test_home_shows_the_day_and_the_rail(): void
     {
         $this->signIn();
+        $client = Client::create(['name' => 'Mairie de Test']);
+        Task::create(['name' => 'Rappeler la mairie', 'client_id' => $client->id, 'track' => TaskTrack::ToPlan, 'due_on' => today()->subDay()]);
+        Task::create(['name' => 'Préparer la réunion', 'track' => TaskTrack::ToPlan, 'due_on' => today()->addDays(3)]);
+        Task::create(['name' => 'Idée à trier']);
+        Task::create(['name' => 'Déjà finie', 'state' => TaskState::Done, 'due_on' => today()]);
 
         $this->get('/')->assertOk()
             ->assertSee('Bonjour Gérald')
-            ->assertSee('Construction de GAP')
-            ->assertSee('Clients et tâches')
+            ->assertDontSee('Construction de GAP')
+            ->assertSee('À faire aujourd\'hui')
+            ->assertSeeInOrder(['À faire aujourd\'hui', 'Rappeler la mairie', 'Mairie de Test', '7 prochains jours', 'Préparer la réunion', 'Inbox à trier', 'Idée à trier'])
+            ->assertDontSee('Déjà finie')
+            ->assertSee('Temps de la semaine par client')
+            ->assertSee('Terminées cette semaine')
+            ->assertSee('filters%5Bdue%5D%5Bvalue%5D=late', false)
             ->assertSee('lb-rail', false)
             ->assertSee('Comptes rendus')
             ->assertSee('css/gap/theme.css', false);

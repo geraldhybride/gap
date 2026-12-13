@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.5 — 13 décembre 2026 (pas encore en ligne)
+
+### Modifications
+- Accueil refait : le déroulé des étapes de construction est retiré. À la place : les tâches du jour et en retard, les
+  échéances des 7 prochains jours, l'Inbox à trier, le temps de la semaine par client (part facturable en foncé), les
+  tâches terminées de la semaine (nombre, lead time moyen, ratio touch time / lead time) et les agents (prochain
+  lancement, derniers comptes rendus). L'agenda du jour reste. Chaque chiffre et chaque tâche s'ouvre d'un clic.
+- Nouveau chiffre « Dans l'Inbox, à trier » ; sur téléphone, les chiffres sont rangés sur deux colonnes.
+- Liste des tâches : nouveau filtre « Suivi ».
+
 ## 0.7.4 — 13 décembre 2026 à 19 h 53
 
 ### Corrections

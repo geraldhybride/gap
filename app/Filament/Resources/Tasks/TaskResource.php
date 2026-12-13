@@ -94,6 +94,7 @@ class TaskResource extends Resource
                 SelectFilter::make('client_id')->label('Client')->relationship('client', 'name')->searchable()->preload()->multiple(),
                 SelectFilter::make('state')->label('État')->options(TaskState::class)->multiple()
                     ->default(array_map(fn (TaskState $s) => $s->value, TaskState::open())),
+                SelectFilter::make('track')->label('Suivi')->options(TaskTrack::class)->multiple(),
                 SelectFilter::make('type_id')->label('Type')->options(fn () => TaskOption::choices(TaskOptionField::Type))->multiple(),
                 SelectFilter::make('due')->label('Échéance')
                     ->options(['late' => 'En retard', 'today' => 'Aujourd\'hui', 'week' => 'Cette semaine', 'none' => 'Sans échéance'])
