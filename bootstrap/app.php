@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Blocage hors France, global : les pages de Filament n'utilisent pas le groupe « web ».
         $middleware->prepend(RestrictToFrance::class);
+        // Notifications de Google Agenda (et des services des étapes suivantes) : protégées par leur propre jeton.
+        $middleware->validateCsrfTokens(except: ['webhooks/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

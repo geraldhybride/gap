@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\CalendarConnectController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -41,6 +42,15 @@ class GoogleController extends Controller
 
     public function callback(Request $request): RedirectResponse
     {
+        // Même adresse de retour pour la connexion de Google Agenda (Réglages › Connexions).
+        if ($request->session()->pull(CalendarConnectController::SESSION_KEY) && Auth::guard($this->guard())->check()) {
+            return app()->call([app(CalendarConnectController::class), 'finish'], ['request' => $request]);
+        }
+
+        if (Auth::guard($this->guard())->check()) {
+            return redirect()->to(Filament::getPanel('app')->getUrl());
+        }
+
         if ($request->filled('error')) {
             return $this->backToLogin('Connexion Google annulée.', 'warning');
         }

@@ -19,6 +19,11 @@
         .gd-kpi { display: block; background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; color: inherit; text-decoration: none; }
         .gd-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .gd-kpi-label { font-size: .8rem; color: var(--gray-500); }
+        .gd-event { display: grid; grid-template-columns: 7.5rem 1fr; gap: .75rem; padding: .4rem 0; border-top: 1px solid var(--gray-200); font-size: .9rem; }
+        .gd-event:first-child { border-top: 0; }
+        .dark .gd-event { border-color: var(--gray-700); }
+        .gd-event-time { font-weight: 600; color: var(--primary-700); font-variant-numeric: tabular-nums; }
+        .dark .gd-event-time { color: var(--primary-300); }
         .gd-alert { border-radius: 1rem; padding: .85rem 1.1rem; background: var(--danger-50); color: var(--danger-700); font-size: .9rem; }
     </style>
 
@@ -32,6 +37,20 @@
         <div class="gd-kpi"><div class="gd-kpi-value">{{ $dueToday }}</div><div class="gd-kpi-label">Tâches pour aujourd'hui</div></div>
         <div class="gd-kpi"><div class="gd-kpi-value" @if ($late) style="color: var(--danger-600)" @endif>{{ $late }}</div><div class="gd-kpi-label">Tâches en retard</div></div>
     </div>
+
+    @if ($calendar)
+        <x-filament::section heading="Agenda du jour" icon="heroicon-o-calendar-days">
+            <x-slot name="afterHeader"><a class="gd-kpi-label" href="{{ $weekUrl }}">Voir la semaine →</a></x-slot>
+            @forelse ($agenda as $event)
+                <div class="gd-event">
+                    <span class="gd-event-time">{{ $event->timeLabel() }}</span>
+                    <span>{{ $event->summary }}@if ($event->task)<span class="gd-kpi-label"> · tâche de GAP</span>@endif</span>
+                </div>
+            @empty
+                <p class="gd-kpi-label" style="margin: 0">Aucun rendez-vous aujourd'hui.</p>
+            @endforelse
+        </x-filament::section>
+    @endif
 
     <x-filament::section heading="Construction de GAP" description="Huit étapes, chacune mise en ligne et validée avant la suivante." icon="heroicon-o-map">
         <ol class="gd-steps">

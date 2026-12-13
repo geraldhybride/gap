@@ -2,6 +2,24 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.4.0 — 13 décembre 2026 (pas encore en ligne)
+
+Étape 4 du cahier des charges : Google Agenda, en lecture et en écriture.
+
+### Ajouts
+- Connexion de Google Agenda dans Réglages › Connexions (compte Google de Gérald, accès hors connexion accordé une
+  fois) ; relecture et déconnexion depuis le même écran.
+- Rendez-vous de l'agenda dans la vue Semaine, en tête de chaque jour (un clic l'ouvre dans Google Agenda), et
+  « Agenda du jour » sur l'accueil.
+- Créneau d'une tâche : case « Créneau dans Google Agenda » et durée (60 minutes par défaut) dans la fiche et la saisie
+  rapide ; le créneau est posé à l'heure de l'échéance. Les cartes le signalent par une icône calendrier.
+- Synchronisation dans les deux sens : un créneau déplacé dans Google déplace la tâche dans GAP (date, heure, durée),
+  et une tâche déplacée dans GAP déplace son créneau. Créneau supprimé dans Google : la tâche garde sa date.
+- Notifications de Google : GAP relit l'agenda dès qu'il change, avec une relecture de secours toutes les 15 minutes.
+
+### Modifications
+- La rubrique « Agenda » grisée de la barre est retirée : l'agenda se lit dans la vue Semaine et sur l'accueil.
+
 ## 0.3.1 — 13 décembre 2026 à 0 h 13
 
 ### Modifications

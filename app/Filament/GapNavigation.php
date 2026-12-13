@@ -38,7 +38,6 @@ final class GapNavigation
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],
-            ['key' => 'agenda', 'label' => 'Agenda', 'icon' => Heroicon::OutlinedCalendarDays, 'soon' => true],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles, 'soon' => true],
         ];
     }

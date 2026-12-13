@@ -7,6 +7,11 @@
         <span class="gt-card-meta">
             @if ($task->client)<span class="gt-card-client">{{ $task->client->name }}</span>@endif
             @if ($task->dueLabel())<span class="gt-card-due">{{ $task->dueLabel() }}</span>@endif
+            @if ($task->calendar_event_id)
+                <span class="gt-card-cal" title="Créneau dans Google Agenda"><x-filament::icon icon="heroicon-m-calendar" /> {{ \App\Support\Duration::format($task->calendar_minutes ?: 60) }}</span>
+            @elseif ($task->calendar_wanted)
+                <span class="gt-card-cal gt-card-cal-wait" title="Créneau demandé : en attente d'envoi, ou échéance sans heure"><x-filament::icon icon="heroicon-m-calendar" /> en attente</span>
+            @endif
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
             @if ($task->time_entries_sum_minutes)<span class="gt-card-tt" title="Touch time">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>@endif

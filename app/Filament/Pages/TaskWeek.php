@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\EditsTasks;
+use App\Models\CalendarEvent;
 use App\Models\Task;
+use App\Services\Calendar\CalendarSettings;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -80,14 +82,20 @@ class TaskWeek extends Page
         $week = $base()->whereDate('due_on', '>=', $monday)->whereDate('due_on', '<=', $sunday)
             ->orderBy('due_time')->orderBy('id')->get()->groupBy(fn (Task $t) => $t->due_on->toDateString());
 
+        $events = CalendarEvent::query()->whereNull('task_id')
+            ->where('starts_at', '<', $monday->addDays(7))->where('ends_at', '>', $monday)
+            ->orderByDesc('all_day')->orderBy('starts_at')->get();
+
         $days = collect(range(0, 6))->map(fn (int $i) => $monday->addDays($i))->map(fn (CarbonImmutable $day) => [
             'label' => $day->translatedFormat('l j/m'),
             'today' => $day->equalTo($today),
             'tasks' => $week->get($day->toDateString(), collect()),
+            'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
         ]);
 
         return [
             'days' => $days->all(),
+            'calendar' => CalendarSettings::connected(),
             'current' => $current,
             'late' => $current ? $base()->open()->whereDate('due_on', '<', $monday)->orderBy('due_on')->get() : collect(),
             'undated' => $current ? $base()->open()->whereNull('due_on')->orderBy('id')->get() : collect(),

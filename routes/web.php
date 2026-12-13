@@ -1,18 +1,29 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\CalendarConnectController;
+use App\Http\Controllers\GoogleCalendarWebhookController;
 use App\Http\Controllers\TemporaryAccessController;
 use Illuminate\Support\Facades\Route;
 
 /*
  * L'application elle-même est le panneau Filament à la racine (App\Providers\Filament\GapPanelProvider).
- * Ici : la connexion par Google et le lien de secours du blocage hors France.
+ * Ici : la connexion par Google, la connexion de Google Agenda, ses notifications et le lien de secours du blocage
+ * hors France.
  */
 
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google/redirect', [GoogleController::class, 'redirect'])->name('auth.google.redirect');
-    Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
 });
+
+// Retour de Google : connexion à GAP, ou connexion de l'agenda (compte déjà connecté, voir GoogleController::callback).
+Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('auth.google.callback');
+
+// Google Agenda : accord (Réglages › Connexions) et notifications de Google (chemin ouvert, hors CSRF).
+Route::get('/agenda/connexion', [CalendarConnectController::class, 'connect'])->name('calendar.connect');
+Route::post('/webhooks/google-agenda', GoogleCalendarWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('webhooks.google-calendar');
 
 // Lien de secours : ouvre GAP 10 minutes à l'adresse du visiteur (chemin ouvert dans RestrictToFrance::OPEN_PATHS).
 Route::get('/acces-secours/{token}', TemporaryAccessController::class)

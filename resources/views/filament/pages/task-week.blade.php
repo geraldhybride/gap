@@ -7,6 +7,9 @@
             <button type="button" wire:click="$set('from', null)" @class(['gt-switch-on' => $current])>Cette semaine</button>
             <button type="button" wire:click="shift(1)">Suivante →</button>
         </div>
+        @unless ($calendar)
+            <span class="gt-empty">Google Agenda n'est pas connecté (Réglages › Connexions).</span>
+        @endunless
     </div>
 
     @if ($late->isNotEmpty() || $undated->isNotEmpty())
@@ -34,10 +37,17 @@
                     <span class="gt-count">{{ $day['tasks']->count() ?: '' }}</span>
                 </header>
                 <div class="gt-col-body">
+                    @foreach ($day['events'] as $event)
+                        <a class="gt-event" href="{{ $event->html_link ?: '#' }}" target="_blank" rel="noopener" title="Ouvrir dans Google Agenda">
+                            <span class="gt-event-time">{{ $event->timeLabel() }}</span>
+                            <span class="gt-event-name">{{ $event->summary }}</span>
+                            @if ($event->location)<span class="gt-event-place">{{ $event->location }}</span>@endif
+                        </a>
+                    @endforeach
                     @forelse ($day['tasks'] as $task)
                         @include('filament.gap.tasks.card', ['task' => $task])
                     @empty
-                        <p class="gt-empty">—</p>
+                        @if ($day['events']->isEmpty())<p class="gt-empty">—</p>@endif
                     @endforelse
                 </div>
             </section>

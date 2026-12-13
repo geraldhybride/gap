@@ -30,4 +30,11 @@ return [
         'forgotten_hours' => (int) env('GAP_TIMER_FORGOTTEN_HOURS', 4),
     ],
 
+    /*
+     * Google Agenda : canal de notifications de Google (webhook) ; faux = relecture planifiée seulement (15 minutes).
+     */
+    'calendar' => [
+        'push' => (bool) env('GAP_CALENDAR_PUSH', true),
+    ],
+
 ];

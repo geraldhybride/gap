@@ -19,7 +19,23 @@
         <p class="gs-note">GAP n'écrit jamais dans Hybride Manager.</p>
     </x-filament::section>
 
+    <x-filament::section heading="Google Agenda" description="Agenda principal du compte, en lecture et en écriture (créneaux des tâches)." icon="heroicon-o-calendar-days">
+        <dl class="gs-dl">
+            <dt>État</dt>
+            <dd class="{{ $calendar['connected'] ? 'gs-ok' : 'gs-bad' }}">{{ $calendar['connected'] ? 'connecté'.($calendar['account'] ? ' ('.$calendar['account']['email'].')' : '') : 'non connecté' }}</dd>
+            @if ($calendar['connected'])
+                <dt>Dernière lecture</dt>
+                <dd class="{{ $calendar['last'] && ! $calendar['last']['ok'] ? 'gs-bad' : '' }}">{{ $calendar['last'] ? $calendar['last']['when'].' : '.$calendar['last']['message'] : 'jamais' }}</dd>
+                <dt>Notifications de Google</dt>
+                <dd class="{{ $calendar['channel'] ? '' : 'gs-bad' }}">{{ $calendar['channel'] ? 'actives jusqu\'au '.$calendar['channel'].' (renouvelées seules)' : 'inactives : relecture toutes les 15 minutes' }}</dd>
+                <dt>Rendez-vous gardés</dt><dd>{{ $calendar['events'] }} ({{ $calendar['window'] }})</dd>
+                <dt>Créneaux de tâches</dt><dd>{{ $calendar['slots'] }}</dd>
+            @endif
+        </dl>
+        <p class="gs-note">Un créneau déplacé dans Google déplace la tâche dans GAP, et inversement. Supprimé dans Google, la tâche garde sa date mais perd son créneau.</p>
+    </x-filament::section>
+
     <x-filament::section heading="À venir" icon="heroicon-o-clock">
-        <p class="gs-note" style="margin: 0">Google Agenda (étape 4), connecteur Claude (étape 5), tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
+        <p class="gs-note" style="margin: 0">Connecteur Claude (étape 5), tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
     </x-filament::section>
 </x-filament-panels::page>

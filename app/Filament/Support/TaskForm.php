@@ -7,16 +7,20 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Models\Client;
 use App\Models\TaskOption;
+use App\Services\Calendar\CalendarSettings;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 
 /**
  * Champs d'une tâche (repris de Notion), communs à la fiche et à la saisie rapide. full = tous les champs ; sinon
- * l'essentiel (nom, client, échéance, suivi).
+ * l'essentiel (nom, client, échéance, suivi). Créneau dans Google Agenda (0.4.0) : proposé quand l'agenda est connecté ;
+ * il demande une échéance avec heure.
  */
 final class TaskForm
 {
@@ -26,8 +30,16 @@ final class TaskForm
             TextInput::make('name')->label('Nom')->required()->maxLength(500)->autofocus()->columnSpanFull(),
             self::clientSelect(),
             Select::make('track')->label('Suivi')->options(TaskTrack::class)->default(TaskTrack::Inbox)->required()->native(false),
-            DatePicker::make('due_on')->label('Échéance')->native(false)->displayFormat('d/m/Y')->closeOnDateSelection(),
-            TimePicker::make('due_time')->label('Heure de l\'échéance')->seconds(false)->native(true),
+            DatePicker::make('due_on')->label('Échéance')->native(false)->displayFormat('d/m/Y')->closeOnDateSelection()
+                ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
+            TimePicker::make('due_time')->label('Heure de l\'échéance')->seconds(false)->native(true)
+                ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
+            Toggle::make('calendar_wanted')->label('Créneau dans Google Agenda')->live()
+                ->helperText('À l\'heure de l\'échéance ; déplacé dans Google, il déplace la tâche.')
+                ->visible(fn () => CalendarSettings::connected()),
+            TextInput::make('calendar_minutes')->label('Durée du créneau (minutes)')->numeric()->integer()->minValue(5)->maxValue(1440)
+                ->placeholder('60')
+                ->visible(fn (Get $get) => CalendarSettings::connected() && $get('calendar_wanted')),
         ];
 
         if (! $full) {

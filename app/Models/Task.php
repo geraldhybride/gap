@@ -4,6 +4,9 @@ namespace App\Models;
 
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
+use App\Jobs\PushTaskToCalendar;
+use App\Services\Calendar\CalendarSettings;
+use App\Services\Calendar\CalendarSync;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,13 +16,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Tâche (champs repris de la base Notion « Tâches »). Passer à « Terminé » pose closed_at (fin du lead time) ; en
  * sortir l'efface. created_at peut être une date ancienne (reprise Notion : le lead time part du bon jour).
+ * Créneau (0.4.0) : calendar_wanted + échéance avec heure = événement dans Google Agenda (calendar_event_id,
+ * durée calendar_minutes), tenu à jour par le job PushTaskToCalendar ; les changements venus de Google passent par
+ * CalendarSync (drapeau $applying : ils ne repartent pas vers Google).
  */
 class Task extends Model
 {
     protected $fillable = [
         'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_time',
-        'when_id', 'type_id', 'action_id', 'channel_id', 'summary',
+        'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
+
+    /** Champs dont le changement met à jour le créneau dans Google Agenda. */
+    public const CALENDAR_FIELDS = ['calendar_wanted', 'calendar_minutes', 'due_on', 'due_time', 'name', 'client_id'];
 
     protected $attributes = [
         'state' => 'not_started',
@@ -33,6 +42,8 @@ class Task extends Model
             'track' => TaskTrack::class,
             'due_on' => 'immutable_date',
             'closed_at' => 'immutable_datetime',
+            'calendar_wanted' => 'boolean',
+            'calendar_minutes' => 'integer',
         ];
     }
 
@@ -43,13 +54,28 @@ class Task extends Model
                 $task->closed_at = $task->state === TaskState::Done ? ($task->closed_at ?? now()) : null;
             }
         });
+
+        static::saved(function (Task $task) {
+            if (CalendarSync::$applying || ! ($task->calendar_wanted || $task->calendar_event_id)) {
+                return;
+            }
+            if (($task->wasRecentlyCreated || $task->wasChanged(self::CALENDAR_FIELDS)) && CalendarSettings::connected()) {
+                PushTaskToCalendar::dispatch($task->id)->afterCommit();
+            }
+        });
+
+        static::deleted(function (Task $task) {
+            if ($task->calendar_event_id && CalendarSettings::connected()) {
+                PushTaskToCalendar::dispatch($task->id, $task->calendar_event_id)->afterCommit();
+            }
+        });
     }
 
     /** Valeurs pour le formulaire (dates en AAAA-MM-JJ, sans décalage horaire). */
     public function formData(): array
     {
         return [
-            ...$this->only(['name', 'client_id', 'due_time', 'planned_time', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary']),
+            ...$this->only(['name', 'client_id', 'due_time', 'planned_time', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),

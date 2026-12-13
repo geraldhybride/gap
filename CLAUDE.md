@@ -86,6 +86,35 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   Écrans Temps › Totaux (`TimeReport`, `/temps`, `?par=&le=`, unité retenue « time.unit ») et Temps › Saisies
   (`TimeEntryResource`, `/temps/saisies`). Durées : `App\Support\Duration` (`format`, `long`, `parse`).
 
+## Google Agenda (0.4.0)
+
+- Connexion : Réglages › Connexions › « Connecter Google Agenda » (`/agenda/connexion`, `CalendarConnectController`) :
+  portée `calendar.events` + accès hors connexion (`access_type=offline`, `prompt=consent`). Même adresse de retour que la
+  connexion à GAP (`/auth/google/callback`, sortie du groupe guest) : `GoogleController::callback()` passe la main à
+  `CalendarConnectController::finish()` quand la session porte `gap.calendar_connect`. Compte accepté :
+  `gap.allowed_email` seulement. Jeton de renouvellement chiffré (APP_KEY) dans `app_settings` `calendar.refresh_token`
+  (`App\Services\Calendar\CalendarSettings`), jamais réaffiché. Prérequis côté Google Cloud : API Google Calendar
+  activée dans le projet du client OAuth (sinon message « L'API Google Calendar n'est pas activée »).
+- API : `App\Services\Calendar\GoogleCalendar` (client HTTP de Laravel, agenda principal `primary`, jeton d'accès en
+  cache `calendar.access_token`, erreurs `CalendarException` en français). Faux dans les tests par `Http::fake`.
+- Synchronisation `App\Services\Calendar\CalendarSync` :
+  - `pull()` : rendez-vous de la fenêtre `window()` (14 jours avant, 120 après) copiés dans `calendar_events`
+    (`CalendarEvent`, heures de Paris) ; créneau de tâche déplacé dans Google → tâche déplacée (date, heure, durée) ;
+    supprimé dans Google → `calendar_event_id` et `calendar_wanted` vidés, date gardée ; créneau hors fenêtre relu seul.
+  - `pushTask()` : tâche `calendar_wanted` + échéance avec heure → événement créé ou mis à jour (`calendar_minutes`,
+    60 par défaut ; propriété privée `gap_task`) ; décochée ou sans heure → retiré. Appelé par le job
+    `PushTaskToCalendar`, mis en file par l'événement `saved` de `Task` (champs `Task::CALENDAR_FIELDS`) et `deleted`.
+    `CalendarSync::$applying` empêche l'écho : un changement venu de Google ne repart pas vers Google.
+  - Notifications : `ensureChannel()` ouvre un canal (`events/watch`, 7 jours, renouvelé à moins de 36 h, ancien canal
+    fermé ensuite) vers `POST /webhooks/google-agenda` (`GoogleCalendarWebhookController` : identifiant du canal +
+    empreinte du jeton, puis job `RefreshCalendar` ; hors CSRF, chemin `webhooks/*` ouvert hors de France). Adresse non
+    HTTPS ou `GAP_CALENDAR_PUSH=false` : pas de canal. `agenda:sync [--canal]` toutes les 15 minutes, en secours.
+- Affichage : rendez-vous en tête de chaque jour de la vue Semaine (sauf créneaux de tâches, montrés par la carte avec
+  l'icône calendrier), « Agenda du jour » sur l'accueil, case « Créneau dans Google Agenda » du formulaire de tâche
+  (visible si connecté ; elle rend l'échéance et l'heure obligatoires). Rubrique « Agenda » de la barre retirée.
+- Déconnexion (`CalendarSync::disconnect()`) : canal fermé, accès révoqué chez Google, copies locales et liens effacés
+  (les événements restent dans Google). Tests `CalendarTest`.
+
 ## Secrets
 
 - Jetons Google, jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais
