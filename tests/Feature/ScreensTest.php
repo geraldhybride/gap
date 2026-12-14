@@ -77,7 +77,8 @@ class ScreensTest extends TestCase
         $this->signIn();
 
         $this->get('/securite')->assertOk()->assertSee('Blocage hors France')->assertSee('Cette connexion');
-        $this->get('/nouveautes')->assertOk()->assertSee('0.1.0')->assertSee('Lien de secours');
+        $this->get('/nouveautes')->assertOk()->assertSee('0.1.0')->assertSee('Lien de secours')
+            ->assertSee('Mises à jour par jour')->assertSee('Modifications par jour')->assertSee('lb-stk-minor', false);
     }
 
     public function test_the_security_page_creates_a_rescue_link_shown_once(): void

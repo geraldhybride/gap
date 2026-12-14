@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Support\AppVersion;
+use App\Support\ChangelogStats;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -40,6 +41,7 @@ class Changelog extends Page
         $markdown = (string) preg_replace('/\A\s*#\s[^\n]*\n/', '', $markdown);
 
         return [
+            'stats' => ChangelogStats::summary($markdown),
             'html' => Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
         ];
     }

@@ -17,6 +17,13 @@
         .dark .cl-body code { background: var(--gray-800); }
     </style>
 
+    @if ($stats)
+        <div class="lb-changelog-charts">
+            @include('filament.pages.changelog-chart', ['title' => 'Mises à jour par jour', 'chart' => $stats['updates'], 'since' => $stats['since']])
+            @include('filament.pages.changelog-chart', ['title' => 'Modifications par jour', 'chart' => $stats['changes'], 'since' => $stats['since']])
+        </div>
+    @endif
+
     <x-filament::section>
         <div class="cl-body">
             {!! $html !!}
