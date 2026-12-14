@@ -185,6 +185,21 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Écran `App\Filament\Pages\NotificationSettings` (`reglages/notifications`). iPhone : notifications seulement dans
   GAP installé (iOS 16.4+).
 
+## Notes clients (0.7.8)
+
+- Historique des interventions sur la fiche client (`ViewClient` : action d'en-tête `newNote`, `editNote` /
+  `deleteNote` par `mountAction(…, { note: id })`, note cherchée parmi celles du client seulement ; vue
+  `filament.pages.client-note`, les 10 dernières visibles, les autres repliées).
+- `App\Models\ClientNote` (table `client_notes` : client, tâche liée facultative, `occurred_on`, titre, `body` HTML de
+  l'éditeur, `attachments` chemins + `attachment_names` chemin => nom d'origine). Affichage par `bodyHtml()`
+  (`RichContentRenderer::toHtml()`, nettoyé). Formulaire `App\Filament\Support\ClientNoteForm` (contenu obligatoire
+  sauf si un document est joint).
+- Documents : disque privé `local` (`storage/app/private/notes/{client}`), jamais servis directement ; route
+  `notes.file` (`ClientNoteFileController`, compte autorisé, nom d'origine, PDF et images ouverts dans le navigateur).
+  Fichier retiré ou note supprimée = fichier effacé (événements du modèle). Taille : `ClientNote::MAX_KB` (20 Mo),
+  ramenée aux limites PHP réelles (`uploadLimitKb()`, affichée sous le champ) ; `config/livewire.php` (envois
+  temporaires 20 Mo) et `public/.user.ini` (upload_max_filesize, post_max_size) suivent.
+
 ## Secrets
 
 - Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CalendarConnectController;
+use App\Http\Controllers\ClientNoteFileController;
 use App\Http\Controllers\GoogleCalendarWebhookController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\TemporaryAccessController;
@@ -37,4 +38,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:20,1')->name('push.subscribe');
     Route::delete('/notifications/abonnement', [PushSubscriptionController::class, 'destroy'])
         ->middleware('throttle:20,1')->name('push.unsubscribe');
+
+    // Notes clients (0.7.8) : pièces jointes privées, jamais servies directement.
+    Route::get('/clients/notes/{note}/fichiers/{index}', ClientNoteFileController::class)
+        ->whereNumber('index')->name('notes.file');
 });

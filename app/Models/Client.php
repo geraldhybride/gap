@@ -36,6 +36,11 @@ class Client extends Model
         return $this->tasks()->whereIn('state', TaskState::open());
     }
 
+    public function clientNotes(): HasMany
+    {
+        return $this->hasMany(ClientNote::class);
+    }
+
     public function timeEntries(): HasMany
     {
         return $this->hasMany(TimeEntry::class);

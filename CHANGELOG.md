@@ -2,6 +2,23 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.8 — 14 décembre 2026 à 11 h 38
+
+### Ajouts
+- Notes d'intervention sur la fiche client : bouton « Nouvelle note » (date de l'intervention, titre, contenu mis en
+  forme : gras, italique, souligné, barré, lien, intertitre, listes, citation ; tâche liée facultative). Le contenu est
+  facultatif quand un document est joint.
+- Documents joints aux notes (PDF, Word, Excel, PowerPoint, OpenDocument, images, CSV, ZIP, e-mails ; 20 Mo au plus
+  par fichier, limite réelle du serveur affichée sous le champ). Ils restent privés : ouverts seulement par le compte
+  connecté, sous leur nom d'origine.
+- « Historique des interventions » en bas de la fiche client : les notes de la plus récente à la plus ancienne (les 10
+  dernières visibles, les autres repliées), avec leurs documents ; modifier ou supprimer une note.
+
+### Technique
+- Table `client_notes` (`App\Models\ClientNote`) ; documents sur le disque privé (`storage/app/private/notes/{client}`),
+  route `notes.file` ; un document retiré ou une note supprimée efface le fichier. Contenu affiché nettoyé
+  (`RichContentRenderer`). `config/livewire.php` et `public/.user.ini` : envois jusqu'à 20 Mo. Tests `ClientNotesTest`.
+
 ## 0.7.7 — 14 décembre 2026 à 10 h 45
 
 ### Ajouts
