@@ -16,6 +16,7 @@ use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Filament\Resources\AgentRuns\AgentRunResource;
 use App\Filament\Resources\Agents\AgentResource;
+use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\TaskOptions\TaskOptionResource;
 use App\Filament\Resources\Tasks\TaskResource;
@@ -41,6 +42,7 @@ final class GapNavigation
             ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
                 'screens' => [TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
+            ['key' => 'notes', 'label' => 'Notes', 'icon' => Heroicon::OutlinedPencilSquare, 'screens' => [ClientNoteResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles,

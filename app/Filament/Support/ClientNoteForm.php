@@ -4,20 +4,35 @@ namespace App\Filament\Support;
 
 use App\Models\Client;
 use App\Models\ClientNote;
+use App\Models\Task;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 
-/** Formulaire d'une note d'intervention (0.7.8), commun à la création et à la modification. */
+/**
+ * Formulaire d'une note d'intervention (0.7.8), commun à la création et à la modification. Depuis la fiche client
+ * ($client donné) le client est fixé ; depuis la rubrique Notes (0.7.9, $client null) il se choisit en tête.
+ */
 final class ClientNoteForm
 {
     /** @return array<int, mixed> */
-    public static function components(Client $client): array
+    public static function components(?Client $client = null): array
     {
+        $clientId = fn (Get $get): ?int => $client?->id ?? (filled($get('client_id')) ? (int) $get('client_id') : null);
+
         return [
+            ...($client ? [] : [
+                Select::make('client_id')->label('Client')->required()
+                    ->options(fn () => Client::query()->ordered()->pluck('name', 'id'))
+                    ->searchable()->preload()
+                    ->live()
+                    // La tâche liée appartient au client : changer de client l'efface.
+                    ->afterStateUpdated(fn (Set $set) => $set('task_id', null)),
+            ]),
             DatePicker::make('occurred_on')->label("Date de l'intervention")->native(false)->displayFormat('d/m/Y')
                 ->default(now())->required(),
             TextInput::make('title')->label('Titre')->required()->maxLength(255)
@@ -36,7 +51,7 @@ final class ClientNoteForm
                 ->columnSpanFull(),
             FileUpload::make('attachments')->label('Documents')
                 ->multiple()->appendFiles()->reorderable()
-                ->disk(ClientNote::DISK)->directory('notes/'.$client->id)->visibility('private')
+                ->disk(ClientNote::DISK)->directory(fn (Get $get) => 'notes/'.($clientId($get) ?? 'sans-client'))->visibility('private')
                 ->storeFileNamesIn('attachment_names')
                 ->acceptedFileTypes(ClientNote::ACCEPTED)
                 ->maxSize(ClientNote::uploadLimitKb())
@@ -45,8 +60,10 @@ final class ClientNoteForm
                     .ClientNote::formatSize(ClientNote::uploadLimitKb() * 1024).' au plus par fichier.')
                 ->columnSpanFull(),
             Select::make('task_id')->label('Tâche liée')->placeholder('Aucune')
-                ->options(fn () => $client->tasks()->orderByRaw('closed_at IS NOT NULL')->orderByDesc('created_at')
-                    ->limit(200)->pluck('name', 'id'))
+                ->options(fn (Get $get) => ($id = $clientId($get))
+                    ? Task::query()->where('client_id', $id)->orderByRaw('closed_at IS NOT NULL')->orderByDesc('created_at')
+                        ->limit(200)->pluck('name', 'id')
+                    : [])
                 ->searchable()
                 ->helperText('Facultatif.'),
         ];

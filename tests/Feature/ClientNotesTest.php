@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\ClientNotes\Pages\ManageClientNotes;
 use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Models\Client;
 use App\Models\ClientNote;
@@ -133,5 +134,49 @@ class ClientNotesTest extends TestCase
         }
 
         $this->assertTrue(ClientNote::whereKey($note->id)->exists());
+    }
+
+    public function test_the_notes_section_lists_every_client_and_searches_the_content(): void
+    {
+        $other = Client::create(['name' => 'Syndicat des eaux']);
+        $a = $this->client->clientNotes()->create(['occurred_on' => '2026-12-10', 'title' => 'Appel', 'body' => '<p>Question sur le <strong>certificat SSL</strong></p>']);
+        $b = $other->clientNotes()->create(['occurred_on' => '2026-12-12', 'title' => 'Devis reçu', 'attachments' => ['notes/9/x.pdf']]);
+
+        $this->get('/notes')->assertOk()->assertSee('Notes d&#039;intervention', false)
+            ->assertSee('Mairie de Test')->assertSee('Syndicat des eaux')->assertSee('certificat SSL');
+
+        Livewire::test(ManageClientNotes::class)
+            ->assertCanSeeTableRecords([$b, $a], inOrder: true)
+            ->searchTable('certificat')
+            ->assertCanSeeTableRecords([$a])->assertCanNotSeeTableRecords([$b]);
+
+        Livewire::test(ManageClientNotes::class)
+            ->filterTable('client_id', $other->id)
+            ->assertCanSeeTableRecords([$b])->assertCanNotSeeTableRecords([$a]);
+
+        Livewire::test(ManageClientNotes::class)
+            ->filterTable('with_documents', true)
+            ->assertCanSeeTableRecords([$b])->assertCanNotSeeTableRecords([$a]);
+    }
+
+    public function test_a_note_is_created_from_the_notes_section_with_its_client(): void
+    {
+        Livewire::test(ManageClientNotes::class)
+            ->callAction('create', [
+                'client_id' => $this->client->id,
+                'occurred_on' => '2026-12-14',
+                'title' => 'Sauvegarde vérifiée',
+                'body' => '<p><em>RAS</em></p>',
+                'attachments' => [UploadedFile::fake()->create('rapport.docx', 30)],
+            ])
+            ->assertHasNoActionErrors();
+
+        $note = ClientNote::sole();
+        $this->assertSame($this->client->id, $note->client_id);
+        $this->assertStringStartsWith('notes/'.$this->client->id.'/', $note->attachments[0]);
+
+        Livewire::test(ManageClientNotes::class)
+            ->callAction('create', ['occurred_on' => '2026-12-14', 'title' => 'Sans client', 'body' => '<p>x</p>'])
+            ->assertHasActionErrors(['client_id' => 'required']);
     }
 }

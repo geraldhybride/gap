@@ -7,38 +7,6 @@
         .gc-kpi-label { font-size: .8rem; color: var(--lb-muted); }
         .gc-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
         .gc-sites a { color: var(--primary-600); }
-        /* Notes d'intervention (0.7.8) */
-        .gn-list { display: flex; flex-direction: column; gap: 1rem; }
-        .gn-note { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--lb-line); }
-        .gn-note:last-child { border-bottom: 0; padding-bottom: 0; }
-        .gn-date { font-size: .8rem; font-weight: 600; color: var(--lb-muted); font-variant-numeric: tabular-nums; line-height: 1.5rem; }
-        .gn-head { display: flex; align-items: center; min-height: 1.5rem; gap: .5rem; flex-wrap: wrap; }
-        .gn-title { margin: 0; font-size: .98rem; font-weight: 600; line-height: 1.5rem; }
-        .gn-task { font-size: .78rem; color: var(--lb-muted); }
-        .gn-tools { margin-inline-start: auto; display: inline-flex; gap: .25rem; }
-        .gn-tools button { padding: .2rem; border-radius: .4rem; color: var(--lb-muted); }
-        .gn-tools button:hover { color: var(--lb-ink); background: var(--lb-line); }
-        .gn-tools .fi-icon { width: 1rem; height: 1rem; }
-        .gn-body { margin-top: .35rem; font-size: .9rem; line-height: 1.55; }
-        .gn-body p { margin: .35rem 0; }
-        .gn-body h3 { margin: .75rem 0 .25rem; font-size: .9rem; font-weight: 700; }
-        .gn-body ul { list-style: disc; padding-left: 1.25rem; margin: .35rem 0; }
-        .gn-body ol { list-style: decimal; padding-left: 1.25rem; margin: .35rem 0; }
-        .gn-body blockquote { margin: .5rem 0; padding-left: .75rem; border-left: 3px solid var(--lb-line); color: var(--lb-muted); }
-        .gn-body a { color: var(--primary-600); text-decoration: underline; }
-        .gn-body strong { font-weight: 700; }
-        .gn-body em { font-style: italic; }
-        .gn-body u { text-decoration: underline; }
-        .gn-body s { text-decoration: line-through; }
-        .gn-files { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
-        .gn-file { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; padding: .3rem .65rem; border-radius: .6rem; background: var(--lb-line); font-size: .8rem; color: var(--lb-ink); text-decoration: none; }
-        .gn-file:hover { background: var(--primary-50); color: var(--primary-700); }
-        .gn-file .fi-icon { width: 1rem; height: 1rem; flex: none; }
-        .gn-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .gn-file-size { color: var(--lb-muted); white-space: nowrap; }
-        .gn-more summary { cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--primary-600); margin-top: 1rem; }
-        html.dark .gn-body a, html.dark .gn-more summary { color: var(--primary-400); }
-        @media (max-width: 639px) { .gn-note { grid-template-columns: minmax(0, 1fr); gap: .25rem; } }
     </style>
 
     <div class="gc-kpis">

@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.9 — 14 décembre 2026 à 11 h 47
+
+### Ajouts
+- Rubrique « Notes » dans la barre, entre Clients et Temps : toutes les notes d'intervention, tous clients confondus,
+  de la plus récente à la plus ancienne (date, client, titre, début du texte, nombre de documents). Un clic ouvre la
+  note entière avec ses documents ; le nom du client mène à l'historique de sa fiche.
+- Recherche dans le titre, le contenu et le nom du client ; filtres client, période (du… au…) et documents ;
+  regroupement par mois ou par client.
+- « Nouvelle note » depuis la rubrique, avec le choix du client (la liste des tâches liées suit le client choisi).
+
+### Technique
+- `ClientNoteResource` (`/notes`) ; `ClientNoteForm` sert la fiche client (client fixé) et la rubrique (client à
+  choisir) ; styles des notes déplacés dans `theme.css`. Tests `ClientNotesTest` complétés.
+
 ## 0.7.8 — 14 décembre 2026 à 11 h 37
 
 ### Ajouts
