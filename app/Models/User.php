@@ -42,10 +42,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, OAuthenti
         return $this->isAllowed();
     }
 
-    /** Seul compte autorisé dans GAP (écrans et connecteur Claude). */
+    /** Seul compte autorisé dans les écrans de GAP. */
     public function isAllowed(): bool
     {
         return mb_strtolower((string) $this->email) === GoogleController::allowedEmail();
+    }
+
+    /** Compte qui peut relier Claude à GAP : celui des écrans, ou une adresse de config('gap.connector_emails'). */
+    public function canUseConnector(): bool
+    {
+        return $this->isAllowed() || GoogleController::isConnectorEmail((string) $this->email);
     }
 
     /** Choix retenu (ex. « tasks.view »), dans users.preferences. */

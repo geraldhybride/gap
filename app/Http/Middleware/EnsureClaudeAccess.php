@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Connecteur Claude (0.5.0), après « auth:api » : compte autorisé de GAP et jeton de portée « mcp:use », vérifiés à
+ * Connecteur Claude (0.5.0), après « auth:api » : compte autorisé pour le connecteur (User::canUseConnector()) et jeton de portée « mcp:use », vérifiés à
  * chaque appel. Note le dernier appel (AppSetting « mcp.last_call » : date, outil, client OAuth), lu par Réglages ›
  * Connexions. Les écritures sont, elles, inscrites au journal par chaque outil (GapTool::record()).
  */
@@ -24,7 +24,7 @@ class EnsureClaudeAccess
         $user = $request->user();
         $token = $user instanceof User ? $user->currentAccessToken() : null;
 
-        if (! $user instanceof User || ! $user->isAllowed()) {
+        if (! $user instanceof User || ! $user->canUseConnector()) {
             return self::refused('Compte non autorisé dans GAP.');
         }
 

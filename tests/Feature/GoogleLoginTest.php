@@ -58,6 +58,27 @@ class GoogleLoginTest extends TestCase
         $this->get('/login')->assertSee('n&#039;est pas autorisée', false);
     }
 
+    public function test_a_connector_address_never_opens_the_app(): void
+    {
+        config(['gap.connector_emails' => 'Gerald.Gyss@gmail.com']);
+        $this->googleReturns('gerald.gyss@gmail.com');
+
+        $this->get('/auth/google/callback')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertSame(0, User::query()->count());
+        $this->get('/login')->assertSee('sert seulement à relier Claude');
+
+        // Même avec une session ouverte : fermée à la première page, dans le panneau comme dans les autres routes.
+        $user = User::query()->forceCreate(['name' => 'Gérald', 'email' => 'gerald.gyss@gmail.com']);
+        foreach (['/', '/taches/liste', '/reglages/connexions', '/agenda/connexion', '/oauth/device'] as $path) {
+            $this->actingAs($user)->get($path)->assertRedirect('/login');
+            $this->assertGuest();
+        }
+        $this->actingAs($user)->post('/notifications/abonnement', [])->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertFalse($user->isAllowed());
+    }
+
     public function test_an_unverified_address_is_refused(): void
     {
         $this->googleReturns('gerald@hybride-conseil.fr', verified: false);
@@ -77,6 +98,7 @@ class GoogleLoginTest extends TestCase
         $this->signIn();
         config(['gap.allowed_email' => 'autre@hybride-conseil.fr']);
 
-        $this->get('/')->assertForbidden();
+        $this->get('/')->assertRedirect('/login');
+        $this->assertGuest();
     }
 }

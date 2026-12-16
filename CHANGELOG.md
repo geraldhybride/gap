@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.7.10 — 16 décembre 2026 à 11 h 58
+
+### Ajouts
+- Connecteur Claude : l'adresse gerald.gyss@gmail.com peut relier un compte Claude à GAP, en lecture et en écriture.
+  Elle n'ouvre pas l'application, réservée à gerald@hybride-conseil.fr.
+- Page d'autorisation de Claude : lien « Utiliser une autre adresse ».
+
+### Modifications
+- « Couper Claude » : choix des connexions à couper, une par une ; l'écran Connexions indique l'adresse de chacune.
+
+### Technique
+- Réglage `GAP_CONNECTOR_EMAILS`, `User::canUseConnector()` et middleware `LimitConnectorAccounts` (session fermée après
+  l'autorisation, ou dès une autre page). Tests `GoogleLoginTest` et `ClaudeConnectorTest` complétés.
+
 ## 0.7.9 — 14 décembre 2026 à 11 h 47
 
 ### Ajouts

@@ -12,7 +12,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Blocage hors France coupé par défaut ; les tests du blocage le remettent (CountryFilterTest).
-        config(['gap.country_filter.enabled' => false, 'gap.allowed_email' => 'gerald@hybride-conseil.fr']);
+        config(['gap.country_filter.enabled' => false, 'gap.allowed_email' => 'gerald@hybride-conseil.fr', 'gap.connector_emails' => '']);
     }
 
     /** Le compte autorisé, connecté. */

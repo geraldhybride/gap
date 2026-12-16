@@ -41,7 +41,7 @@
             <dt>Connexions actives</dt>
             <dd class="{{ $claude['connections'] ? 'gs-ok' : '' }}">
                 @forelse ($claude['connections'] as $c)
-                    <div>{{ $c['name'] }} : autorisé le {{ $c['since'] }}, dernier jeton le {{ $c['last'] }}</div>
+                    <div>{{ $c['name'] }} ({{ $c['account'] }}) : autorisé le {{ $c['since'] }}, dernier jeton le {{ $c['last'] }}</div>
                 @empty
                     aucune
                 @endforelse

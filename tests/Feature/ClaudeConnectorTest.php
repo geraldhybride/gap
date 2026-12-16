@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Client as OAuthClient;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Socialite\Facades\Socialite;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -121,7 +122,61 @@ class ClaudeConnectorTest extends TestCase
         $this->assertSame('Claude', $log->agent, 'Agent = nom du client OAuth quand aucun agent n\'est donné.');
         $this->assertSame('Claude', $log->oauth_client);
 
-        $this->actingAs($user, 'web')->get('/reglages/connexions')->assertOk()->assertSee('/mcp')->assertSee('Claude : autorisé le');
+        $this->actingAs($user, 'web')->get('/reglages/connexions')->assertOk()->assertSee('/mcp')->assertSee('Claude (gerald@hybride-conseil.fr) : autorisé le');
+    }
+
+    public function test_a_connector_address_links_claude_then_its_session_is_closed(): void
+    {
+        config(['gap.connector_emails' => 'gerald.gyss@gmail.com']);
+        $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Claude', [self::CALLBACK], confidential: false);
+        $verifier = Str::random(64);
+        $url = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code', 'client_id' => $client->getKey(), 'redirect_uri' => self::CALLBACK, 'scope' => 'mcp:use', 'state' => 'etat',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='), 'code_challenge_method' => 'S256',
+        ]);
+
+        // Déjà connecté avec l'adresse principale : « Utiliser une autre adresse » redemande la connexion.
+        $this->actingAs(User::query()->forceCreate(['name' => 'Gérald', 'email' => 'gerald@hybride-conseil.fr']));
+        $this->get($url)->assertOk()->assertSee('Utiliser une autre adresse')->assertSee('prompt=login', false);
+        $this->get($url.'&prompt=login')->assertRedirect(Filament::getPanel('app')->getLoginUrl());
+        $this->assertGuest('web');
+
+        // Google propose alors tous les comptes.
+        config(['services.google.client_id' => 'x', 'services.google.client_secret' => 'y', 'services.google.redirect' => url('/auth/google/callback')]);
+        $google = $this->get('/auth/google/redirect')->headers->get('Location');
+        $this->assertStringContainsString('accounts.google.com', $google);
+        $this->assertStringNotContainsString('hd=', $google);
+
+        $driver = \Mockery::mock();
+        $driver->shouldReceive('user')->andReturn((new \Laravel\Socialite\Two\User)->setRaw(['email_verified' => true])
+            ->map(['id' => 'g-456', 'name' => 'Gérald', 'email' => 'gerald.gyss@gmail.com', 'avatar' => null]));
+        Socialite::shouldReceive('driver')->with('google')->andReturn($driver);
+        $back = $this->get('/auth/google/callback')->assertRedirect()->headers->get('Location');
+        $this->assertStringContainsString('/oauth/authorize', $back);
+        $this->get($back)->assertOk()->assertSee('gerald.gyss@gmail.com')->assertSee('Autoriser');
+
+        $redirect = $this->post(route('passport.authorizations.approve'), ['state' => 'etat', 'client_id' => $client->getKey(), 'auth_token' => session('authToken')])
+            ->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(self::CALLBACK, $redirect);
+        $this->assertGuest('web');
+        $this->get('/')->assertRedirect('/login');
+
+        // Le jeton obtenu lit et écrit.
+        parse_str((string) parse_url($redirect, PHP_URL_QUERY), $params);
+        $token = $this->postJson('/oauth/token', [
+            'grant_type' => 'authorization_code', 'client_id' => $client->getKey(), 'redirect_uri' => self::CALLBACK,
+            'code' => $params['code'], 'code_verifier' => $verifier,
+        ])->assertOk()->json('access_token');
+        $this->app['auth']->forgetGuards();
+        $bearer = ['Authorization' => 'Bearer '.$token];
+        $this->assertCount(9, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
+        $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
+
+        // Adresse retirée du réglage : accès coupé aussitôt, même avec un jeton valable.
+        config(['gap.connector_emails' => '']);
+        $this->app['auth']->forgetGuards();
+        $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/list'], $bearer)->assertForbidden();
     }
 
     public function test_another_account_or_a_token_without_the_scope_is_refused(): void
@@ -265,10 +320,18 @@ class ClaudeConnectorTest extends TestCase
 
         $this->actingAs($user);
         $this->assertSame('Claude', Connections::claudeConnections()[0]['name']);
-        Livewire::test(Connections::class)->callAction('claudeRevoke');
+
+        // Une seconde connexion, par l'autre adresse de Gérald : chacune se coupe à part.
+        $other = User::query()->forceCreate(['name' => 'Gérald', 'email' => 'gerald.gyss@gmail.com']);
+        $kept = $other->tokens()->forceCreate(['id' => Str::random(40), 'client_id' => $client->getKey(), 'scopes' => ['mcp:use'], 'revoked' => false, 'expires_at' => now()->addHour()]);
+        $this->assertCount(2, Connections::claudeConnections());
+
+        Livewire::test(Connections::class)->callAction('claudeRevoke', ['connections' => []])->assertHasActionErrors(['connections']);
+        Livewire::test(Connections::class)->callAction('claudeRevoke', ['connections' => [$client->getKey().'|'.$user->getKey()]])->assertHasNoActionErrors();
 
         $this->assertTrue((bool) $token->fresh()->revoked);
-        $this->assertSame([], Connections::claudeConnections());
+        $this->assertFalse((bool) $kept->fresh()->revoked);
+        $this->assertSame(['gerald.gyss@gmail.com'], array_column(Connections::claudeConnections(), 'account'));
         $this->assertInstanceOf(OAuthClient::class, $client);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\CalendarEvent;
 use App\Models\Client;
 use App\Models\HmClient;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Calendar\CalendarSync;
 use App\Services\Hm\HmSettings;
@@ -14,6 +15,7 @@ use App\Services\Hm\HmSyncer;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -69,10 +71,16 @@ class Connections extends Page
             Action::make('claudeRevoke')->label('Couper Claude')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                 ->visible(fn () => self::claudeConnections() !== [])
                 ->requiresConfirmation()
-                ->modalHeading('Couper les connexions de Claude ?')
-                ->modalDescription('Tous les jetons du connecteur sont révoqués : Claude devra être reconnecté (et autorisé) pour accéder de nouveau à GAP.')
-                ->action(function () {
-                    $ids = DB::table('oauth_access_tokens')->where('revoked', false)->pluck('id');
+                ->modalHeading('Couper des connexions de Claude ?')
+                ->modalDescription('Les jetons des connexions cochées sont révoqués : il faudra les reconnecter (et les autoriser) pour accéder de nouveau à GAP. Les autres restent actives.')
+                ->schema([
+                    CheckboxList::make('connections')->label('Connexions à couper')->required()->bulkToggleable()
+                        ->options(fn () => collect(self::claudeConnections())
+                            ->mapWithKeys(fn (array $c) => [$c['key'] => "{$c['name']} ({$c['account']}), autorisé le {$c['since']}"])->all()),
+                ])
+                ->action(function (array $data) {
+                    $ids = DB::table('oauth_access_tokens')->where('revoked', false)->get(['id', 'client_id', 'user_id'])
+                        ->filter(fn ($t) => in_array($t->client_id.'|'.$t->user_id, $data['connections'], true))->pluck('id');
                     DB::table('oauth_access_tokens')->whereIn('id', $ids)->update(['revoked' => true]);
                     DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $ids)->update(['revoked' => true]);
                     Notification::make()->title('Connexions de Claude coupées')->success()->send();
@@ -105,10 +113,10 @@ class Connections extends Page
     }
 
     /**
-     * Connexions actives du connecteur : une par client OAuth (organisation Claude, Claude Code…) ayant un jeton non
-     * révoqué (jeton d'accès valable ou renouvelable).
+     * Connexions actives du connecteur : une par client OAuth (organisation Claude, Claude Code…) et par compte de GAP,
+     * ayant un jeton non révoqué (jeton d'accès valable ou renouvelable).
      *
-     * @return list<array{name: string, since: string, last: string}>
+     * @return list<array{key: string, name: string, account: string, since: string, last: string}>
      */
     public static function claudeConnections(): array
     {
@@ -116,13 +124,20 @@ class Connections extends Page
             ->leftJoin('oauth_refresh_tokens as r', 'r.access_token_id', '=', 't.id')
             ->where('t.revoked', false)
             ->where(fn ($q) => $q->where('t.expires_at', '>', now())->orWhere(fn ($q) => $q->where('r.revoked', false)->where('r.expires_at', '>', now())))
-            ->groupBy('t.client_id')
-            ->selectRaw('t.client_id, MIN(t.created_at) as since, MAX(t.created_at) as last')
+            ->groupBy('t.client_id', 't.user_id')
+            ->selectRaw('t.client_id, t.user_id, MIN(t.created_at) as since, MAX(t.created_at) as last')
             ->get();
         $names = OAuthClient::query()->whereIn('id', $rows->pluck('client_id'))->pluck('name', 'id');
+        $accounts = User::query()->whereIn('id', $rows->pluck('user_id'))->pluck('email', 'id');
         $format = fn ($at) => CarbonImmutable::parse($at)->timezone(config('app.timezone'))->format('d/m/Y à H:i');
 
-        return $rows->map(fn ($r) => ['name' => (string) ($names[$r->client_id] ?? 'Client inconnu'), 'since' => $format($r->since), 'last' => $format($r->last)])->all();
+        return $rows->map(fn ($r) => [
+            'key' => $r->client_id.'|'.$r->user_id,
+            'name' => (string) ($names[$r->client_id] ?? 'Client inconnu'),
+            'account' => (string) ($accounts[$r->user_id] ?? 'compte inconnu'),
+            'since' => $format($r->since),
+            'last' => $format($r->last),
+        ])->all();
     }
 
     protected function getViewData(): array

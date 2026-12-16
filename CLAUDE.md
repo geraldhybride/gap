@@ -28,7 +28,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 
 - Connexion : Google uniquement (`App\Http\Controllers\Auth\GoogleController`, page `App\Filament\Pages\Auth\GoogleLogin`),
   réservée à `config('gap.allowed_email')` (`GAP_ALLOWED_EMAIL`), adresse vérifiée par Google. `User::canAccessPanel()`
-  revérifie l'adresse. Pas de mot de passe. Identifiants OAuth : `GOOGLE_OAUTH_CLIENT_ID/SECRET`, retour
+  revérifie l'adresse. Pas de mot de passe. Adresses du connecteur seul (0.7.10) : voir « Connecteur Claude ». Identifiants OAuth : `GOOGLE_OAUTH_CLIENT_ID/SECRET`, retour
   `/auth/google/callback`.
 - Blocage hors France : middleware GLOBAL `App\Http\Middleware\RestrictToFrance` (prepend dans `bootstrap/app.php` :
   Filament n'utilise pas le groupe « web »). Pays de `config('gap.country_filter.countries')` (FR) d'après
@@ -123,7 +123,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Serveur MCP `App\Mcp\Servers\GapServer` à `https://g.hybride.app/mcp`, sur le modèle de celui de HM :
   `laravel/mcp` ^1.3 + `laravel/passport` ^13.12. `routes/mcp.php` (chargé par `then:` de `bootstrap/app.php`) :
   `Mcp::oauthRoutes()` (découverte `.well-known/oauth-*`, inscription `POST /oauth/register`, 30/min) et
-  `Mcp::web('/mcp')` avec `auth:api` (garde passport), `EnsureClaudeAccess` (seul le compte de `User::isAllowed()`,
+  `Mcp::web('/mcp')` avec `auth:api` (garde passport), `EnsureClaudeAccess` (comptes de `User::canUseConnector()`,
   portée `mcp:use` ; note `mcp.last_call` et le client OAuth de l'appel) et `throttle:mcp` (60/min).
 - `App\Providers\ClaudeConnectorServiceProvider` : page de consentement `mcp.authorize`, jeton 1 h, renouvellement
   30 jours. Adresses de retour permises (`config/mcp.php`) : claude.ai, claude.com, http://localhost (Claude Code).
@@ -132,6 +132,11 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   depuis les États-Unis) ; `/oauth/authorize` reste filtré (navigateur de Gérald).
 - Clés `storage/oauth-private.key` / `oauth-public.key` : `php artisan passport:keys` une fois sur le serveur,
   `chmod 600`, hors Git (`/storage/*.key`), à sauvegarder à part.
+- Adresses du connecteur (0.7.10) : `config('gap.connector_emails')` (`GAP_CONNECTOR_EMAILS`, virgules ;
+  gerald.gyss@gmail.com, pour le Claude personnel de Gérald) relient Claude en lecture et en écriture, sans JAMAIS ouvrir
+  l'application. `GoogleController::callback()` ne les accepte que depuis `/oauth/authorize` ; le middleware
+  `LimitConnectorAccounts` (groupe « web » ET panneau) ferme leur session après l'autorisation, ou dès une autre page.
+  « Utiliser une autre adresse » (page de consentement) = `prompt=login` de Passport. Adresse retirée = accès coupé.
 - Outils (`App\Mcp\Tools`, base `GapTool` : clés de réponse en français, recherche de client par numéro ou nom sans
   accents, plusieurs → erreur avec la liste) : lecture `lister_taches`, `fiche_tache`, `lister_clients`,
   `temps_passe`, `agenda` (#[IsReadOnly]) ; écriture `creer_tache`, `modifier_tache` (trait `WritesTask` : seuls les
@@ -144,7 +149,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   Agents › Comptes rendus (`AgentReportResource`, pastille des non lus, lu à l'ouverture ; Markdown nettoyé par
   Filament). La rubrique Agents n'est plus grisée ; le registre des agents viendra en 0.6.0.
 - Réglages › Connexions : bloc « Connecteur Claude » (adresse, connexions actives par client OAuth, dernier appel),
-  action « Couper Claude » (tous les jetons et renouvellements révoqués). Tests `ClaudeConnectorTest` (parcours OAuth
+  action « Couper Claude » (connexions au choix, une par client OAuth et compte : jetons et renouvellements révoqués). Tests `ClaudeConnectorTest` (parcours OAuth
   complet avec PKCE, clés RSA générées dans le test ; sous Windows, `OPENSSL_CONF` vers `extras/ssl/openssl.cnf` du
   PHP de winget).
 

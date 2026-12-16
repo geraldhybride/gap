@@ -17,7 +17,8 @@ use Throwable;
 /**
  * Connexion par Google, seul moyen d'entrer dans GAP, réservée à l'adresse config('gap.allowed_email').
  * Le compte est créé à la première connexion, puis retrouvé par son identifiant Google. Toute autre adresse est
- * refusée et notée dans le journal (storage/logs).
+ * refusée et notée dans le journal (storage/logs). Exception : les adresses de config('gap.connector_emails') passent
+ * pour la seule autorisation du connecteur Claude (/oauth/authorize) ; LimitConnectorAccounts ferme ensuite leur session.
  */
 class GoogleController extends Controller
 {
@@ -27,7 +28,8 @@ class GoogleController extends Controller
             return redirect()->to(Filament::getPanel('app')->getUrl());
         }
 
-        $email = self::allowedEmail();
+        // Autorisation du connecteur Claude ouverte à d'autres adresses : aucune indication, « hd » cacherait Gmail.
+        $email = self::authorizingConnector(request()) && self::connectorEmails() !== [] ? '' : self::allowedEmail();
 
         return Socialite::driver('google')
             ->scopes(['openid', 'email', 'profile'])
@@ -66,7 +68,15 @@ class GoogleController extends Controller
         $email = mb_strtolower(trim((string) $google->getEmail()));
         $verified = (bool) ($google->getRaw()['email_verified'] ?? false);
 
-        if (! $verified || $email === '' || $email !== self::allowedEmail()) {
+        $main = $email !== '' && $email === self::allowedEmail();
+
+        if ($verified && ! $main && self::isConnectorEmail($email) && ! self::authorizingConnector($request)) {
+            Log::warning('Connexion refusée (adresse du connecteur)', ['email' => $email, 'ip' => $request->ip()]);
+
+            return $this->backToLogin('L\'adresse '.$email.' sert seulement à relier Claude à GAP. Pour ouvrir GAP, utilisez '.self::allowedEmail().'.', 'danger');
+        }
+
+        if (! $verified || (! $main && ! self::isConnectorEmail($email))) {
             Log::warning('Connexion refusée', ['email' => $email, 'ip' => $request->ip()]);
 
             return $this->backToLogin('GAP est réservé à un seul compte : l\'adresse '.($email ?: 'utilisée').' n\'est pas autorisée.', 'danger');
@@ -84,7 +94,7 @@ class GoogleController extends Controller
             'last_login_at' => now(),
         ])->save();
 
-        Auth::guard($this->guard())->login($user, remember: true);
+        Auth::guard($this->guard())->login($user, remember: $main);
         $request->session()->regenerate();
         Log::info('Connexion', ['email' => $email, 'ip' => $request->ip()]);
 
@@ -94,6 +104,27 @@ class GoogleController extends Controller
     public static function allowedEmail(): string
     {
         return mb_strtolower(trim((string) config('gap.allowed_email')));
+    }
+
+    /** @return list<string> Adresses réservées au connecteur Claude, en minuscules. */
+    public static function connectorEmails(): array
+    {
+        $emails = array_map(fn (string $email) => mb_strtolower(trim($email)), explode(',', (string) config('gap.connector_emails')));
+
+        return array_values(array_filter($emails, fn (string $email) => $email !== ''));
+    }
+
+    public static function isConnectorEmail(string $email): bool
+    {
+        return in_array(mb_strtolower(trim($email)), self::connectorEmails(), true);
+    }
+
+    /** La connexion en cours vient-elle de la page d'autorisation du connecteur Claude ? */
+    private static function authorizingConnector(Request $request): bool
+    {
+        $intended = (string) $request->session()->get('url.intended');
+
+        return parse_url($intended, PHP_URL_PATH) === route('passport.authorizations.authorize', absolute: false);
     }
 
     private function backToLogin(string $message, string $level): RedirectResponse

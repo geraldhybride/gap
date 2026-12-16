@@ -28,7 +28,7 @@ abstract class GapTool extends Tool
 {
     public function shouldRegister(): bool
     {
-        return (bool) $this->user()?->isAllowed();
+        return (bool) $this->user()?->canUseConnector();
     }
 
     protected function user(): ?User

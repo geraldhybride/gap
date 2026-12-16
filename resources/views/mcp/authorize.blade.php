@@ -1,6 +1,6 @@
 {{-- Connecteur Claude (0.5.0) : consentement OAuth (Laravel Passport, App\Providers\ClaudeConnectorServiceProvider). --}}
 @php
-    $allowed = $user->isAllowed();
+    $allowed = $user->canUseConnector();
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -19,6 +19,7 @@
             <p style="color:#6b7280; line-height:1.5; margin:0 0 1rem;">
                 <strong style="color:#1f2937;">{{ $client->name }}</strong> demande à utiliser GAP en votre nom
                 (<strong style="color:#1f2937;">{{ $user->email }}</strong>).
+                <br><a href="{{ request()->fullUrlWithQuery(['prompt' => 'login']) }}" style="color:#a21968;">Utiliser une autre adresse</a>
             </p>
             <ul style="text-align:left; color:#4b5563; line-height:1.5; margin:0 0 1.25rem; padding-left:1.25rem;">
                 <li>Lecture : tâches, clients, temps passé, agenda.</li>
@@ -49,7 +50,7 @@
             </div>
         @else
             <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Compte non autorisé</h1>
-            <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">GAP est réservé à un seul compte.</p>
+            <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">Cette adresse ne peut pas relier Claude à GAP.</p>
             <form method="post" action="{{ route('passport.authorizations.deny') }}">
                 @csrf
                 @method('DELETE')

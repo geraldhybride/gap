@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\GapNavigation;
 use App\Filament\Pages\Auth\GoogleLogin;
 use App\Filament\Pages\Dashboard;
+use App\Http\Middleware\LimitConnectorAccounts;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -79,6 +80,7 @@ class GapPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                LimitConnectorAccounts::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,

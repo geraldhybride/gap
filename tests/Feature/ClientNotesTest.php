@@ -82,7 +82,7 @@ class ClientNotesTest extends TestCase
         $this->get(route('notes.file', ['note' => $note, 'index' => 1]))->assertNotFound();
 
         $this->actingAs(User::query()->forceCreate(['name' => 'Autre', 'email' => 'autre@example.com']));
-        $this->get(route('notes.file', ['note' => $note, 'index' => 0]))->assertForbidden();
+        $this->get(route('notes.file', ['note' => $note, 'index' => 0]))->assertRedirect('/login');
 
         auth()->logout();
         $this->get(route('notes.file', ['note' => $note, 'index' => 0]))->assertRedirect();

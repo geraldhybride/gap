@@ -16,7 +16,7 @@ use Laravel\Mcp\Server;
 
 /**
  * Connecteur Claude de GAP (0.5.0) : serveur MCP à https://g.hybride.app/mcp (routes/mcp.php), sur le modèle de
- * celui de Hybride Manager. Accès : jeton OAuth Passport (« auth:api ») du seul compte de GAP
+ * celui de Hybride Manager. Accès : jeton OAuth Passport (« auth:api ») d'un compte autorisé de GAP
  * (App\Http\Middleware\EnsureClaudeAccess). Lecture et écriture ; chaque écriture est notée au journal de GAP avec
  * l'agent qui l'a faite (App\Mcp\Tools\GapTool::record()). Nouvel outil = classe dans App\Mcp\Tools + $tools.
  */
