@@ -158,7 +158,7 @@ class Dashboard extends BaseDashboard
             'week' => $week->totals(),
             'month' => (new TimeStats(...TimeStats::period('mois', $today)))->totals(),
             'year' => (new TimeStats(...TimeStats::period('annee', $today)))->totals(),
-            'timer' => app(TimeTracker::class)->running(),
+            'forgotten' => app(TimeTracker::class)->open()->filter->isForgotten()->values(),
             'late' => Task::query()->open()->whereDate('due_on', '<', $today)->count(),
             'dueToday' => Task::query()->open()->whereDate('due_on', $today)->count(),
             'timeUrl' => TimeReport::getUrl(),

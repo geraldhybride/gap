@@ -18,15 +18,20 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Throwable;
 
-/** Actions de temps communes : démarrer le chrono sur une tâche, saisir du temps à la main. */
+/** Actions de temps communes : démarrer le chrono d'une tâche, saisir du temps à la main. */
 final class TimeActions
 {
-    /** Démarre le chrono et prévient (avec le chrono arrêté au passage, s'il y en avait un). */
+    /** Démarre le chrono de la tâche (ou reprend le sien) et prévient ; les autres chronos continuent. */
     public static function start(Task $task): void
     {
-        [, $stopped] = app(TimeTracker::class)->start($task);
-        Notification::make()->title('Chrono démarré : '.$task->name)
-            ->body($stopped ? 'Chrono précédent arrêté ('.Duration::format($stopped->minutes).', '.$stopped->label().').' : null)
+        $entry = app(TimeTracker::class)->start($task);
+        $others = app(TimeTracker::class)->open()->where('id', '!=', $entry->id)->count();
+        Notification::make()->title(($entry->wasRecentlyCreated ? 'Chrono démarré : ' : 'Chrono repris : ').$task->name)
+            ->body(match ($others) {
+                0 => null,
+                1 => 'Un autre chrono est ouvert.',
+                default => $others.' autres chronos sont ouverts.',
+            })
             ->success()->send();
     }
 

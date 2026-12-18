@@ -14,9 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        // Connecteur Claude (0.5.0) : serveur MCP et routes OAuth, hors du groupe « web ».
+        // Connecteur Claude (0.5.0) : serveur MCP et routes OAuth ; API de l'extension Chrome (0.8.0). Hors du
+        // groupe « web ».
         then: function () {
             Route::group([], base_path('routes/mcp.php'));
+            Route::group([], base_path('routes/api.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

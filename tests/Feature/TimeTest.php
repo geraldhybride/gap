@@ -44,29 +44,62 @@ class TimeTest extends TestCase
         $this->assertSame('3 j 4 h', Duration::long(3 * 1440 + 250));
     }
 
-    public function test_only_one_timer_runs_and_billable_follows_the_client(): void
+    public function test_several_timers_run_together_and_billable_follows_the_client(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-14 09:00'));
         $tracker = app(TimeTracker::class);
         $first = Task::create(['name' => 'Première', 'client_id' => $this->client()->id]);
         $second = Task::create(['name' => 'Seconde', 'client_id' => $this->client(true)->id]);
 
-        [$a] = $tracker->start($first);
+        $a = $tracker->start($first);
         $this->assertTrue($a->billable);
 
         $this->travel(25)->minutes();
-        [$b, $stopped] = $tracker->start($second);
-        $this->assertSame($a->id, $stopped->id);
-        $this->assertSame(25, $a->fresh()->minutes);
+        $b = $tracker->start($second);
         $this->assertFalse($b->billable);
-        $this->assertSame(1, TimeEntry::query()->running()->count());
         $this->assertSame($second->client_id, $b->client_id);
+        $this->assertSame(2, TimeEntry::query()->running()->count(), 'Le premier chrono continue.');
+        $this->assertSame([$b->id, $a->id], $tracker->open()->pluck('id')->all());
+
+        // Relancer une tâche qui a déjà son chrono ne l'ouvre pas deux fois.
+        $this->assertSame($a->id, $tracker->start($first)->id);
+        $this->assertSame(2, TimeEntry::query()->running()->count());
 
         $this->travel(10)->minutes();
         $tracker->stop($b);
-        $this->assertNull($tracker->running());
-        $this->assertSame(25, $first->touchMinutes());
+        $tracker->stop($a->fresh());
+        $this->assertCount(0, $tracker->open());
+        $this->assertSame(35, $first->touchMinutes(), 'Les chronos se cumulent.');
         $this->assertSame(10, $second->touchMinutes());
+    }
+
+    public function test_pauses_are_taken_out_of_the_time(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 09:00'));
+        $tracker = app(TimeTracker::class);
+        $task = Task::create(['name' => 'Avec pauses', 'client_id' => $this->client()->id]);
+        $entry = $tracker->start($task);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 09:20'));
+        $tracker->pause($entry);
+        $this->assertTrue($entry->fresh()->isPaused());
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00'));
+        $this->assertSame(20 * 60, $entry->fresh()->activeSeconds(), 'Le temps ne court pas pendant la pause.');
+
+        $tracker->start($task); // relancer la tâche reprend son chrono
+        $this->assertFalse($entry->fresh()->isPaused());
+        $this->assertSame(40 * 60, $entry->fresh()->paused_seconds);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 10:15'));
+        $tracker->pause($entry->fresh());
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 11:00'));
+        $tracker->stop($entry->fresh(), note: 'Maquette');
+
+        $entry->refresh();
+        $this->assertSame(35, $entry->minutes, '20 min + 15 min, pauses retirées.');
+        $this->assertSame('10:15', $entry->ended_at->format('H:i'), 'En pause, il s\'arrête au début de la pause.');
+        $this->assertNull($entry->paused_at);
+        $this->assertSame('Maquette', $entry->note);
     }
 
     public function test_forgotten_timer_is_flagged_and_stopped_at_the_chosen_time(): void
@@ -74,7 +107,7 @@ class TimeTest extends TestCase
         $this->signIn();
         $this->travelTo(CarbonImmutable::parse('2026-12-14 09:00'));
         $task = Task::create(['name' => 'Oubliée', 'client_id' => $this->client()->id]);
-        [$entry] = app(TimeTracker::class)->start($task);
+        $entry = app(TimeTracker::class)->start($task);
 
         $this->travelTo(CarbonImmutable::parse('2026-12-14 12:00'));
         $this->assertFalse($entry->fresh()->isForgotten());
@@ -84,23 +117,47 @@ class TimeTest extends TestCase
         $this->get('/')->assertSee('Chrono oublié ?');
 
         Livewire::test(RunningTimer::class)
-            ->call('stop')
+            ->call('stop', $entry->id)
             ->assertActionMounted('stopAt')
             ->setActionData(['ended_at' => '2026-12-14 11:00'])
             ->callMountedAction();
 
         $this->assertSame(120, $entry->fresh()->minutes);
-        $this->assertNull(app(TimeTracker::class)->running());
+        $this->assertCount(0, app(TimeTracker::class)->open());
     }
 
-    public function test_a_fresh_timer_stops_at_once_from_the_top_bar(): void
+    public function test_a_paused_timer_left_until_the_next_day_is_forgotten_and_stops_at_its_pause(): void
     {
         $this->signIn();
-        $task = Task::create(['name' => 'Rapide', 'client_id' => $this->client()->id]);
-        app(TimeTracker::class)->start($task);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 17:00'));
+        $entry = app(TimeTracker::class)->start(Task::create(['name' => 'Veille', 'client_id' => $this->client()->id]));
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 17:45'));
+        app(TimeTracker::class)->pause($entry);
 
-        Livewire::test(RunningTimer::class)->assertSee('Rapide')->call('stop')->assertDispatched('gap-timer-changed');
-        $this->assertSame(1, TimeEntry::query()->first()->minutes);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 23:00'));
+        $this->assertFalse($entry->fresh()->isForgotten(), 'En pause, pas de limite d\'heures le jour même.');
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 08:30'));
+        $this->assertTrue($entry->fresh()->isForgotten());
+
+        Livewire::test(RunningTimer::class)->call('stop', $entry->id)->assertActionNotMounted('stopAt');
+        $this->assertSame(45, $entry->fresh()->minutes);
+    }
+
+    public function test_top_bar_lists_pauses_resumes_and_stops_every_open_timer(): void
+    {
+        $this->signIn();
+        $one = app(TimeTracker::class)->start(Task::create(['name' => 'Rapide', 'client_id' => $this->client()->id]));
+        $two = app(TimeTracker::class)->start(null, $this->client(true));
+
+        Livewire::test(RunningTimer::class)->assertSee('Interne test')->assertSee('+1')->assertSee('2 chronos ouverts')->assertSee('Rapide')
+            ->call('pause', $two->id)->assertDispatched('gap-timer-changed')
+            ->assertSee('Rapide'); // le chrono en marche passe devant
+        $this->assertTrue($two->fresh()->isPaused());
+
+        Livewire::test(RunningTimer::class)->call('resume', $two->id)->call('stop', $one->id)->assertDispatched('gap-timer-changed');
+        $this->assertFalse($two->fresh()->isPaused());
+        $this->assertSame(1, $one->fresh()->minutes);
+        $this->assertSame([$two->id], app(TimeTracker::class)->open()->pluck('id')->all());
     }
 
     public function test_timer_starts_from_the_task_list_and_the_board(): void
@@ -109,11 +166,11 @@ class TimeTest extends TestCase
         $task = Task::create(['name' => 'Depuis la liste', 'client_id' => $this->client()->id]);
 
         Livewire::test(ManageTasks::class)->callTableAction('startTimer', $task)->assertDispatched('gap-timer-changed');
-        $this->assertSame($task->id, app(TimeTracker::class)->running()->task_id);
+        $this->assertSame([$task->id], app(TimeTracker::class)->open()->pluck('task_id')->all());
 
         $other = Task::create(['name' => 'Depuis le kanban']);
         Livewire::test(TaskBoard::class)->call('startTimer', $other->id);
-        $this->assertSame($other->id, app(TimeTracker::class)->running()->task_id);
+        $this->assertSame([$other->id, $task->id], app(TimeTracker::class)->open()->pluck('task_id')->all());
     }
 
     public function test_manual_time_from_a_task_and_from_the_time_screen(): void

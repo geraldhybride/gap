@@ -2,6 +2,30 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.0 — 18 décembre 2026 à 17 h 45
+
+### Ajouts
+- Plusieurs chronos en même temps : chacun tourne de son côté et son temps compte pour sa tâche (ou son client).
+- Pause : un chrono se met en pause et reprend ; le temps de pause n'est pas compté, la saisie reste une seule ligne.
+- Extension Chrome « GAP — Chronos » : voir les chronos ouverts, les mettre en pause, les reprendre, les arrêter (avec
+  une note), et en démarrer un nouveau en cherchant une tâche ou en choisissant un client (avec une de ses tâches, ou
+  sans tâche). Le nombre de chronos en marche s'affiche sur l'icône. Connexion avec le compte Google pro.
+- Réglages › Connexions : bloc « Extension Chrome » et action « Couper l'extension ».
+
+### Modifications
+- Barre du haut : le chrono en marche le plus récent, avec Pause/Reprendre et Arrêter ; « +N » ouvre la liste de tous
+  les chronos ouverts. Elle se met à jour toute seule (chronos lancés depuis l'extension).
+- Démarrer le chrono d'une tâche n'arrête plus les autres ; relancer une tâche qui a déjà son chrono le reprend.
+- Chrono oublié : en marche depuis plus de 4 h de travail, ou ouvert depuis la veille, même en pause (un chrono en
+  pause s'arrête au début de sa pause, sans demander l'heure). Un rappel et une alerte d'accueil par chrono.
+
+### Technique
+- Migration `chronos_multiples` : `time_entries.paused_at` et `paused_seconds` ; client OAuth fixe de l'extension.
+- `TimeTracker` : `open()`, `openFor()`, `pause()`, `resume()`, `stop(…, note)` ; `start()` renvoie la saisie.
+- API `/api/extension` (`routes/api.php`, `ExtensionController`, middleware `EnsureExtensionAccess`, portée `chrono`).
+- Dossier `extension/` (Manifest V3, identifiant fixe). Tests `ExtensionTest`, `TimeTest` complété.
+- `public/.user.ini` retiré : o2switch l'ignore, les limites d'envoi sont réglées pour tout le compte.
+
 ## 0.7.10 — 16 décembre 2026 à 11 h 58
 
 ### Ajouts

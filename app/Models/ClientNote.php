@@ -18,7 +18,7 @@ class ClientNote extends Model
 {
     public const DISK = 'local';
 
-    /** Taille maximale d'une pièce jointe, en Ko (voir aussi config/livewire.php et public/.user.ini). */
+    /** Taille maximale d'une pièce jointe, en Ko (voir aussi config/livewire.php ; limites PHP réglées pour tout le compte o2switch par selectorctl, 32M / 64M). */
     public const MAX_KB = 20 * 1024;
 
     /** Types acceptés : PDF, Word, Excel, PowerPoint, OpenDocument, texte, CSV, images, ZIP, e-mails. */

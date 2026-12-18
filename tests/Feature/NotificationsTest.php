@@ -117,7 +117,7 @@ class NotificationsTest extends TestCase
         $this->assertSame('3 tâches en retard', end($this->sender->sent)['title']);
         $this->assertSame(0, $reminders->run());
 
-        [$entry] = app(TimeTracker::class)->start(Task::query()->first());
+        app(TimeTracker::class)->start(Task::query()->first());
         $this->travelTo(CarbonImmutable::parse('2026-12-19 12:30', 'Europe/Paris'));
         $this->assertSame(1, $reminders->run());
         $this->assertSame('Chrono oublié ?', end($this->sender->sent)['title']);

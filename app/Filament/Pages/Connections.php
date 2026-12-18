@@ -79,11 +79,17 @@ class Connections extends Page
                             ->mapWithKeys(fn (array $c) => [$c['key'] => "{$c['name']} ({$c['account']}), autorisé le {$c['since']}"])->all()),
                 ])
                 ->action(function (array $data) {
-                    $ids = DB::table('oauth_access_tokens')->where('revoked', false)->get(['id', 'client_id', 'user_id'])
-                        ->filter(fn ($t) => in_array($t->client_id.'|'.$t->user_id, $data['connections'], true))->pluck('id');
-                    DB::table('oauth_access_tokens')->whereIn('id', $ids)->update(['revoked' => true]);
-                    DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $ids)->update(['revoked' => true]);
+                    self::revoke($data['connections']);
                     Notification::make()->title('Connexions de Claude coupées')->success()->send();
+                }),
+            Action::make('extensionRevoke')->label('Couper l\'extension')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
+                ->visible(fn () => self::extensionConnections() !== [])
+                ->requiresConfirmation()
+                ->modalHeading('Couper l\'extension Chrome ?')
+                ->modalDescription('L\'extension ne pourra plus lire ni changer les chronos : il faudra la reconnecter. Les chronos ouverts restent ouverts dans GAP.')
+                ->action(function () {
+                    self::revoke(array_column(self::extensionConnections(), 'key'));
+                    Notification::make()->title('Extension Chrome coupée')->success()->send();
                 }),
             Action::make('hmSettings')->label('Régler Hybride Manager')->icon(Heroicon::OutlinedKey)->color('gray')
                 ->fillForm(fn () => ['url' => HmSettings::url()])
@@ -114,16 +120,29 @@ class Connections extends Page
 
     /**
      * Connexions actives du connecteur : une par client OAuth (organisation Claude, Claude Code…) et par compte de GAP,
-     * ayant un jeton non révoqué (jeton d'accès valable ou renouvelable).
+     * ayant un jeton non révoqué (jeton d'accès valable ou renouvelable). L'extension Chrome est à part.
      *
      * @return list<array{key: string, name: string, account: string, since: string, last: string}>
      */
     public static function claudeConnections(): array
     {
+        return self::connections(fn ($q) => $q->where('t.client_id', '!=', config('gap.extension.client_id')));
+    }
+
+    /** Connexions actives de l'extension Chrome des chronos (0.8.0), une par compte. */
+    public static function extensionConnections(): array
+    {
+        return self::connections(fn ($q) => $q->where('t.client_id', config('gap.extension.client_id')));
+    }
+
+    /** @return list<array{key: string, name: string, account: string, since: string, last: string}> */
+    private static function connections(callable $scope): array
+    {
         $rows = DB::table('oauth_access_tokens as t')
             ->leftJoin('oauth_refresh_tokens as r', 'r.access_token_id', '=', 't.id')
             ->where('t.revoked', false)
             ->where(fn ($q) => $q->where('t.expires_at', '>', now())->orWhere(fn ($q) => $q->where('r.revoked', false)->where('r.expires_at', '>', now())))
+            ->where($scope)
             ->groupBy('t.client_id', 't.user_id')
             ->selectRaw('t.client_id, t.user_id, MIN(t.created_at) as since, MAX(t.created_at) as last')
             ->get();
@@ -138,6 +157,15 @@ class Connections extends Page
             'since' => $format($r->since),
             'last' => $format($r->last),
         ])->all();
+    }
+
+    /** Révoque les jetons (et renouvellements) des connexions « client|compte » données. */
+    private static function revoke(array $keys): void
+    {
+        $ids = DB::table('oauth_access_tokens')->where('revoked', false)->get(['id', 'client_id', 'user_id'])
+            ->filter(fn ($t) => in_array($t->client_id.'|'.$t->user_id, $keys, true))->pluck('id');
+        DB::table('oauth_access_tokens')->whereIn('id', $ids)->update(['revoked' => true]);
+        DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $ids)->update(['revoked' => true]);
     }
 
     protected function getViewData(): array
@@ -156,6 +184,11 @@ class Connections extends Page
                 'url' => url('/mcp'),
                 'connections' => self::claudeConnections(),
                 'last' => $lastCall ? $lastCall + ['when' => CarbonImmutable::parse($lastCall['at'])->timezone(config('app.timezone'))->format('d/m/Y à H:i')] : null,
+            ],
+            'extension' => [
+                'connections' => self::extensionConnections(),
+                'last' => ($at = AppSetting::get('extension.last_call')) ? CarbonImmutable::parse($at)->timezone(config('app.timezone'))->format('d/m/Y à H:i') : null,
+                'id' => config('gap.extension.chrome_id'),
             ],
             'calendar' => [
                 'connected' => CalendarSettings::connected(),

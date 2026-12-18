@@ -57,9 +57,15 @@
         .gd-unread { font-weight: 700; }
     </style>
 
-    @if ($timer?->isForgotten())
-        <div class="gd-alert" role="alert">Chrono oublié ? Il tourne depuis le {{ $timer->started_at->format('d/m à H:i') }} sur « {{ $timer->label() }} ». Arrêtez-le depuis la barre du haut, en indiquant l'heure de fin.</div>
-    @endif
+    @foreach ($forgotten as $timer)
+        <div class="gd-alert" role="alert">
+            @if ($timer->isPaused())
+                Chrono oublié ? En pause depuis le {{ $timer->paused_at->timezone(config('app.timezone'))->format('d/m à H:i') }} sur « {{ $timer->label() }} ». Arrêtez-le depuis la barre du haut.
+            @else
+                Chrono oublié ? Il tourne depuis le {{ $timer->started_at->timezone(config('app.timezone'))->format('d/m à H:i') }} sur « {{ $timer->label() }} ». Arrêtez-le depuis la barre du haut, en indiquant l'heure de fin.
+            @endif
+        </div>
+    @endforeach
 
     @if ($editor)
         <div class="lb-dash-editor" wire:key="gd-dash-editor"

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "GAP — Chronos",
+  "short_name": "GAP Chronos",
+  "description": "Chronos de GAP (g.hybride.app) : démarrer, mettre en pause, reprendre et arrêter le temps passé sur une tâche ou un client.",
+  "version": "0.8.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAytGA/yT7z7njyMF3BQQheKUBR8bTh7x31+L9D45/M/vaimceF0cUMiWrWGjTca4UQC69W10VtXjv/HGKgVSBk6YWUWnmzBVWicQkGBK4W76JB2S8nC1PjWdC5nXNg8FBg7opLYCLWURo62laqmtOSTDbo5gSIzOtNcqD5oyHFNAEZDrfFUaqBhlbv8vFL229JMHQh5tiIk8+euzfqC6plNIDs8a7UvehnX261iWblBPBwG+AjaFVVbslLhQq1mf/Ei7HWuzCZjVRQxjlAOfTnPY3zdzcLK75wru6/mpkP7mEzLfY/PO62PlNa+08cevwBaoRBsIf3DzuZd76X9NQOQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["identity", "storage", "alarms"],
+  "host_permissions": ["https://g.hybride.app/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GAP — Chronos",
+    "default_icon": { "16": "icons/gap-16.png", "32": "icons/gap-32.png", "48": "icons/gap-48.png", "128": "icons/gap-128.png" }
+  },
+  "options_page": "options.html",
+  "icons": { "16": "icons/gap-16.png", "32": "icons/gap-32.png", "48": "icons/gap-48.png", "128": "icons/gap-128.png" }
+}

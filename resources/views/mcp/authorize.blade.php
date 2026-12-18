@@ -1,6 +1,9 @@
-{{-- Connecteur Claude (0.5.0) : consentement OAuth (Laravel Passport, App\Providers\ClaudeConnectorServiceProvider). --}}
+{{-- Consentement OAuth (Laravel Passport, App\Providers\ClaudeConnectorServiceProvider) : connecteur Claude (0.5.0)
+     ou extension Chrome des chronos (0.8.0, réservée au compte qui ouvre GAP). --}}
 @php
-    $allowed = $user->canUseConnector();
+    $extension = (string) $client->getKey() === config('gap.extension.client_id');
+    $allowed = $extension ? $user->isAllowed() : $user->canUseConnector();
+    $what = $extension ? 'l\'extension Chrome' : 'Claude';
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -8,24 +11,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Connecter Claude à GAP</title>
+    <title>Connecter {{ $what }} à GAP</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 </head>
 <body style="margin:0; min-height:100vh; display:grid; place-items:center; background:#e9e8e3; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
     <main style="max-width:30rem; margin:1rem; padding:2rem; background:#fff; border-radius:1.25rem; text-align:center;">
         <img src="{{ asset('favicon.svg') }}" alt="" style="height:44px;">
         @if ($allowed)
-            <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Connecter Claude à GAP ?</h1>
+            <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Connecter {{ $what }} à GAP ?</h1>
             <p style="color:#6b7280; line-height:1.5; margin:0 0 1rem;">
                 <strong style="color:#1f2937;">{{ $client->name }}</strong> demande à utiliser GAP en votre nom
                 (<strong style="color:#1f2937;">{{ $user->email }}</strong>).
                 <br><a href="{{ request()->fullUrlWithQuery(['prompt' => 'login']) }}" style="color:#a21968;">Utiliser une autre adresse</a>
             </p>
             <ul style="text-align:left; color:#4b5563; line-height:1.5; margin:0 0 1.25rem; padding-left:1.25rem;">
-                <li>Lecture : tâches, clients, temps passé, agenda.</li>
-                <li>Écriture : créer ou modifier une tâche, saisir du temps, déposer le compte rendu d'un agent.</li>
-                <li>Chaque écriture est notée dans le journal de GAP, avec l'agent qui l'a faite.</li>
-                <li>La connexion se coupe dans Réglages › Connexions.</li>
+                @if ($extension)
+                    <li>Lecture : tâches ouvertes, clients, chronos ouverts.</li>
+                    <li>Écriture : démarrer, mettre en pause, reprendre et arrêter des chronos.</li>
+                    <li>Rien d'autre : ni les tâches, ni les notes, ni l'agenda.</li>
+                    <li>La connexion se coupe dans Réglages › Connexions.</li>
+                @else
+                    <li>Lecture : tâches, clients, temps passé, agenda.</li>
+                    <li>Écriture : créer ou modifier une tâche, saisir du temps, déposer le compte rendu d'un agent.</li>
+                    <li>Chaque écriture est notée dans le journal de GAP, avec l'agent qui l'a faite.</li>
+                    <li>La connexion se coupe dans Réglages › Connexions.</li>
+                @endif
             </ul>
             <div style="display:flex; gap:.75rem; justify-content:center;">
                 <form method="post" action="{{ route('passport.authorizations.deny') }}">
@@ -50,7 +60,7 @@
             </div>
         @else
             <h1 style="font-size:1.25rem; margin:1.25rem 0 .5rem;">Compte non autorisé</h1>
-            <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">Cette adresse ne peut pas relier Claude à GAP.</p>
+            <p style="color:#6b7280; line-height:1.5; margin:0 0 1.25rem;">Cette adresse ne peut pas relier {{ $what }} à GAP.</p>
             <form method="post" action="{{ route('passport.authorizations.deny') }}">
                 @csrf
                 @method('DELETE')
@@ -58,7 +68,7 @@
                 <input type="hidden" name="client_id" value="{{ $client->getKey() }}">
                 <input type="hidden" name="auth_token" value="{{ $authToken }}">
                 <button type="submit" style="font-size:1rem; padding:.7rem 1.25rem; border:1px solid #d1d5db; border-radius:.75rem; background:#fff; color:#374151; cursor:pointer;">
-                    Revenir à Claude
+                    {{ $extension ? 'Fermer' : 'Revenir à Claude' }}
                 </button>
             </form>
         @endif

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>GAP — Chronos : réglages</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>body { width: auto; max-width: 32rem; padding: 1rem; } label { display: flex; flex-direction: column; gap: .3rem; margin: 1rem 0; } input { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem; background: var(--bg); }</style>
+</head>
+<body>
+  <h1 style="font-size: 1.1rem">GAP — Chronos</h1>
+  <p class="intro">Adresse de GAP. Ne la changer que pour un essai sur un poste de développement : changer d'adresse déconnecte l'extension.</p>
+  <form id="form">
+    <label>Adresse de GAP<input id="server" type="url" placeholder="https://g.hybride.app" required></label>
+    <button class="primary" type="submit">Enregistrer</button>
+  </form>
+  <p id="message" class="message" role="status" hidden></p>
+  <script src="options.js" type="module"></script>
+</body>
+</html>

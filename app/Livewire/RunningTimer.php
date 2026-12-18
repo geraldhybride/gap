@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\TimeEntry;
 use App\Services\Time\TimeTracker;
 use App\Support\Duration;
 use Carbon\CarbonImmutable;
@@ -19,9 +20,10 @@ use Livewire\Component;
 use Throwable;
 
 /**
- * Chrono en cours, dans la barre du haut (crochet USER_MENU_BEFORE) : tâche, temps écoulé (compté par le navigateur),
- * bouton Arrêter. Un chrono oublié (TimeEntry::isForgotten) passe en rouge et s'arrête à l'heure choisie.
- * Redessiné par l'événement « gap-timer-changed ».
+ * Chronos ouverts, dans la barre du haut (crochet USER_MENU_BEFORE), 0.8.0 : le plus récent en marche est affiché
+ * (tâche, temps compté par le navigateur, Pause/Reprendre, Arrêter) ; « +N » déplie la liste de tous les chronos
+ * ouverts. Un chrono oublié (TimeEntry::isForgotten) passe en rouge ; en marche, il s'arrête à l'heure choisie.
+ * Redessiné par l'événement « gap-timer-changed » et relu toutes les 30 secondes (chronos de l'extension Chrome).
  */
 class RunningTimer extends Component implements HasActions, HasSchemas
 {
@@ -31,19 +33,35 @@ class RunningTimer extends Component implements HasActions, HasSchemas
     #[On('gap-timer-changed')]
     public function refreshTimer(): void {}
 
-    public function stop(): void
+    public function pause(int $entry): void
     {
-        $entry = app(TimeTracker::class)->running();
-        if (! $entry) {
+        if ($found = $this->entry($entry)) {
+            app(TimeTracker::class)->pause($found);
+        }
+        $this->dispatch('gap-timer-changed');
+    }
+
+    public function resume(int $entry): void
+    {
+        if ($found = $this->entry($entry)) {
+            app(TimeTracker::class)->resume($found);
+        }
+        $this->dispatch('gap-timer-changed');
+    }
+
+    public function stop(int $entry): void
+    {
+        $found = $this->entry($entry);
+        if (! $found) {
             return;
         }
-        if ($entry->isForgotten()) {
-            $this->mountAction('stopAt');
+        if ($found->isForgotten() && ! $found->isPaused()) {
+            $this->mountAction('stopAt', ['entry' => $found->id]);
 
             return;
         }
-        app(TimeTracker::class)->stop($entry);
-        Notification::make()->title('Chrono arrêté : '.Duration::format($entry->minutes))->body($entry->label())->success()->send();
+        app(TimeTracker::class)->stop($found);
+        Notification::make()->title('Chrono arrêté : '.Duration::format($found->minutes))->body($found->label())->success()->send();
         $this->dispatch('gap-timer-changed');
     }
 
@@ -53,14 +71,15 @@ class RunningTimer extends Component implements HasActions, HasSchemas
             ->modalHeading('Chrono oublié ?')
             ->modalWidth('md')
             ->modalSubmitActionLabel('Arrêter')
-            ->schema(fn () => [
-                Text::make(fn () => 'Démarré le '.app(TimeTracker::class)->running()?->started_at->format('d/m/Y à H:i')
-                    .' sur « '.app(TimeTracker::class)->running()?->label().' ». À quelle heure avez-vous arrêté ?'),
+            ->schema(fn (array $arguments) => [
+                Text::make(fn () => ($e = $this->entry((int) ($arguments['entry'] ?? 0)))
+                    ? 'Démarré le '.$e->started_at->timezone(config('app.timezone'))->format('d/m/Y à H:i').' sur « '.$e->label().' ». À quelle heure avez-vous arrêté ?'
+                    : 'Ce chrono est déjà arrêté.'),
                 DateTimePicker::make('ended_at')->label('Fin du travail')->seconds(false)->native(false)->displayFormat('d/m/Y H:i')
                     ->default(fn () => now())->required()->maxDate(now()),
             ])
-            ->action(function (array $data) {
-                $entry = app(TimeTracker::class)->running();
+            ->action(function (array $data, array $arguments) {
+                $entry = $this->entry((int) ($arguments['entry'] ?? 0));
                 if (! $entry) {
                     return;
                 }
@@ -74,13 +93,19 @@ class RunningTimer extends Component implements HasActions, HasSchemas
             });
     }
 
+    private function entry(int $id): ?TimeEntry
+    {
+        return TimeEntry::query()->running()->with(['task', 'client'])->find($id);
+    }
+
     public function render(): View
     {
-        $entry = app(TimeTracker::class)->running();
+        $entries = app(TimeTracker::class)->open();
+        $primary = $entries->first(fn (TimeEntry $e) => ! $e->isPaused()) ?? $entries->first();
 
         return view('livewire.running-timer', [
-            'entry' => $entry,
-            'forgotten' => $entry?->isForgotten() ?? false,
+            'entries' => $entries->sortBy(fn (TimeEntry $e) => $e->is($primary) ? 0 : 1, SORT_REGULAR)->values(),
+            'primary' => $primary,
         ]);
     }
 }

@@ -8,20 +8,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Saisie de temps (touch time) : chrono (source « chrono », ended_at null tant qu'il tourne) ou saisie à la main
+ * Saisie de temps (touch time) : chrono (source « chrono », ended_at null tant qu'il est ouvert) ou saisie à la main
  * (« manual »). Le client suit celui de la tâche (posé à l'enregistrement) ; une saisie sans tâche garde son client.
+ * Chrono en pause (0.8.0) : `paused_at` = début de la pause en cours ; `paused_seconds` = pauses terminées, retirées
+ * de la durée. Plusieurs chronos peuvent être ouverts en même temps.
  */
 class TimeEntry extends Model
 {
     public const SOURCES = ['chrono' => 'Chrono', 'manual' => 'À la main'];
 
-    protected $fillable = ['task_id', 'client_id', 'started_at', 'ended_at', 'minutes', 'billable', 'source', 'note'];
+    protected $fillable = ['task_id', 'client_id', 'started_at', 'ended_at', 'minutes', 'billable', 'source', 'note', 'paused_at', 'paused_seconds'];
 
     protected function casts(): array
     {
         return [
             'started_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
+            'paused_at' => 'immutable_datetime',
+            'paused_seconds' => 'integer',
             'minutes' => 'integer',
             'billable' => 'boolean',
         ];
@@ -46,6 +50,7 @@ class TimeEntry extends Model
         return $this->belongsTo(Client::class);
     }
 
+    /** Chronos ouverts : en marche ou en pause. */
     public function scopeRunning(Builder $query): Builder
     {
         return $query->whereNull('ended_at')->where('source', 'chrono');
@@ -62,23 +67,40 @@ class TimeEntry extends Model
         return $query->where('started_at', '>=', $from)->where('started_at', '<', $to);
     }
 
+    /** Chrono ouvert (en marche ou en pause). */
     public function isRunning(): bool
     {
         return $this->source === 'chrono' && $this->ended_at === null;
     }
 
-    /** Minutes écoulées d'un chrono en cours. */
-    public function elapsedMinutes(?CarbonImmutable $now = null): int
+    public function isPaused(): bool
     {
-        return (int) $this->started_at->diffInMinutes($now ?? CarbonImmutable::now(), true);
+        return $this->isRunning() && $this->paused_at !== null;
     }
 
-    /** Chrono oublié : tourne depuis plus de gap.timer.forgotten_hours heures, ou a commencé un autre jour. */
+    /** Secondes de travail d'un chrono : du début à la fin (ou à la pause en cours, ou à maintenant), pauses retirées. */
+    public function activeSeconds(?CarbonImmutable $now = null): int
+    {
+        $end = $this->ended_at ?? $this->paused_at ?? $now ?? CarbonImmutable::now();
+
+        return max(0, (int) $this->started_at->diffInSeconds($end, true) - (int) $this->paused_seconds);
+    }
+
+    /** Minutes de travail d'un chrono ouvert (pauses retirées). */
+    public function elapsedMinutes(?CarbonImmutable $now = null): int
+    {
+        return intdiv($this->activeSeconds($now), 60);
+    }
+
+    /**
+     * Chrono oublié : en marche depuis plus de gap.timer.forgotten_hours heures de travail (4 par défaut), ou ouvert
+     * (même en pause) depuis un autre jour.
+     */
     public function isForgotten(?CarbonImmutable $now = null): bool
     {
         $now ??= CarbonImmutable::now();
 
-        return $this->isRunning() && ($this->elapsedMinutes($now) >= config('gap.timer.forgotten_hours', 4) * 60
+        return $this->isRunning() && ((! $this->isPaused() && $this->elapsedMinutes($now) >= config('gap.timer.forgotten_hours', 4) * 60)
             || ! $this->started_at->timezone(config('app.timezone'))->isSameDay($now->timezone(config('app.timezone'))));
     }
 

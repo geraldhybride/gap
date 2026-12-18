@@ -78,10 +78,17 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   qu'un chrono tourne, `minutes` = durée retenue, `billable`, `source` chrono|manual, `note`). Le client suit celui de
   la tâche (événement `saving`). Touch time = somme des `minutes` (`Task::touchMinutes()`, `withSum('timeEntries',
   'minutes')`) ; lead time = création → clôture, ou → maintenant si ouverte (`Task::leadMinutes()`).
-- Chrono : `App\Services\Time\TimeTracker` (un seul à la fois : `start()` arrête le précédent ; `stop(entrée, fin)` ;
-  `log()` pour la saisie à la main ; facturable par défaut sauf client interne ou sans client). Oublié =
-  `TimeEntry::isForgotten()` (plus de `gap.timer.forgotten_hours` heures, 4 par défaut, ou commencé un autre jour).
-  Barre du haut : `App\Livewire\RunningTimer` (vue `filament.gap.running-timer`, événement `gap-timer-changed`).
+- Chronos : `App\Services\Time\TimeTracker`. Depuis la 0.8.0, PLUSIEURS chronos ouverts à la fois (décision de
+  Gérald : ils tournent ensemble et se cumulent dans le touch time) : `open()`, `start()` (renvoie la saisie ; la
+  tâche qui a déjà un chrono ouvert le reprend au lieu d'en ouvrir un second), `pause()`, `resume()`,
+  `stop(entrée, fin, note)` (en pause : arrêt au début de la pause). Pause : `paused_at` (pause en cours) et
+  `paused_seconds` (pauses terminées) retirés de la durée (`TimeEntry::activeSeconds()`). `scopeRunning` /
+  `isRunning()` = chrono OUVERT (en marche ou en pause) ; `isPaused()`. `log()` pour la saisie à la main ;
+  facturable par défaut sauf client interne ou sans client. Oublié = `TimeEntry::isForgotten()` (en marche depuis plus
+  de `gap.timer.forgotten_hours` heures de travail, 4 par défaut, ou ouvert depuis un autre jour, même en pause).
+  Barre du haut : `App\Livewire\RunningTimer` (vue `filament.gap.running-timer` + `livewire.running-timer` : le plus
+  récent en marche, « +N » déplie tous les chronos ; Pause/Reprendre/Arrêter ; relu toutes les 30 s ; événement
+  `gap-timer-changed`).
   Actions communes : `App\Filament\Support\TimeActions` ; cartes : `startTimer()` et action `logTime` du trait
   `EditsTasks`.
 - Totaux : `App\Services\Time\TimeStats` (période [du, au[ par `period(semaine|mois|annee)`, `totals()`, `byClient()`,
@@ -171,6 +178,28 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   résultat, le compte rendu arrive par le connecteur. Le déclencheur s'ajoute sur claude.ai/code/routines (jeton
   affiché une seule fois) ; la tâche planifiée doit avoir le connecteur GAP.
 
+## Extension Chrome des chronos (0.8.0)
+
+- Dossier `extension/` (Manifest V3, sans build) : `background.js` (service worker : SEUL à parler à GAP, connexion
+  OAuth code + PKCE par `chrome.identity.launchWebAuthFlow`, jetons dans `chrome.storage.local`, renouvellement
+  unique à la fois, pastille de l'icône relue chaque minute par `chrome.alarms`), `popup.html/css/js` (chronos
+  ouverts, Pause/Reprendre, Arrêter avec note et heure de fin si oublié, « Nouveau chrono » par tâche ou par client),
+  `options.html` (adresse de GAP, pour un essai en local seulement). Installée « non empaquetée » par Gérald
+  (chrome://extensions, mode développeur). Changer la version de `manifest.json` avec celle de GAP.
+- Identifiant FIXE `jcpaiojbipgmhdldalbldmojbjibambc`, tiré de la clé publique `key` du manifeste (ne jamais la
+  changer : l'adresse de retour OAuth `https://<id>.chromiumapp.org/` en dépend ; clé privée non gardée, inutile hors
+  Chrome Web Store). Client OAuth public FIXE `config('gap.extension.client_id')`, créé par la migration
+  `chronos_multiples` ; portée `chrono` (`Passport::tokensCan`).
+- API `routes/api.php` (préfixe `/api/extension`, `App\Http\Controllers\Api\ExtensionController`, clés en français) :
+  `GET chronos`, `POST chronos` (tache_id ou client_id), `POST chronos/{id}/pause|reprendre|arreter` (note, fin),
+  `GET taches?q=&client_id=` (tâches ouvertes), `GET clients?q=`. Middleware `auth:api` + `EnsureExtensionAccess`
+  (compte `isAllowed()` SEULEMENT, jeton du client de l'extension ET portée `chrono` ; note `extension.last_call` au
+  plus toutes les 5 min) + `throttle:extension` (120/min). Soumise au blocage hors France. Le jeton de l'extension
+  n'ouvre pas `/mcp` (portée `mcp:use` exigée), et inversement.
+- Consentement : même vue `mcp.authorize`, textes propres à l'extension ; l'adresse du seul connecteur y est refusée.
+  Réglages › Connexions : bloc « Extension Chrome » et action « Couper l'extension » (`Connections::extensionConnections()`,
+  exclue de `claudeConnections()`). Tests `ExtensionTest` (vérifie aussi que la clé du manifeste donne l'identifiant).
+
 ## Mobile et notifications (0.7.0)
 
 - PWA : `public/manifest.webmanifest` (icônes `public/icons/gap-192|512|maskable-512.png`, badge `gap-badge-96.png`
@@ -185,7 +214,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   pour le compte connecté, `public/js/gap/push.js`), envoi `PushSender` (expiré 404/410 = supprimé ; faux dans les
   tests : `FakePushSender`), `Notifier::notify(type, clé, titre, texte, url)` (types `Notifier::TYPES`, réglage
   `push.types`, clé unique dans `sent_notifications` = jamais deux fois ; textes courts, jamais le contenu d'un
-  compte rendu). Rappels `Reminders` (due 30 min, late de 8 h à 11 h, timer `TimeEntry::isForgotten`) par
+  compte rendu). Rappels `Reminders` (due 30 min, late de 8 h à 11 h, timer `TimeEntry::isForgotten`, un par chrono oublié) par
   `notifications:envoyer` toutes les 5 min ; compte rendu par `AgentReport::created` → job `NotifyAgentReport`.
 - Écran `App\Filament\Pages\NotificationSettings` (`reglages/notifications`). iPhone : notifications seulement dans
   GAP installé (iOS 16.4+).
@@ -207,7 +236,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `notes.file` (`ClientNoteFileController`, compte autorisé, nom d'origine, PDF et images ouverts dans le navigateur).
   Fichier retiré ou note supprimée = fichier effacé (événements du modèle). Taille : `ClientNote::MAX_KB` (20 Mo),
   ramenée aux limites PHP réelles (`uploadLimitKb()`, affichée sous le champ) ; `config/livewire.php` (envois
-  temporaires 20 Mo) et `public/.user.ini` (upload_max_filesize, post_max_size) suivent.
+  temporaires 20 Mo) suit. Limites PHP : `.user.ini` IGNORÉ par o2switch (retiré en 0.8.0) ; réglées pour tout le compte
+  par `selectorctl --version=8.3 --add-options=upload_max_filesize:32M,post_max_size:64M` (14/12/2026, GAP + HM).
 
 ## Secrets
 

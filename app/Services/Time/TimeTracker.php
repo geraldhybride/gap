@@ -6,22 +6,35 @@ use App\Models\Client;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Chrono et saisies de temps. Un seul chrono à la fois : en démarrer un arrête celui qui tourne. Facturable par
- * défaut, sauf pour un client interne (HC, Nematis) ou sans client.
+ * Chronos et saisies de temps (0.8.0 : plusieurs chronos ouverts à la fois, chacun en marche ou en pause ; ils se
+ * cumulent). Facturable par défaut, sauf pour un client interne (HC, Nematis) ou sans client.
  */
 class TimeTracker
 {
-    public function running(): ?TimeEntry
+    /** Chronos ouverts (en marche ou en pause), le plus récent d'abord. */
+    public function open(): Collection
     {
-        return TimeEntry::query()->running()->with(['task', 'client'])->latest('started_at')->first();
+        return TimeEntry::query()->running()->with(['task', 'client'])->latest('started_at')->latest('id')->get();
     }
 
-    /** Démarre le chrono sur une tâche (ou un client) ; renvoie [nouveau chrono, chrono arrêté ou null]. */
-    public function start(?Task $task, ?Client $client = null, ?bool $billable = null): array
+    /** Chrono ouvert de cette tâche (ou de ce client, sans tâche), s'il y en a un. */
+    public function openFor(?Task $task, ?Client $client = null): ?TimeEntry
+    {
+        return TimeEntry::query()->running()
+            ->when($task, fn ($q) => $q->where('task_id', $task->id), fn ($q) => $q->whereNull('task_id')->where('client_id', $client?->id))
+            ->latest('started_at')->first();
+    }
+
+    /**
+     * Démarre un chrono sur une tâche (ou un client). Les autres chronos continuent. Si cette tâche a déjà un chrono
+     * ouvert, il est repris (s'il était en pause) au lieu d'en ouvrir un second.
+     */
+    public function start(?Task $task, ?Client $client = null, ?bool $billable = null): TimeEntry
     {
         $client ??= $task?->client;
         if (! $task && ! $client) {
@@ -29,35 +42,67 @@ class TimeTracker
         }
 
         return DB::transaction(function () use ($task, $client, $billable) {
-            $stopped = $this->running();
-            if ($stopped) {
-                $this->stop($stopped);
+            if ($existing = $this->openFor($task, $client)) {
+                return $this->resume($existing);
             }
 
-            $entry = TimeEntry::create([
+            return TimeEntry::create([
                 'task_id' => $task?->id,
                 'client_id' => $client?->id,
                 'started_at' => CarbonImmutable::now(),
                 'billable' => $billable ?? self::defaultBillable($client),
                 'source' => 'chrono',
             ]);
-
-            return [$entry, $stopped];
         });
     }
 
-    /** Arrête un chrono, à maintenant ou à l'heure donnée (chrono oublié) ; au moins une minute. */
-    public function stop(TimeEntry $entry, ?CarbonImmutable $at = null): TimeEntry
+    /** Met un chrono en pause (sans effet s'il l'est déjà ou s'il est arrêté). */
+    public function pause(TimeEntry $entry): TimeEntry
+    {
+        if ($entry->isRunning() && ! $entry->isPaused()) {
+            $entry->update(['paused_at' => CarbonImmutable::now()]);
+        }
+
+        return $entry;
+    }
+
+    /** Reprend un chrono en pause : la durée de la pause est retirée du temps compté. */
+    public function resume(TimeEntry $entry): TimeEntry
+    {
+        if ($entry->isPaused()) {
+            $entry->update([
+                'paused_seconds' => (int) $entry->paused_seconds + (int) $entry->paused_at->diffInSeconds(CarbonImmutable::now(), true),
+                'paused_at' => null,
+            ]);
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Arrête un chrono, à maintenant ou à l'heure donnée (chrono oublié) ; en pause, il s'arrête au début de la pause.
+     * Au moins une minute ; une note facultative s'ajoute à la saisie.
+     */
+    public function stop(TimeEntry $entry, ?CarbonImmutable $at = null, ?string $note = null): TimeEntry
     {
         if (! $entry->isRunning()) {
             return $entry;
         }
-        $end = $at ?? CarbonImmutable::now();
+        $end = $at ?? $entry->paused_at ?? CarbonImmutable::now();
+        if ($entry->paused_at && $end->greaterThan($entry->paused_at)) {
+            $end = $entry->paused_at;
+        }
         if ($end->lessThan($entry->started_at)) {
             throw new InvalidArgumentException('La fin ne peut pas précéder le début ('.$entry->started_at->timezone(config('app.timezone'))->format('d/m à H:i').').');
         }
 
-        $entry->update(['ended_at' => $end, 'minutes' => max(1, (int) $entry->started_at->diffInMinutes($end, true))]);
+        $seconds = max(0, (int) $entry->started_at->diffInSeconds($end, true) - (int) $entry->paused_seconds);
+        $entry->update([
+            'ended_at' => $end,
+            'paused_at' => null,
+            'minutes' => max(1, intdiv($seconds, 60)),
+            'note' => filled($note) ? trim((string) $note) : $entry->note,
+        ]);
 
         return $entry;
     }

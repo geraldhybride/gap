@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>GAP — Chronos</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icons/gap-32.png" alt="" width="20" height="20">
+    <h1>Chronos</h1>
+    <a id="open-gap" class="link" href="#" title="Ouvrir GAP">Ouvrir GAP ↗</a>
+  </header>
+
+  <p id="message" class="message" role="status" hidden></p>
+
+  <!-- Pas connecté -->
+  <section id="view-login" class="view" hidden>
+    <p class="intro">Connectez l'extension à GAP avec votre compte Google pro. GAP vous demandera ensuite votre accord.</p>
+    <button id="login" class="primary wide" type="button">Se connecter à GAP</button>
+  </section>
+
+  <!-- Chronos ouverts -->
+  <section id="view-list" class="view" hidden>
+    <ul id="chronos" class="chronos"></ul>
+    <p id="empty" class="empty" hidden>Aucun chrono ouvert.</p>
+    <button id="add" class="primary wide" type="button">＋ Nouveau chrono</button>
+  </section>
+
+  <!-- Nouveau chrono -->
+  <section id="view-add" class="view" hidden>
+    <div class="add-head">
+      <button id="back" class="ghost" type="button" aria-label="Retour">←</button>
+      <div class="segmented" role="tablist">
+        <button type="button" role="tab" data-mode="task" aria-selected="true">Par tâche</button>
+        <button type="button" role="tab" data-mode="client" aria-selected="false">Par client</button>
+      </div>
+    </div>
+    <input id="search" class="search" type="search" placeholder="Rechercher une tâche ou un client" autocomplete="off">
+    <div id="crumb" class="crumb" hidden>
+      <button id="crumb-back" class="ghost small" type="button">← Clients</button>
+      <strong id="crumb-name"></strong>
+    </div>
+    <ul id="results" class="results"></ul>
+    <p id="results-empty" class="empty" hidden>Rien trouvé.</p>
+  </section>
+
+  <footer class="foot">
+    <span id="version"></span>
+    <button id="logout" class="link" type="button" hidden>Se déconnecter</button>
+  </footer>
+
+  <template id="tpl-chrono">
+    <li class="chrono">
+      <div class="row">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="name">
+          <strong></strong>
+          <small></small>
+        </div>
+        <span class="time"></span>
+        <button class="icon toggle" type="button"></button>
+        <button class="icon stop" type="button" title="Arrêter" aria-label="Arrêter">■</button>
+      </div>
+      <form class="stop-form" hidden>
+        <label class="end-field" hidden>Fin du travail<input name="fin" type="datetime-local"></label>
+        <label>Note (facultatif)<input name="note" type="text" maxlength="500" placeholder="Ce qui a été fait"></label>
+        <div class="actions">
+          <button type="button" class="ghost cancel">Annuler</button>
+          <button type="submit" class="primary">Arrêter et enregistrer</button>
+        </div>
+      </form>
+    </li>
+  </template>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

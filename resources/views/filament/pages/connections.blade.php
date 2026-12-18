@@ -51,7 +51,23 @@
         <p class="gs-note">Sur claude.ai : Paramètres › Connecteurs › Ajouter un connecteur personnalisé, avec cette adresse. Claude ouvre alors la connexion Google de GAP, puis demande l'autorisation. Chaque écriture de Claude est notée dans Agents › Journal.</p>
     </x-filament::section>
 
+    <x-filament::section heading="Extension Chrome" description="Chronos de GAP depuis Chrome : démarrer, mettre en pause, reprendre, arrêter." icon="heroicon-o-play-pause">
+        <dl class="gs-dl">
+            <dt>Connexion</dt>
+            <dd class="{{ $extension['connections'] ? 'gs-ok' : '' }}">
+                @forelse ($extension['connections'] as $c)
+                    <div>{{ $c['account'] }} : autorisée le {{ $c['since'] }}, dernier jeton le {{ $c['last'] }}</div>
+                @empty
+                    aucune
+                @endforelse
+            </dd>
+            <dt>Dernier appel</dt><dd>{{ $extension['last'] ?? 'jamais' }}</dd>
+            <dt>Identifiant de l'extension</dt><dd><code>{{ $extension['id'] }}</code></dd>
+        </dl>
+        <p class="gs-note">Installation : dans Chrome, chrome://extensions › Mode développeur › « Charger l'extension non empaquetée », avec le dossier <code>extension</code> du projet GAP. Puis cliquer sur l'icône de GAP et « Se connecter ».</p>
+    </x-filament::section>
+
     <x-filament::section heading="À venir" icon="heroicon-o-clock">
-        <p class="gs-note" style="margin: 0">Tâches planifiées de claude.ai (étape 6), WhatsApp (étape 8).</p>
+        <p class="gs-note" style="margin: 0">WhatsApp (mis de côté).</p>
     </x-filament::section>
 </x-filament-panels::page>

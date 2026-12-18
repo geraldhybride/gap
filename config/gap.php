@@ -37,6 +37,17 @@ return [
     ],
 
     /*
+     * Extension Chrome des chronos (0.8.0) : client OAuth fixe (créé par la migration « extension_chrome ») et
+     * identifiant de l'extension, fixé par la clé publique de extension/manifest.json. Adresse de retour OAuth :
+     * https://<identifiant>.chromiumapp.org/ (chrome.identity.launchWebAuthFlow).
+     */
+    'extension' => [
+        'client_id' => '5abb6b46-4f73-4da8-a9d0-f1ea8ba36690',
+        'chrome_id' => env('GAP_EXTENSION_CHROME_ID', 'jcpaiojbipgmhdldalbldmojbjibambc'),
+        'scope' => 'chrono',
+    ],
+
+    /*
      * Google Agenda : canal de notifications de Google (webhook) ; faux = relecture planifiée seulement (15 minutes).
      */
     'calendar' => [

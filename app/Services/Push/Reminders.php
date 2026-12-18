@@ -73,14 +73,19 @@ class Reminders
 
     private function timer(CarbonImmutable $now): int
     {
-        $entry = TimeEntry::query()->running()->with(['task', 'client'])->latest('started_at')->first();
-        if (! $entry || ! $entry->isForgotten($now)) {
-            return 0;
+        $sent = 0;
+        foreach (TimeEntry::query()->running()->with(['task', 'client'])->oldest('started_at')->get() as $entry) {
+            if (! $entry->isForgotten($now)) {
+                continue;
+            }
+            $what = $entry->task?->name ?? $entry->client?->name ?? 'sans tâche';
+            $body = $entry->isPaused()
+                ? 'En pause depuis '.$entry->paused_at->setTimezone(config('app.timezone'))->format('d/m à H:i').' ('.$what.').'
+                : 'Il tourne depuis '.$entry->started_at->setTimezone(config('app.timezone'))->format('d/m à H:i').' ('.$what.').';
+            $sent += (int) (bool) $this->notifier->notify('timer', 'timer:'.$entry->id, 'Chrono oublié ?', $body, '/');
         }
-        $what = $entry->task?->name ?? $entry->client?->name ?? 'sans tâche';
 
-        return (int) (bool) $this->notifier->notify('timer', 'timer:'.$entry->id, 'Chrono oublié ?',
-            'Il tourne depuis '.$entry->started_at->setTimezone(config('app.timezone'))->format('d/m à H:i').' ('.$what.').', '/');
+        return $sent;
     }
 
     public function report(AgentReport $report): void
