@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.2 — 18 décembre 2026 à 20 h 19
+
+### Modifications
+- Nouvelle icône de GAP : un G blanc sur fond framboise, dans l'onglet du navigateur, sur l'écran d'accueil du
+  téléphone (application installée), dans les notifications et pour l'extension Chrome « GAP — Chronos » (0.8.2).
+
+### Technique
+- `favicon.svg` (G tracé, sans police), `favicon.ico` (16/32/48), `apple-touch-icon.png`, `public/icons/gap-*.png` et
+  `extension/icons/gap-*.png` rendus par ImageMagick sur le serveur.
+
 ## 0.8.1 — 18 décembre 2026 à 18 h 02
 
 ### Ajouts

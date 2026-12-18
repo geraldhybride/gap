@@ -222,7 +222,7 @@ class ExtensionTest extends TestCase
 
         $this->actingAs($this->gerald());
         $this->get('/reglages/connexions')->assertSee('Télécharger l&#039;extension', false);
-        $response = $this->get(route('extension.download'))->assertOk()->assertDownload('gap-chronos-0.8.0.zip');
+        $response = $this->get(route('extension.download'))->assertOk()->assertDownload('gap-chronos-0.8.2.zip');
 
         $zip = new \ZipArchive;
         $this->assertTrue($zip->open($response->getFile()->getPathname()));

@@ -3,7 +3,7 @@
   "name": "GAP — Chronos",
   "short_name": "GAP Chronos",
   "description": "Chronos de GAP (g.hybride.app) : démarrer, mettre en pause, reprendre et arrêter le temps passé sur une tâche ou un client.",
-  "version": "0.8.0",
+  "version": "0.8.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAytGA/yT7z7njyMF3BQQheKUBR8bTh7x31+L9D45/M/vaimceF0cUMiWrWGjTca4UQC69W10VtXjv/HGKgVSBk6YWUWnmzBVWicQkGBK4W76JB2S8nC1PjWdC5nXNg8FBg7opLYCLWURo62laqmtOSTDbo5gSIzOtNcqD5oyHFNAEZDrfFUaqBhlbv8vFL229JMHQh5tiIk8+euzfqC6plNIDs8a7UvehnX261iWblBPBwG+AjaFVVbslLhQq1mf/Ei7HWuzCZjVRQxjlAOfTnPY3zdzcLK75wru6/mpkP7mEzLfY/PO62PlNa+08cevwBaoRBsIf3DzuZd76X9NQOQIDAQAB",
   "minimum_chrome_version": "116",
   "permissions": ["identity", "storage", "alarms"],

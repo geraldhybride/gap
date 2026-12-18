@@ -205,7 +205,10 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 ## Mobile et notifications (0.7.0)
 
 - PWA : `public/manifest.webmanifest` (icônes `public/icons/gap-192|512|maskable-512.png`, badge `gap-badge-96.png`
-  blanc sur transparent, rendus par ImageMagick sur le serveur depuis `favicon.svg`), `public/sw.js` (aucun cache
+  blanc sur transparent, rendus par ImageMagick sur le serveur (`convert -background none -density 384`, pas de
+  `magick`) depuis `favicon.svg`). Icône (0.8.2) : G blanc tracé (arc + barre, sans police) sur framboise #a21968, carré
+  arrondi (rx 112 sur 512) ; pleine page pour `gap-maskable-512` et `apple-touch-icon` ; mêmes icônes pour
+  `extension/icons`. `public/sw.js` (aucun cache
   sauf `hors-connexion.html` ; push → `showNotification` ; clic → page de la notification, même origine seulement ;
   changer `VERSION` du fichier pour renouveler le cache), balises de `filament.gap.pwa` (HEAD_END) et
   `public/js/gap/pwa.js`. `.htaccess` : type du manifeste, `sw.js` sans cache.
