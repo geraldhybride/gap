@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.1 — 18 décembre 2026 à 18 h 02
+
+### Ajouts
+- Réglages › Connexions : bouton « Télécharger l'extension » (fichier .zip de l'extension Chrome, à extraire puis à
+  charger dans chrome://extensions), avec le mode d'emploi dans le bloc « Extension Chrome ».
+
+### Technique
+- `ExtensionDownloadController` (route `extension.download`, `/reglages/extension-chrome.zip`) : archive du dossier
+  `extension/` faite à la demande, effacée après l'envoi, compte qui ouvre GAP seulement. Test dans `ExtensionTest`.
+
 ## 0.8.0 — 18 décembre 2026 à 17 h 45
 
 ### Ajouts

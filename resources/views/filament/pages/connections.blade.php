@@ -64,7 +64,7 @@
             <dt>Dernier appel</dt><dd>{{ $extension['last'] ?? 'jamais' }}</dd>
             <dt>Identifiant de l'extension</dt><dd><code>{{ $extension['id'] }}</code></dd>
         </dl>
-        <p class="gs-note">Installation : dans Chrome, chrome://extensions › Mode développeur › « Charger l'extension non empaquetée », avec le dossier <code>extension</code> du projet GAP. Puis cliquer sur l'icône de GAP et « Se connecter ».</p>
+        <p class="gs-note">Installation : bouton « Télécharger l'extension » en haut de la page, puis extraire le fichier .zip dans un dossier qui restera en place (Chrome lit l'extension à cet endroit). Dans Chrome : chrome://extensions › Mode développeur › « Charger l'extension non empaquetée », choisir le dossier <code>gap-chronos</code>. Épingler l'icône de GAP, cliquer dessus, puis « Se connecter à GAP ». Nouvelle version : remplacer le dossier, puis « Actualiser » l'extension dans chrome://extensions.</p>
     </x-filament::section>
 
     <x-filament::section heading="À venir" icon="heroicon-o-clock">

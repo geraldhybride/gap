@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\CalendarConnectController;
 use App\Http\Controllers\ClientNoteFileController;
+use App\Http\Controllers\ExtensionDownloadController;
 use App\Http\Controllers\GoogleCalendarWebhookController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\TemporaryAccessController;
@@ -42,4 +43,8 @@ Route::middleware('auth')->group(function () {
     // Notes clients (0.7.8) : pièces jointes privées, jamais servies directement.
     Route::get('/clients/notes/{note}/fichiers/{index}', ClientNoteFileController::class)
         ->whereNumber('index')->name('notes.file');
+
+    // Extension Chrome des chronos (0.8.1) : téléchargement du dossier extension/ en .zip.
+    Route::get('/reglages/extension-chrome.zip', ExtensionDownloadController::class)
+        ->middleware('throttle:10,1')->name('extension.download');
 });

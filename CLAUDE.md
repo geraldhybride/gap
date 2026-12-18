@@ -185,7 +185,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   unique à la fois, pastille de l'icône relue chaque minute par `chrome.alarms`), `popup.html/css/js` (chronos
   ouverts, Pause/Reprendre, Arrêter avec note et heure de fin si oublié, « Nouveau chrono » par tâche ou par client),
   `options.html` (adresse de GAP, pour un essai en local seulement). Installée « non empaquetée » par Gérald
-  (chrome://extensions, mode développeur). Changer la version de `manifest.json` avec celle de GAP.
+  (chrome://extensions, mode développeur), depuis le .zip de Réglages › Connexions › « Télécharger l'extension »
+  (0.8.1, `ExtensionDownloadController`, route `extension.download`, archive faite à la demande, dossier
+  `gap-chronos`). Changer la version de `manifest.json` quand l'extension change (nom du .zip).
 - Identifiant FIXE `jcpaiojbipgmhdldalbldmojbjibambc`, tiré de la clé publique `key` du manifeste (ne jamais la
   changer : l'adresse de retour OAuth `https://<id>.chromiumapp.org/` en dépend ; clé privée non gardée, inutile hors
   Chrome Web Store). Client OAuth public FIXE `config('gap.extension.client_id')`, créé par la migration

@@ -215,4 +215,20 @@ class ExtensionTest extends TestCase
         $this->assertFalse((bool) $kept->fresh()->revoked);
         $this->assertSame([], Connections::extensionConnections());
     }
+
+    public function test_the_extension_is_downloaded_from_the_settings(): void
+    {
+        $this->get(route('extension.download'))->assertRedirect();
+
+        $this->actingAs($this->gerald());
+        $this->get('/reglages/connexions')->assertSee('Télécharger l&#039;extension', false);
+        $response = $this->get(route('extension.download'))->assertOk()->assertDownload('gap-chronos-0.8.0.zip');
+
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($response->getFile()->getPathname()));
+        $this->assertNotFalse($zip->locateName('gap-chronos/manifest.json'));
+        $this->assertNotFalse($zip->locateName('gap-chronos/icons/gap-128.png'));
+        $this->assertNotFalse($zip->locateName('gap-chronos/popup.js'));
+        $zip->close();
+    }
 }

@@ -82,6 +82,8 @@ class Connections extends Page
                     self::revoke($data['connections']);
                     Notification::make()->title('Connexions de Claude coupées')->success()->send();
                 }),
+            Action::make('extensionDownload')->label('Télécharger l\'extension')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                ->url(fn () => route('extension.download')),
             Action::make('extensionRevoke')->label('Couper l\'extension')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                 ->visible(fn () => self::extensionConnections() !== [])
                 ->requiresConfirmation()
