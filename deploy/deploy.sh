@@ -27,6 +27,8 @@ if [ ! -f vendor/autoload.php ] || { [ "$AVANT" != "$APRES" ] && git diff --name
 fi
 
 echo "==> Migrations"
+# Configuration en cache = celle de l'ancienne version : la vider avant les migrations (0.8.0).
+php artisan config:clear >/dev/null
 php artisan migrate --force
 
 if [ ! -f storage/app/geoip/dbip-country-lite.mmdb ]; then
