@@ -2,6 +2,15 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.5 — 19 décembre 2026 à 23 h 13
+
+### Modifications
+- Tâches › Semaine : une tâche reposée dans « À planifier » perd de nouveau sa date (retour sur la 0.8.4).
+
+### Corrections
+- Tâches › Semaine et Kanban : la carte glissée emporte son numéro, pour que le dépôt sur un jour ou une colonne
+  fonctionne dans tous les navigateurs.
+
 ## 0.8.4 — 19 décembre 2026 à 22 h 59
 
 ### Modifications

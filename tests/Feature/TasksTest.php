@@ -165,7 +165,7 @@ class TasksTest extends TestCase
         $page->call('moveTo', $task->id, 'plan');
         $task->refresh();
         $this->assertSame(TaskTrack::ToPlan, $task->track);
-        $this->assertSame($wednesday->toDateString(), $task->due_on->toDateString());
+        $this->assertNull($task->due_on);
 
         $page->call('moveTo', $task->id, 'pas-une-date');
         $this->assertSame(TaskTrack::ToPlan, $task->fresh()->track);

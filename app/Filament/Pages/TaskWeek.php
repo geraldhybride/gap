@@ -20,7 +20,7 @@ use Livewire\Attributes\Url;
  * dimanche ajoutés dans Réglages › Tâches, App\Support\WeekDays ; un jour masqué qui a des tâches s'affiche quand
  * même), avec les rendez-vous de Google Agenda, plus « En retard » et « Sans date » pour la semaine en cours.
  * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
- * la reposer dans « À planifier » la remet À planifier, en gardant son échéance (0.8.4).
+ * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5).
  */
 class TaskWeek extends Page
 {
@@ -64,13 +64,13 @@ class TaskWeek extends Page
         $this->from = $monday->equalTo(CarbonImmutable::today()->startOfWeek()) ? null : $monday->toDateString();
     }
 
-    /** Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, date gardée. */
+    /** Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, sans date. */
     public function moveTo(int $task, string $day): void
     {
         $record = Task::findOrFail($task);
 
         if ($day === 'plan') {
-            $record->update(['track' => TaskTrack::ToPlan]);
+            $record->update(['track' => TaskTrack::ToPlan, 'due_on' => null]);
 
             return;
         }

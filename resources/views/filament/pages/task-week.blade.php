@@ -18,9 +18,9 @@
 
     <div class="gt-week" x-data="{ dragging: null, over: null }">
         <section class="gt-col gt-week-plan"
-                 x-on:dragover.prevent="over = 'plan'"
+                 x-on:dragover.prevent="$event.dataTransfer.dropEffect = 'move'; over = 'plan'"
                  x-on:dragleave="over = (over === 'plan' ? null : over)"
-                 x-on:drop.prevent="if (dragging) { $wire.moveTo(dragging, 'plan') } dragging = null; over = null"
+                 x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire.moveTo(id, 'plan') } dragging = null; over = null"
                  x-bind:class="{ 'gt-col-over': over === 'plan' }">
             <header class="gt-day-head">
                 <span class="gt-day-name">À planifier</span>
@@ -57,9 +57,9 @@
             <div class="gt-days">
                 @foreach ($days as $day)
                     <section @class(['gt-col', 'gt-day-today' => $day['today']]) wire:key="day-{{ $day['date'] }}"
-                             x-on:dragover.prevent="over = '{{ $day['date'] }}'"
+                             x-on:dragover.prevent="$event.dataTransfer.dropEffect = 'move'; over = '{{ $day['date'] }}'"
                              x-on:dragleave="over = (over === '{{ $day['date'] }}' ? null : over)"
-                             x-on:drop.prevent="if (dragging) { $wire.moveTo(dragging, '{{ $day['date'] }}') } dragging = null; over = null"
+                             x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire.moveTo(id, '{{ $day['date'] }}') } dragging = null; over = null"
                              x-bind:class="{ 'gt-col-over': over === '{{ $day['date'] }}' }">
                         <header class="gt-day-head">
                             <span class="gt-day-name">{{ $day['label'] }}</span>

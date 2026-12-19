@@ -1,7 +1,7 @@
 {{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
      ⏱ saisit du temps, ✓ termine ; glisser la déplace (kanban). --}}
 <article wire:key="task-{{ $task->id }}" @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen()])
-         @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}" x-on:dragend="dragging = null" @endif>
+         @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
         <span class="gt-card-name">{{ $task->name }}</span>
         <span class="gt-card-meta">
