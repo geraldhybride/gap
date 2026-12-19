@@ -59,7 +59,10 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `created_at` peut être ancien (reprise Notion). Formulaire commun `App\Filament\Support\TaskForm`.
 - Vues (rubrique Tâches, onglets `filament.gap.section-tabs` tirés de `GapNavigation::tabs()`) : Liste
   (`TaskResource`, groupée par Suivi, filtres retenus en session), Kanban (`TaskBoard`, `?par=suivi|etat`, glisser
-  = `move()`), Semaine (`TaskWeek`, tâches En production par jour d'échéance, `?du=`), Terminées (`TasksDone`,
+  = `move()`), Semaine (`TaskWeek`, tâches En production par jour d'échéance, `?du=` ; depuis la 0.8.3 du lundi au vendredi,
+  samedi et dimanche ajoutés dans Réglages › Tâches (`TaskSettings`, `App\Support\WeekDays`, réglage `tasks.week_weekend`),
+  un jour masqué qui a des tâches s'affiche quand même ; colonne « À planifier » : glisser sur un jour = `moveTo()`,
+  échéance + En production, retour dans la colonne = À planifier sans date ; plage de dates dans la barre d'outils), Terminées (`TasksDone`,
   `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière vue choisie
   (`users.preferences` `tasks.view`). Cartes : vue `filament.gap.tasks.card`, édition par le trait
   `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`).

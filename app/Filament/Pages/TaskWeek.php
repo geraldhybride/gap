@@ -8,17 +8,19 @@ use App\Filament\Pages\Concerns\EditsTasks;
 use App\Models\CalendarEvent;
 use App\Models\Task;
 use App\Services\Calendar\CalendarSettings;
+use App\Support\WeekDays;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Url;
 
 /**
- * Tâches, vue Semaine : tâches « En production » groupées par jour d'échéance, du lundi au dimanche (comme la vue
- * « Semaine » de Notion), plus « En retard » et « Sans date » pour la semaine en cours. Les rendez-vous de Google
- * Agenda s'y ajouteront à l'étape 4.
+ * Tâches, vue Semaine : tâches « En production » groupées par jour d'échéance, du lundi au vendredi (samedi et
+ * dimanche ajoutés dans Réglages › Tâches, App\Support\WeekDays ; un jour masqué qui a des tâches s'affiche quand
+ * même), avec les rendez-vous de Google Agenda, plus « En retard » et « Sans date » pour la semaine en cours.
+ * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
+ * la reposer dans « À planifier » la remet À planifier, sans échéance.
  */
 class TaskWeek extends Page
 {
@@ -62,11 +64,36 @@ class TaskWeek extends Page
         $this->from = $monday->equalTo(CarbonImmutable::today()->startOfWeek()) ? null : $monday->toDateString();
     }
 
-    public function getSubheading(): string|Htmlable|null
+    /** Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, sans date. */
+    public function moveTo(int $task, string $day): void
     {
-        $monday = $this->monday();
+        $record = Task::findOrFail($task);
 
-        return 'Semaine du '.$monday->translatedFormat('j F').' au '.$monday->addDays(6)->translatedFormat('j F Y');
+        if ($day === 'plan') {
+            $record->update(['track' => TaskTrack::ToPlan, 'due_on' => null]);
+
+            return;
+        }
+
+        try {
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $day);
+        } catch (\Throwable) {
+            return;
+        }
+
+        $record->update(['track' => TaskTrack::InProduction, 'due_on' => $date->toDateString()]);
+    }
+
+    /** « 21 – 25 décembre 2026 », « 28 décembre 2026 – 1er janvier 2027 » : du premier au dernier jour affiché. */
+    public static function rangeLabel(CarbonImmutable $first, CarbonImmutable $last): string
+    {
+        $day = fn (CarbonImmutable $d) => $d->day === 1 ? '1er' : (string) $d->day;
+
+        return match (true) {
+            $first->year !== $last->year => $day($first).' '.$first->translatedFormat('F Y').' – '.$day($last).' '.$last->translatedFormat('F Y'),
+            $first->month !== $last->month => $day($first).' '.$first->translatedFormat('F').' – '.$day($last).' '.$last->translatedFormat('F Y'),
+            default => $day($first).' – '.$day($last).' '.$last->translatedFormat('F Y'),
+        };
     }
 
     protected function getViewData(): array
@@ -86,15 +113,28 @@ class TaskWeek extends Page
             ->where('starts_at', '<', $monday->addDays(7))->where('ends_at', '>', $monday)
             ->orderByDesc('all_day')->orderBy('starts_at')->get();
 
-        $days = collect(range(0, 6))->map(fn (int $i) => $monday->addDays($i))->map(fn (CarbonImmutable $day) => [
-            'label' => $day->translatedFormat('l j/m'),
-            'today' => $day->equalTo($today),
-            'tasks' => $week->get($day->toDateString(), collect()),
-            'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
-        ]);
+        $shown = WeekDays::offsets();
+        $days = collect(range(0, 6))
+            ->filter(fn (int $i) => in_array($i, $shown, true) || $week->has($monday->addDays($i)->toDateString()))
+            ->map(fn (int $i) => $monday->addDays($i))->map(fn (CarbonImmutable $day) => [
+                'date' => $day->toDateString(),
+                'label' => $day->translatedFormat('l j/m'),
+                'today' => $day->equalTo($today),
+                'tasks' => $week->get($day->toDateString(), collect()),
+                'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
+            ]);
+
+        $last = CarbonImmutable::parse($days->last()['date']);
 
         return [
-            'days' => $days->all(),
+            'days' => $days->values()->all(),
+            'range' => self::rangeLabel($monday, $last),
+            'weekNumber' => $monday->isoWeek(),
+            'previous' => self::rangeLabel($monday->subWeek(), $last->subWeek()),
+            'next' => self::rangeLabel($monday->addWeek(), $last->addWeek()),
+            'toPlan' => Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')->open()
+                ->where('track', TaskTrack::ToPlan)
+                ->orderByRaw("CASE state WHEN 'urgent' THEN 0 ELSE 1 END")->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->get(),
             'calendar' => CalendarSettings::connected(),
             'current' => $current,
             'late' => $current ? $base()->open()->whereDate('due_on', '<', $monday)->orderBy('due_on')->get() : collect(),

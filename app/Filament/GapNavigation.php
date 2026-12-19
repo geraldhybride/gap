@@ -10,6 +10,7 @@ use App\Filament\Pages\Security;
 use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\Tasks;
 use App\Filament\Pages\TasksDone;
+use App\Filament\Pages\TaskSettings;
 use App\Filament\Pages\TaskWeek;
 use App\Filament\Pages\TimeReport;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
@@ -54,7 +55,7 @@ final class GapNavigation
     public static function administration(): array
     {
         return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth,
-            'screens' => [Connections::class, NotificationSettings::class, TaskOptionResource::class, Security::class, Changelog::class]];
+            'screens' => [Connections::class, NotificationSettings::class, TaskSettings::class, TaskOptionResource::class, Security::class, Changelog::class]];
     }
 
     /** Données de la barre : rubriques prêtes à afficher (écrans accessibles, écran courant allumé). */

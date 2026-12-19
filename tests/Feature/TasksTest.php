@@ -8,6 +8,7 @@ use App\Filament\Pages\Connections;
 use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\Tasks;
 use App\Filament\Pages\TasksDone;
+use App\Filament\Pages\TaskSettings;
 use App\Filament\Pages\TaskWeek;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\Clients\Pages\ManageClients;
@@ -19,6 +20,7 @@ use App\Models\Client;
 use App\Models\HmClient;
 use App\Models\Task;
 use App\Services\Hm\HmSettings;
+use App\Support\WeekDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -119,11 +121,54 @@ class TasksTest extends TestCase
         $monday = CarbonImmutable::today()->startOfWeek();
         Task::create(['name' => 'Mercredi', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(2)]);
         Task::create(['name' => 'Dimanche', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(6)]);
-        Task::create(['name' => 'Pas en production', 'track' => TaskTrack::ToPlan, 'due_on' => $monday->addDays(2)]);
+        Task::create(['name' => 'Pas en production', 'track' => TaskTrack::Waiting, 'due_on' => $monday->addDays(2)]);
         Task::create(['name' => 'Semaine prochaine', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addWeek()]);
 
         Livewire::test(TaskWeek::class)->assertSee('Mercredi')->assertSee('Dimanche')->assertDontSee('Pas en production')->assertDontSee('Semaine prochaine')
             ->call('shift', 1)->assertSee('Semaine prochaine');
+    }
+
+    public function test_week_shows_working_days_unless_weekend_is_added(): void
+    {
+        $this->signIn();
+        $monday = CarbonImmutable::parse('2026-12-21');
+
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])
+            ->assertSee('vendredi 25/12')->assertDontSee('samedi 26/12')->assertDontSee('dimanche 27/12')
+            ->assertSee('21 – 25 décembre 2026')->assertSee('Semaine 52')
+            ->call('shift', 1)->assertSee('28 décembre 2026 – 1er janvier 2027');
+
+        Task::create(['name' => 'Tâche du dimanche', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(6)]);
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])->assertSee('dimanche 27/12')->assertDontSee('samedi 26/12');
+
+        Livewire::test(TaskSettings::class)->call('toggleWeekendDay', 'saturday');
+        $this->assertSame(['saturday'], WeekDays::weekend());
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])->assertSee('samedi 26/12')->assertSee('21 – 27 décembre 2026');
+        Task::query()->delete();
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])->assertSee('21 – 26 décembre 2026')->assertDontSee('dimanche 27/12');
+        $this->get('/reglages/taches')->assertOk()->assertSee('Samedi');
+    }
+
+    public function test_task_to_plan_is_dragged_onto_a_day_and_back(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Devis à préparer', 'track' => TaskTrack::ToPlan]);
+        $wednesday = CarbonImmutable::today()->startOfWeek()->addDays(2);
+
+        $page = Livewire::test(TaskWeek::class)->assertSee('À planifier')->assertSee('Devis à préparer');
+
+        $page->call('moveTo', $task->id, $wednesday->toDateString());
+        $task->refresh();
+        $this->assertSame(TaskTrack::InProduction, $task->track);
+        $this->assertSame($wednesday->toDateString(), $task->due_on->toDateString());
+
+        $page->call('moveTo', $task->id, 'plan');
+        $task->refresh();
+        $this->assertSame(TaskTrack::ToPlan, $task->track);
+        $this->assertNull($task->due_on);
+
+        $page->call('moveTo', $task->id, 'pas-une-date');
+        $this->assertSame(TaskTrack::ToPlan, $task->fresh()->track);
     }
 
     public function test_quick_task_creates_a_task_in_the_inbox(): void

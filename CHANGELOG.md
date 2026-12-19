@@ -2,6 +2,23 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.3 — 19 décembre 2026 à 22 h 55
+
+### Ajouts
+- Tâches › Semaine : colonne « À planifier » à gauche des jours. Glisser une tâche sur un jour lui donne cette
+  échéance et la passe En production ; la reposer dans « À planifier » la remet à planifier, sans date. Les tâches
+  des jours, en retard et sans date se glissent aussi d'un jour à l'autre.
+- Réglages › Tâches : ajouter le samedi et le dimanche à la vue Semaine.
+
+### Modifications
+- La vue Semaine montre du lundi au vendredi. Un samedi ou un dimanche qui a des tâches s'affiche tout de même.
+- Le numéro et les dates de la semaine affichée (« Semaine 52 · 21 – 25 décembre 2026 ») sont dans la barre d'outils,
+  quelle que soit la semaine ; les boutons Précédente et Suivante donnent les dates de leur semaine au survol.
+
+### Technique
+- `App\Support\WeekDays` (réglage `tasks.week_weekend`), page `TaskSettings` (`/reglages/taches`), `TaskWeek::moveTo()`
+  et `rangeLabel()`. Tests dans `TasksTest`.
+
 ## 0.8.2 — 18 décembre 2026 à 20 h 19
 
 ### Modifications

@@ -38,6 +38,14 @@
     .dark .gt-event-time { color: var(--primary-300); }
     .gt-event-place { color: var(--gray-500); }
     .gt-days { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
+    .gt-week { display: grid; gap: 1rem; grid-template-columns: 16rem minmax(0, 1fr); align-items: start; }
+    .gt-week-main { display: grid; gap: 1rem; min-width: 0; }
+    .gt-week .gt-days { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+    .gt-week-plan { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+    .gt-week-range { display: inline-flex; align-items: baseline; gap: .6rem; font-weight: 600; font-size: 1rem; }
+    .gt-week-num { font-size: .8rem; font-weight: 500; color: var(--lb-muted); }
+    .gt-hint { font-size: .75rem; color: var(--lb-muted); margin: -.3rem 0 .6rem; }
+    @media (max-width: 900px) { .gt-week { grid-template-columns: 1fr; } .gt-week-plan { position: static; max-height: none; } }
     .gt-day-today { box-shadow: inset 0 0 0 2px var(--primary-500); }
     .gt-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .6rem; }
     .gt-day-name { font-weight: 600; text-transform: capitalize; }
