@@ -14,7 +14,11 @@
             @endif
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
-            @if ($task->time_entries_sum_minutes)<span class="gt-card-tt" title="Touch time">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>@endif
+            @if ($task->planned_minutes)
+                <span @class(['gt-card-tt', 'gt-card-tt-over' => (int) $task->time_entries_sum_minutes > $task->planned_minutes]) title="Temps réalisé / temps prévu">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }} / {{ \App\Support\Duration::format($task->planned_minutes) }}</span>
+            @elseif ($task->time_entries_sum_minutes)
+                <span class="gt-card-tt" title="Temps réalisé">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>
+            @endif
         </span>
     </button>
     <span class="gt-card-tools">

@@ -65,6 +65,12 @@
                             <span class="gt-day-name">{{ $day['label'] }}</span>
                             <span class="gt-count">{{ $day['tasks']->count() ?: '' }}</span>
                         </header>
+                        @if ($day['planned'] || $day['logged'])
+                            <p class="gt-day-time">
+                                <span title="Temps prévu des tâches du jour">Prévu <strong>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>
+                                <span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>
+                            </p>
+                        @endif
                         <div class="gt-col-body">
                             @foreach ($day['events'] as $event)
                                 <a class="gt-event" href="{{ $event->html_link ?: '#' }}" target="_blank" rel="noopener" title="Ouvrir dans Google Agenda">

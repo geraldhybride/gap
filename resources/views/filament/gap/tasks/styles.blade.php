@@ -29,6 +29,9 @@
     .gt-card-delete-btn:hover { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 10%, transparent); }
     .gt-card-btn svg { width: 1rem; height: 1rem; }
     .gt-card-tt { font-variant-numeric: tabular-nums; }
+    .gt-card-tt-over { color: var(--danger-600); font-weight: 600; }
+    .gt-day-time { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: .75rem; color: var(--lb-muted); margin: -.35rem 0 .6rem; font-variant-numeric: tabular-nums; }
+    .gt-day-time strong { color: var(--lb-ink); font-weight: 600; }
     .gt-card-cal { display: inline-flex; align-items: center; gap: .2rem; color: var(--primary-600); }
     .gt-card-cal svg { width: .85rem; height: .85rem; }
     .gt-card-cal-wait { color: var(--warning-600); }

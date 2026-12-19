@@ -2,6 +2,17 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.7 — 20 décembre 2026 à 0 h 00
+
+### Ajouts
+- Temps prévu d'une tâche (fiche de la tâche, « 1h30 », « 45 min »…). Il remplace « H prévue », qui n'était rempli
+  sur aucune tâche.
+- Cartes de tâches : temps réalisé / temps prévu (« ⏱ 45 min / 1 h 30 »), en rouge quand le prévu est dépassé.
+- Tâches › Semaine : en tête de chaque jour, le temps prévu de ses tâches et le temps saisi ce jour-là (toutes saisies).
+
+### Technique
+- Migration `temps_prevu` : colonne `tasks.planned_minutes`, `planned_time` retirée. Test dans `TasksTest`.
+
 ## 0.8.6 — 19 décembre 2026 à 23 h 39
 
 ### Ajouts

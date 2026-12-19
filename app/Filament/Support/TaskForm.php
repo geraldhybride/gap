@@ -8,6 +8,7 @@ use App\Enums\TaskTrack;
 use App\Models\Client;
 use App\Models\TaskOption;
 use App\Services\Calendar\CalendarSettings;
+use App\Support\Duration;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -51,7 +52,14 @@ final class TaskForm
                 ...$essentials,
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
                 Select::make('when_id')->label('Quand')->options(fn () => TaskOption::choices(TaskOptionField::When))->native(false),
-                TimePicker::make('planned_time')->label('H prévue')->seconds(false)->native(true),
+                TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')
+                    ->formatStateUsing(fn ($state) => $state ? Duration::format((int) $state) : null)
+                    ->dehydrateStateUsing(fn ($state) => Duration::parse($state))
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (filled($value) && Duration::parse((string) $value) === null) {
+                            $fail('Durée illisible : écrivez par exemple 1h30, 45 min ou 2h.');
+                        }
+                    }),
                 Select::make('type_id')->label('Type')->options(fn () => TaskOption::choices(TaskOptionField::Type))->native(false),
                 Select::make('action_id')->label('Action')->options(fn () => TaskOption::choices(TaskOptionField::Action))->native(false),
                 Select::make('channel_id')->label('Canal')->options(fn () => TaskOption::choices(TaskOptionField::Channel))->native(false),

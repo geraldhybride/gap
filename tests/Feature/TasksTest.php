@@ -188,6 +188,32 @@ class TasksTest extends TestCase
         Livewire::test(TaskBoard::class)->assertDontSee('À jeter');
     }
 
+    public function test_planned_and_logged_time_on_cards_and_days(): void
+    {
+        $this->signIn();
+        $monday = CarbonImmutable::parse('2026-12-21');
+        $a = Task::create(['name' => 'Maquette', 'track' => TaskTrack::InProduction, 'due_on' => $monday, 'planned_minutes' => 90]);
+        Task::create(['name' => 'Appel', 'track' => TaskTrack::InProduction, 'due_on' => $monday, 'planned_minutes' => 30]);
+        $tracker = app(TimeTracker::class);
+        $tracker->log($a, null, $monday, 45);
+        $tracker->log($a, null, $monday->addDay(), 60);
+
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])
+            ->assertSee('1 h 45 / 1 h 30')            // carte : réalisé / prévu (dépassé)
+            ->assertSee('Prévu')->assertSee('2 h 00')  // lundi : 1 h 30 + 30 min
+            ->assertSee('45 min');                     // lundi : saisi ce jour-là
+
+        Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])
+            ->mountAction('editTask', ['task' => $a->id])
+            ->assertActionDataSet(['planned_minutes' => '1 h 30'])
+            ->setActionData(['planned_minutes' => '2h15'])
+            ->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(135, $a->fresh()->planned_minutes);
+
+        Livewire::test(TaskWeek::class)->mountAction('editTask', ['task' => $a->id])
+            ->setActionData(['planned_minutes' => 'beaucoup'])->callMountedAction()->assertHasActionErrors(['planned_minutes']);
+    }
+
     public function test_quick_task_creates_a_task_in_the_inbox(): void
     {
         $this->signIn();

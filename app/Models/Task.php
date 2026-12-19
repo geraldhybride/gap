@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_time',
+        'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -44,6 +44,7 @@ class Task extends Model
             'closed_at' => 'immutable_datetime',
             'calendar_wanted' => 'boolean',
             'calendar_minutes' => 'integer',
+            'planned_minutes' => 'integer',
         ];
     }
 
@@ -75,7 +76,7 @@ class Task extends Model
     public function formData(): array
     {
         return [
-            ...$this->only(['name', 'client_id', 'due_time', 'planned_time', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),

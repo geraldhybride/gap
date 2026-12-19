@@ -7,6 +7,7 @@ use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Models\CalendarEvent;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Services\Calendar\CalendarSettings;
 use App\Support\WeekDays;
 use BackedEnum;
@@ -18,7 +19,8 @@ use Livewire\Attributes\Url;
 /**
  * Tâches, vue Semaine : tâches « En production » groupées par jour d'échéance, du lundi au vendredi (samedi et
  * dimanche ajoutés dans Réglages › Tâches, App\Support\WeekDays ; un jour masqué qui a des tâches s'affiche quand
- * même), avec les rendez-vous de Google Agenda, plus « En retard » et « Sans date » pour la semaine en cours.
+ * même), avec les rendez-vous de Google Agenda, et en tête de chaque jour le temps prévu de ses tâches et le temps saisi
+ * ce jour-là (0.8.7), plus « En retard » et « Sans date » pour la semaine en cours.
  * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
  * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5).
  */
@@ -113,6 +115,12 @@ class TaskWeek extends Page
             ->where('starts_at', '<', $monday->addDays(7))->where('ends_at', '>', $monday)
             ->orderByDesc('all_day')->orderBy('starts_at')->get();
 
+        $logged = TimeEntry::query()->finished()
+            ->where('started_at', '>=', $monday)->where('started_at', '<', $monday->addDays(7))
+            ->get(['started_at', 'minutes'])
+            ->groupBy(fn (TimeEntry $e) => $e->started_at->toDateString())
+            ->map(fn ($entries) => (int) $entries->sum('minutes'));
+
         $shown = WeekDays::offsets();
         $days = collect(range(0, 6))
             ->filter(fn (int $i) => in_array($i, $shown, true) || $week->has($monday->addDays($i)->toDateString()))
@@ -121,6 +129,8 @@ class TaskWeek extends Page
                 'label' => $day->translatedFormat('l j/m'),
                 'today' => $day->equalTo($today),
                 'tasks' => $week->get($day->toDateString(), collect()),
+                'planned' => (int) $week->get($day->toDateString(), collect())->sum('planned_minutes'),
+                'logged' => $logged->get($day->toDateString(), 0),
                 'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
             ]);
 
