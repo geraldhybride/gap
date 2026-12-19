@@ -1,5 +1,5 @@
 {{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
-     ⏱ saisit du temps, ✓ termine ; glisser la déplace (kanban). --}}
+     ⏱ saisit du temps, ✓ termine, 🗑 supprime (après confirmation) ; glisser la déplace (kanban). --}}
 <article wire:key="task-{{ $task->id }}" @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen()])
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
@@ -17,8 +17,8 @@
             @if ($task->time_entries_sum_minutes)<span class="gt-card-tt" title="Touch time">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>@endif
         </span>
     </button>
-    @if ($task->state->isOpen())
-        <span class="gt-card-tools">
+    <span class="gt-card-tools">
+        @if ($task->state->isOpen())
             <button type="button" class="gt-card-btn" title="Démarrer le chrono" aria-label="Démarrer le chrono sur « {{ $task->name }} »"
                     wire:click="startTimer({{ $task->id }})">
                 <x-filament::icon icon="heroicon-m-play" />
@@ -31,6 +31,10 @@
                     wire:click="finishTask({{ $task->id }})">
                 <x-filament::icon icon="heroicon-m-check" />
             </button>
-        </span>
-    @endif
+        @endif
+        <button type="button" class="gt-card-btn gt-card-delete-btn" title="Supprimer" aria-label="Supprimer « {{ $task->name }} »"
+                wire:click="mountAction('deleteTask', { task: {{ $task->id }} })">
+            <x-filament::icon icon="heroicon-m-trash" />
+        </button>
+    </span>
 </article>

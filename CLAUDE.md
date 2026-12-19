@@ -65,7 +65,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   échéance + En production, retour dans la colonne = À planifier, sans date (0.8.5) ; plage de dates dans la barre d'outils), Terminées (`TasksDone`,
   `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière vue choisie
   (`users.preferences` `tasks.view`). Cartes : vue `filament.gap.tasks.card`, édition par le trait
-  `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`).
+  `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`, suppression confirmée
+  `deleteTask`, 0.8.6).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

@@ -20,6 +20,7 @@ use App\Models\Client;
 use App\Models\HmClient;
 use App\Models\Task;
 use App\Services\Hm\HmSettings;
+use App\Services\Time\TimeTracker;
 use App\Support\WeekDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -169,6 +170,22 @@ class TasksTest extends TestCase
 
         $page->call('moveTo', $task->id, 'pas-une-date');
         $this->assertSame(TaskTrack::ToPlan, $task->fresh()->track);
+    }
+
+    public function test_a_task_card_is_deleted_after_confirmation_and_its_time_stays(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'À jeter', 'track' => TaskTrack::ToPlan]);
+        $entry = app(TimeTracker::class)->log($task, null, CarbonImmutable::today(), 30);
+
+        Livewire::test(TaskWeek::class)->assertSee('Supprimer « À jeter »')
+            ->mountAction('deleteTask', ['task' => $task->id])
+            ->assertActionMounted('deleteTask')
+            ->callMountedAction();
+
+        $this->assertNull(Task::find($task->id));
+        $this->assertNull($entry->fresh()->task_id);
+        Livewire::test(TaskBoard::class)->assertDontSee('À jeter');
     }
 
     public function test_quick_task_creates_a_task_in_the_inbox(): void

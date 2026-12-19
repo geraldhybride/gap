@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.6 — 19 décembre 2026 à 23 h 39
+
+### Ajouts
+- Bouton Supprimer (corbeille) sur chaque carte de tâche (Semaine, Kanban, Terminées, fiche client), après
+  confirmation. Le temps passé sur la tâche reste compté pour son client.
+
+### Modifications
+- Tâches › Semaine : les jours se partagent toute la largeur de la page.
+- Cartes de tâches plus compactes : leurs boutons sont rangés sur deux colonnes.
+
+### Technique
+- Action `deleteTask` du trait `EditsTasks` ; grille des jours `.gt-days-week` (`--gt-day-count`). Test dans `TasksTest`.
+
 ## 0.8.5 — 19 décembre 2026 à 23 h 13
 
 ### Modifications

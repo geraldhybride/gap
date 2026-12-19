@@ -22,10 +22,11 @@
     .gt-card-client { font-weight: 600; color: var(--primary-700); }
     html.dark .gt-card-client { color: var(--primary-300); }
     .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
-    .gt-card-tools { display: flex; flex-direction: column; padding: .25rem .2rem; }
+    .gt-card-tools { display: grid; grid-template-columns: repeat(2, auto); align-content: start; padding: .25rem .2rem; }
     .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .3rem; color: var(--lb-muted); border-radius: .6rem; display: inline-flex; }
     .gt-card-btn:hover { color: var(--primary-600); background: color-mix(in oklab, var(--primary-500) 10%, transparent); }
     .gt-card-done-btn:hover { color: var(--success-600); }
+    .gt-card-delete-btn:hover { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 10%, transparent); }
     .gt-card-btn svg { width: 1rem; height: 1rem; }
     .gt-card-tt { font-variant-numeric: tabular-nums; }
     .gt-card-cal { display: inline-flex; align-items: center; gap: .2rem; color: var(--primary-600); }
@@ -41,6 +42,7 @@
     .gt-week { display: grid; gap: 1rem; grid-template-columns: 16rem minmax(0, 1fr); align-items: start; }
     .gt-week-main { display: grid; gap: 1rem; min-width: 0; }
     .gt-week .gt-days { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+    @media (min-width: 1100px) { .gt-week .gt-days-week { grid-template-columns: repeat(var(--gt-day-count, 5), minmax(0, 1fr)); } }
     .gt-week-plan { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
     .gt-week-range { display: inline-flex; align-items: baseline; gap: .6rem; font-weight: 600; font-size: 1rem; }
     .gt-week-num { font-size: .8rem; font-weight: 500; color: var(--lb-muted); }

@@ -9,11 +9,12 @@ use App\Models\Task;
 use App\Services\Time\TimeTracker;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\On;
 
 /**
  * Pages de tâches hors du tableau (kanban, semaine, terminées) : une carte ouvre la fiche dans une fenêtre
- * (mountAction('editTask', { task: id })), son bouton ✓ la termine, et la page se redessine après une saisie rapide.
+ * (mountAction('editTask', { task: id })), son bouton ✓ la termine, la corbeille la supprime (deleteTask), et la page se redessine après une saisie rapide.
  */
 trait EditsTasks
 {
@@ -44,6 +45,29 @@ trait EditsTasks
             ->modalSubmitActionLabel('Enregistrer')
             ->schema(fn (array $arguments) => TimeActions::logSchema(billable: TimeTracker::defaultBillable(Task::find($arguments['task'] ?? 0)?->client)))
             ->action(fn (array $data, array $arguments) => TimeActions::saveLog($data, Task::findOrFail($arguments['task'] ?? 0)));
+    }
+
+    /** Suppression d'une tâche, après confirmation. Ses saisies de temps restent (sur le client), sans tâche. */
+    public function deleteTaskAction(): Action
+    {
+        return Action::make('deleteTask')
+            ->requiresConfirmation()
+            ->color('danger')
+            ->icon(Heroicon::OutlinedTrash)
+            ->modalHeading(fn (array $arguments) => 'Supprimer « '.Task::find($arguments['task'] ?? 0)?->name.' » ?')
+            ->modalDescription(fn (array $arguments) => Task::find($arguments['task'] ?? 0)?->timeEntries()->exists()
+                ? 'La tâche sera supprimée définitivement. Son temps passé reste compté pour le client.'
+                : 'La tâche sera supprimée définitivement.')
+            ->modalSubmitActionLabel('Supprimer')
+            ->action(function (array $arguments) {
+                $task = Task::find($arguments['task'] ?? 0);
+                if (! $task) {
+                    return;
+                }
+                $name = $task->name;
+                $task->delete();
+                Notification::make()->title('Supprimée : '.$name)->success()->send();
+            });
     }
 
     public function editTaskAction(): Action

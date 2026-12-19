@@ -54,7 +54,7 @@
                 </div>
             @endif
 
-            <div class="gt-days">
+            <div class="gt-days gt-days-week" style="--gt-day-count: {{ count($days) }}">
                 @foreach ($days as $day)
                     <section @class(['gt-col', 'gt-day-today' => $day['today']]) wire:key="day-{{ $day['date'] }}"
                              x-on:dragover.prevent="$event.dataTransfer.dropEffect = 'move'; over = '{{ $day['date'] }}'"
