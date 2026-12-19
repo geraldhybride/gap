@@ -1856,3 +1856,18 @@ html.dark .gn-body a, html.dark .gn-more summary { color: var(--primary-400); }
 .gn-read-meta { margin: 0 0 .75rem; font-size: .85rem; color: var(--lb-muted); }
 .gn-read-meta a { color: var(--primary-600); }
 html.dark .gn-read-meta a { color: var(--primary-400); }
+
+/* Fiche d'une tâche : encart « Dates et temps » mis en exergue (0.8.9, App\Filament\Support\TaskForm::timeSection). */
+.gt-time-section .fi-section:not(.fi-section-not-contained) {
+    border: 2px solid var(--primary-500);
+    background: color-mix(in oklab, var(--primary-500) 7%, var(--lb-card, #fff));
+    box-shadow: none;
+}
+html.dark .gt-time-section .fi-section:not(.fi-section-not-contained) {
+    border-color: var(--primary-400);
+    background: color-mix(in oklab, var(--primary-500) 14%, var(--gray-900));
+}
+.gt-time-section .fi-section-header-heading,
+.gt-time-section .fi-section-header-icon { color: var(--primary-700); }
+html.dark .gt-time-section .fi-section-header-heading,
+html.dark .gt-time-section .fi-section-header-icon { color: var(--primary-300); }

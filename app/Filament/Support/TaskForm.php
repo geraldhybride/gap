@@ -6,17 +6,23 @@ use App\Enums\TaskOptionField;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Models\Client;
+use App\Models\ClientNote;
+use App\Models\Task;
 use App\Models\TaskOption;
 use App\Services\Calendar\CalendarSettings;
 use App\Support\Duration;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
 
 /**
  * Champs d'une tâche (repris de Notion), communs à la fiche et à la saisie rapide. full = tous les champs ; sinon
@@ -27,45 +33,103 @@ final class TaskForm
 {
     public static function components(bool $full = true): array
     {
-        $essentials = [
+        $main = [
             TextInput::make('name')->label('Nom')->required()->maxLength(500)->autofocus()->columnSpanFull(),
             self::clientSelect(),
             Select::make('track')->label('Suivi')->options(TaskTrack::class)->default(TaskTrack::Inbox)->required()->native(false),
-            DatePicker::make('due_on')->label('Échéance')->native(false)->displayFormat('d/m/Y')->closeOnDateSelection()
-                ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
-            TimePicker::make('due_time')->label('Heure de l\'échéance')->seconds(false)->native(true)
-                ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
-            Toggle::make('calendar_wanted')->label('Créneau dans Google Agenda')->live()
-                ->helperText('À l\'heure de l\'échéance ; déplacé dans Google, il déplace la tâche.')
-                ->visible(fn () => CalendarSettings::connected()),
-            TextInput::make('calendar_minutes')->label('Durée du créneau (minutes)')->numeric()->integer()->minValue(5)->maxValue(1440)
-                ->placeholder('60')
-                ->visible(fn (Get $get) => CalendarSettings::connected() && $get('calendar_wanted')),
         ];
 
         if (! $full) {
-            return [Grid::make(2)->schema($essentials)];
+            return [Grid::make(2)->schema($main), self::timeSection(false)];
         }
 
         return [
+            Hidden::make('id')->dehydrated(false),
             Grid::make(2)->schema([
-                ...$essentials,
+                ...$main,
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
-                Select::make('when_id')->label('Quand')->options(fn () => TaskOption::choices(TaskOptionField::When))->native(false),
-                TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')
-                    ->formatStateUsing(fn ($state) => $state ? Duration::format((int) $state) : null)
-                    ->dehydrateStateUsing(fn ($state) => Duration::parse($state))
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        if (filled($value) && Duration::parse((string) $value) === null) {
-                            $fail('Durée illisible : écrivez par exemple 1h30, 45 min ou 2h.');
-                        }
-                    }),
+            ]),
+            self::timeSection(true),
+            Grid::make(2)->schema([
                 Select::make('type_id')->label('Type')->options(fn () => TaskOption::choices(TaskOptionField::Type))->native(false),
                 Select::make('action_id')->label('Action')->options(fn () => TaskOption::choices(TaskOptionField::Action))->native(false),
                 Select::make('channel_id')->label('Canal')->options(fn () => TaskOption::choices(TaskOptionField::Channel))->native(false),
+                self::notesSelect(),
                 Textarea::make('summary')->label('Résumé')->rows(5)->columnSpanFull(),
             ]),
         ];
+    }
+
+    /**
+     * Encart « Dates et temps » (0.8.9), mis en exergue (classe gt-time-section de theme.css) : échéance, heure, Quand,
+     * temps prévu, créneau Google Agenda et, sur une tâche existante, temps réalisé et lead time.
+     */
+    private static function timeSection(bool $full): Section
+    {
+        return Section::make('Dates et temps')
+            ->icon(Heroicon::OutlinedClock)
+            ->extraAttributes(['class' => 'gt-time-section'])
+            ->columns(2)
+            ->schema([
+                DatePicker::make('due_on')->label('Échéance')->native(false)->displayFormat('d/m/Y')->closeOnDateSelection()
+                    ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
+                TimePicker::make('due_time')->label('Heure de l\'échéance')->seconds(false)->native(true)
+                    ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
+                ...($full ? [
+                    Select::make('when_id')->label('Quand')->options(fn () => TaskOption::choices(TaskOptionField::When))->native(false),
+                    TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')
+                        ->formatStateUsing(fn ($state) => $state ? Duration::format((int) $state) : null)
+                        ->dehydrateStateUsing(fn ($state) => Duration::parse($state))
+                        ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                            if (filled($value) && Duration::parse((string) $value) === null) {
+                                $fail('Durée illisible : écrivez par exemple 1h30, 45 min ou 2h.');
+                            }
+                        }),
+                ] : []),
+                Toggle::make('calendar_wanted')->label('Créneau dans Google Agenda')->live()
+                    ->helperText('À l\'heure de l\'échéance ; déplacé dans Google, il déplace la tâche.')
+                    ->visible(fn () => CalendarSettings::connected()),
+                TextInput::make('calendar_minutes')->label('Durée du créneau (minutes)')->numeric()->integer()->minValue(5)->maxValue(1440)
+                    ->placeholder('60')
+                    ->visible(fn (Get $get) => CalendarSettings::connected() && $get('calendar_wanted')),
+                ...($full ? [
+                    Text::make(fn (Get $get) => self::spentLine($get('id')))
+                        ->visible(fn (Get $get) => filled($get('id')))
+                        ->columnSpanFull(),
+                ] : []),
+            ]);
+    }
+
+    /** « Temps réalisé : 1 h 45 · Lead time : 3 j · Créée le 12/12/2026 » pour une tâche existante. */
+    public static function spentLine(mixed $id): ?string
+    {
+        $task = filled($id) ? Task::query()->withSum('timeEntries', 'minutes')->find($id) : null;
+        if (! $task) {
+            return null;
+        }
+
+        return 'Temps réalisé : '.Duration::format((int) $task->time_entries_sum_minutes, '0 min')
+            .' · Lead time : '.Duration::long($task->leadMinutes())
+            .' · Créée le '.$task->created_at?->format('d/m/Y');
+    }
+
+    /** Notes d'intervention liées (0.8.9), parmi celles du client de la tâche. */
+    private static function notesSelect(): Select
+    {
+        return Select::make('note_ids')->label('Notes liées')->multiple()->searchable()
+            ->options(fn (Get $get) => filled($get('client_id'))
+                ? ClientNote::query()->where('client_id', $get('client_id'))->latestFirst()->limit(300)->get()
+                    ->mapWithKeys(fn (ClientNote $n) => [$n->id => $n->occurred_on->format('d/m/Y').' · '.$n->title])->all()
+                : [])
+            // Modification depuis la Liste : liens lus sur la tâche.
+            ->afterStateHydrated(function (Select $component, $state, $record) {
+                if ($state === null && $record instanceof Task) {
+                    $component->state($record->notes()->pluck('client_notes.id')->all());
+                }
+            })
+            ->placeholder('Aucune')
+            ->helperText(fn (Get $get) => filled($get('client_id')) ? 'Notes d\'intervention du client.' : 'Choisissez d\'abord le client.')
+            ->columnSpanFull();
     }
 
     public static function clientSelect(): Select

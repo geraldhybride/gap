@@ -30,8 +30,8 @@ final class ClientNoteForm
                     ->options(fn () => Client::query()->ordered()->pluck('name', 'id'))
                     ->searchable()->preload()
                     ->live()
-                    // La tâche liée appartient au client : changer de client l'efface.
-                    ->afterStateUpdated(fn (Set $set) => $set('task_id', null)),
+                    // Les tâches liées appartiennent au client : changer de client les efface.
+                    ->afterStateUpdated(fn (Set $set) => $set('task_ids', [])),
             ]),
             DatePicker::make('occurred_on')->label("Date de l'intervention")->native(false)->displayFormat('d/m/Y')
                 ->default(now())->required(),
@@ -59,19 +59,28 @@ final class ClientNoteForm
                 ->helperText('PDF, Word, Excel, PowerPoint, OpenDocument, images, CSV, ZIP ou e-mail ; '
                     .ClientNote::formatSize(ClientNote::uploadLimitKb() * 1024).' au plus par fichier.')
                 ->columnSpanFull(),
-            Select::make('task_id')->label('Tâche liée')->placeholder('Aucune')
+            Select::make('task_ids')->label('Tâches liées')->placeholder('Aucune')->multiple()
                 ->options(fn (Get $get) => ($id = $clientId($get))
                     ? Task::query()->where('client_id', $id)->orderByRaw('closed_at IS NOT NULL')->orderByDesc('created_at')
                         ->limit(200)->pluck('name', 'id')
                     : [])
+                // Modification depuis la rubrique Notes : liens lus sur la note.
+                ->afterStateHydrated(function (Select $component, $state, $record) {
+                    if ($state === null && $record instanceof ClientNote) {
+                        $component->state($record->tasks()->pluck('tasks.id')->all());
+                    }
+                })
                 ->searchable()
-                ->helperText('Facultatif.'),
+                ->helperText('Facultatif. Une note peut concerner plusieurs tâches.'),
         ];
     }
 
     /** @return array<string, mixed> */
     public static function data(ClientNote $note): array
     {
-        return $note->only(['occurred_on', 'title', 'body', 'attachments', 'attachment_names', 'task_id']);
+        return [
+            ...$note->only(['occurred_on', 'title', 'body', 'attachments', 'attachment_names']),
+            'task_ids' => $note->tasks()->pluck('tasks.id')->all(),
+        ];
     }
 }

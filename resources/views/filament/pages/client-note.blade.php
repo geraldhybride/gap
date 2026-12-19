@@ -5,8 +5,8 @@
     <div>
         <header class="gn-head">
             <h3 class="gn-title">{{ $note->title }}</h3>
-            @if ($note->task)
-                <span class="gn-task">· tâche « {{ $note->task->name }} »</span>
+            @if ($note->tasks->isNotEmpty())
+                <span class="gn-task">· {{ $note->tasks->count() > 1 ? 'tâches' : 'tâche' }} {{ $note->tasks->map(fn ($t) => '« '.$t->name.' »')->join(', ') }}</span>
             @endif
             <span class="gn-tools">
                 <button type="button" title="Modifier" wire:click="mountAction('editNote', { note: {{ $note->id }} })">

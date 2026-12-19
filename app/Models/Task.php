@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes',
+        'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes', 'note_ids',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -57,6 +58,10 @@ class Task extends Model
         });
 
         static::saved(function (Task $task) {
+            if ($task->pendingNoteIds !== null) {
+                $task->notes()->sync($task->pendingNoteIds);
+                $task->pendingNoteIds = null;
+            }
             if (CalendarSync::$applying || ! ($task->calendar_wanted || $task->calendar_event_id)) {
                 return;
             }
@@ -80,7 +85,23 @@ class Task extends Model
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
+            'id' => $this->id,
+            'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
         ];
+    }
+
+    /** Notes d'intervention liées (0.8.9 : plusieurs, et une note peut concerner plusieurs tâches). */
+    public function notes(): BelongsToMany
+    {
+        return $this->belongsToMany(ClientNote::class, 'client_note_task')->orderByDesc('occurred_on')->orderByDesc('client_notes.id');
+    }
+
+    /** « note_ids » du formulaire : liens enregistrés avec la tâche (événement saved). */
+    private ?array $pendingNoteIds = null;
+
+    public function setNoteIdsAttribute(mixed $ids): void
+    {
+        $this->pendingNoteIds = array_values(array_unique(array_map('intval', array_filter((array) $ids))));
     }
 
     public function timeEntries(): HasMany

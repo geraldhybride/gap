@@ -6,6 +6,7 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 
@@ -65,7 +66,7 @@ class ClientNote extends Model
         };
     }
 
-    protected $fillable = ['client_id', 'task_id', 'occurred_on', 'title', 'body', 'attachments', 'attachment_names'];
+    protected $fillable = ['client_id', 'task_ids', 'occurred_on', 'title', 'body', 'attachments', 'attachment_names'];
 
     protected function casts(): array
     {
@@ -87,6 +88,13 @@ class ClientNote extends Model
         });
 
         static::deleted(fn (ClientNote $note) => self::deleteFiles($note->attachments ?? []));
+
+        static::saved(function (ClientNote $note) {
+            if ($note->pendingTaskIds !== null) {
+                $note->tasks()->sync($note->pendingTaskIds);
+                $note->pendingTaskIds = null;
+            }
+        });
     }
 
     public function client(): BelongsTo
@@ -94,9 +102,18 @@ class ClientNote extends Model
         return $this->belongsTo(Client::class);
     }
 
-    public function task(): BelongsTo
+    /** Tâches liées (0.8.9 : plusieurs, et une tâche peut avoir plusieurs notes). */
+    public function tasks(): BelongsToMany
     {
-        return $this->belongsTo(Task::class);
+        return $this->belongsToMany(Task::class, 'client_note_task')->orderBy('tasks.name');
+    }
+
+    /** « task_ids » du formulaire : liens enregistrés avec la note (événement saved). */
+    private ?array $pendingTaskIds = null;
+
+    public function setTaskIdsAttribute(mixed $ids): void
+    {
+        $this->pendingTaskIds = array_values(array_unique(array_map('intval', array_filter((array) $ids))));
     }
 
     public function scopeLatestFirst(Builder $query): Builder

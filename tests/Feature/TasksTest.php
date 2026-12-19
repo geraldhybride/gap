@@ -15,8 +15,10 @@ use App\Filament\Resources\Clients\Pages\ManageClients;
 use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Filament\Resources\TaskOptions\Pages\ManageTaskOptions;
 use App\Filament\Resources\Tasks\Pages\ManageTasks;
+use App\Filament\Support\ClientNoteForm;
 use App\Livewire\QuickTask;
 use App\Models\Client;
+use App\Models\ClientNote;
 use App\Models\HmClient;
 use App\Models\Task;
 use App\Services\Hm\HmSettings;
@@ -24,6 +26,7 @@ use App\Services\Time\TimeTracker;
 use App\Support\WeekDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -233,6 +236,40 @@ class TasksTest extends TestCase
 
         Livewire::test(TaskWeek::class)->mountAction('editTask', ['task' => $a->id])
             ->setActionData(['planned_minutes' => 'beaucoup'])->callMountedAction()->assertHasActionErrors(['planned_minutes']);
+    }
+
+    public function test_a_task_is_linked_to_several_notes_and_a_note_to_several_tasks(): void
+    {
+        $this->signIn();
+        $client = Client::query()->where('name', 'HC')->first();
+        $task = Task::create(['name' => 'Refonte', 'client_id' => $client->id]);
+        $other = Task::create(['name' => 'Migration', 'client_id' => $client->id]);
+        $n1 = ClientNote::create(['client_id' => $client->id, 'occurred_on' => '2026-12-10', 'title' => 'Réunion de lancement', 'body' => '<p>Ok</p>']);
+        $n2 = ClientNote::create(['client_id' => $client->id, 'occurred_on' => '2026-12-12', 'title' => 'Appel', 'body' => '<p>Ok</p>']);
+
+        Livewire::test(TaskWeek::class)
+            ->mountAction('editTask', ['task' => $task->id])
+            ->assertActionDataSet(['note_ids' => []])
+            ->setActionData(['note_ids' => [$n1->id, $n2->id]])
+            ->callMountedAction()->assertHasNoActionErrors();
+        $this->assertEqualsCanonicalizing([$n1->id, $n2->id], $task->notes()->pluck('client_notes.id')->all());
+
+        $this->assertStringStartsWith('Temps réalisé : 0 min · Lead time', \App\Filament\Support\TaskForm::spentLine($task->id));
+
+        // Depuis la note : une seconde tâche, la première gardée.
+        $n1->update(['task_ids' => [$task->id, $other->id]]);
+        $this->assertEqualsCanonicalizing([$task->id, $other->id], $n1->tasks()->pluck('tasks.id')->all());
+        $this->assertEqualsCanonicalizing([$task->id, $other->id], ClientNoteForm::data($n1->fresh())['task_ids']);
+
+        Livewire::test(TaskWeek::class)->mountAction('editTask', ['task' => $task->id])
+            ->setActionData(['note_ids' => [$n2->id]])->callMountedAction();
+        $this->assertSame([$n2->id], $task->notes()->pluck('client_notes.id')->all());
+        $this->assertSame([$other->id], $n1->tasks()->pluck('tasks.id')->all());
+
+        $this->get('/notes')->assertOk();
+        $this->get('/clients/'.$client->id)->assertSee('« Migration »', false);
+        $task->delete();
+        $this->assertSame(0, DB::table('client_note_task')->where('task_id', $task->id)->count());
     }
 
     public function test_quick_task_creates_a_task_in_the_inbox(): void

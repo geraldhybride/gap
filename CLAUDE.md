@@ -56,7 +56,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Tâches : `App\Models\Task`, État `App\Enums\TaskState`, Suivi `App\Enums\TaskTrack` (`orderSql()` pour trier les
   groupes), listes modifiables `task_options` (`App\Enums\TaskOptionField` : Type, Action, Canal, Quand ; écran
   Réglages › Listes de valeurs). `closed_at` posé par le modèle quand l'État passe à Terminé, effacé sinon ;
-  `created_at` peut être ancien (reprise Notion). Formulaire commun `App\Filament\Support\TaskForm`.
+  `created_at` peut être ancien (reprise Notion). Formulaire commun `App\Filament\Support\TaskForm`
+  (0.8.9 : encart « Dates et temps » `timeSection()`, classe `gt-time-section` de theme.css posée sur l'enveloppe, la règle
+  vise donc `.gt-time-section .fi-section` ; notes liées `note_ids`).
 - Vues (rubrique Tâches, onglets `filament.gap.section-tabs` tirés de `GapNavigation::tabs()`) : Liste
   (`TaskResource`, groupée par Suivi, filtres retenus en session), Kanban (`TaskBoard`, `?par=suivi|etat`, glisser
   = `move()`), Semaine (`TaskWeek`, tâches En production par jour d'échéance, `?du=` ; depuis la 0.8.3 du lundi au vendredi,
@@ -236,7 +238,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Historique des interventions sur la fiche client (`ViewClient` : action d'en-tête `newNote`, `editNote` /
   `deleteNote` par `mountAction(…, { note: id })`, note cherchée parmi celles du client seulement ; vue
   `filament.pages.client-note`, les 10 dernières visibles, les autres repliées).
-- `App\Models\ClientNote` (table `client_notes` : client, tâche liée facultative, `occurred_on`, titre, `body` HTML de
+- `App\Models\ClientNote` (table `client_notes` : client, tâches liées (0.8.9 : table `client_note_task`, plusieurs à plusieurs ;
+  `ClientNote::tasks()` / `Task::notes()`, champs `task_ids` / `note_ids` enregistrés par l'événement saved), `occurred_on`, titre, `body` HTML de
   l'éditeur, `attachments` chemins + `attachment_names` chemin => nom d'origine). Affichage par `bodyHtml()`
   (`RichContentRenderer::toHtml()`, nettoyé). Formulaire `App\Filament\Support\ClientNoteForm` (contenu obligatoire
   sauf si un document est joint).

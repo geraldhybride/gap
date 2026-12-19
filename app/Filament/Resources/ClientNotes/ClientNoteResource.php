@@ -53,7 +53,7 @@ class ClientNoteResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'task']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'tasks']))
             ->columns([
                 TextColumn::make('occurred_on')->label('Date')->date('d/m/Y')->sortable()->width('7rem'),
                 TextColumn::make('client.name')->label('Client')->searchable()->sortable()->wrap()
@@ -65,7 +65,7 @@ class ClientNoteResource extends Resource
                 TextColumn::make('documents')->label('Documents')->alignCenter()
                     ->state(fn (ClientNote $record) => count($record->attachments ?? []) ?: null)
                     ->icon(Heroicon::OutlinedPaperClip)->color('gray')->placeholder(''),
-                TextColumn::make('task.name')->label('Tâche liée')->placeholder('—')->wrap()
+                TextColumn::make('tasks.name')->label('Tâches liées')->placeholder('—')->wrap()->listWithLineBreaks()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('occurred_on')->orderByDesc('id'))

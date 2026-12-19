@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.9 — 20 décembre 2026 à 0 h 37
+
+### Ajouts
+- Tâches : champ « Notes liées » sur la fiche d'une tâche, pour la lier à une ou plusieurs notes d'intervention de son
+  client. Une note peut aussi concerner plusieurs tâches (champ « Tâches liées » de la note).
+
+### Modifications
+- Fiche d'une tâche : échéance, heure, Quand, temps prévu, créneau Google Agenda, temps réalisé, lead time et date de
+  création sont regroupés dans un encart « Dates et temps » encadré et coloré.
+
+### Technique
+- Migration `notes_taches` : table `client_note_task`, lien unique `client_notes.task_id` repris puis retiré.
+  Test dans `TasksTest`.
+
 ## 0.8.8 — 20 décembre 2026 à 0 h 13
 
 ### Modifications

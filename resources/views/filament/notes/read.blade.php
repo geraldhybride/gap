@@ -4,7 +4,7 @@
     <p class="gn-read-meta">
         {{ $note->occurred_on->locale('fr')->translatedFormat('l j F Y') }} ·
         <a href="{{ \App\Filament\Resources\Clients\ClientResource::getUrl('view', ['record' => $note->client_id]) }}#notes">{{ $note->client->name }}</a>
-        @if ($note->task) · tâche « {{ $note->task->name }} »@endif
+        @if ($note->tasks->isNotEmpty()) · {{ $note->tasks->count() > 1 ? 'tâches' : 'tâche' }} {{ $note->tasks->map(fn ($t) => '« '.$t->name.' »')->join(', ') }}@endif
     </p>
 
     @if (\App\Models\ClientNote::hasText($note->body))

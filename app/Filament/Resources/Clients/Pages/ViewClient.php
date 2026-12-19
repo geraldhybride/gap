@@ -105,7 +105,7 @@ class ViewClient extends ViewRecord
             'doneCount' => $this->record->tasks()->whereNotNull('closed_at')->count(),
             'sites' => $this->record->hmClient?->sites ?? [],
             'time' => TimeStats::forClient($this->record),
-            'notes' => $this->record->clientNotes()->with('task')->latestFirst()->get(),
+            'notes' => $this->record->clientNotes()->with('tasks')->latestFirst()->get(),
         ];
     }
 }
