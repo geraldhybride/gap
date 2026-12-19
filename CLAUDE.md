@@ -65,8 +65,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   échéance + En production, retour dans la colonne = À planifier, sans date (0.8.5) ; plage de dates dans la barre d'outils ; 0.8.7 : en tête de chaque jour, Prévu = somme des
   `planned_minutes` de ses tâches, Saisi = saisies terminées commencées ce jour-là). Temps prévu : `tasks.planned_minutes`
   (champ « Temps prévu », lu par `Duration::parse`), affiché « réalisé / prévu » sur les cartes, Terminées (`TasksDone`,
-  `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière vue choisie
-  (`users.preferences` `tasks.view`). Cartes : vue `filament.gap.tasks.card`, édition par le trait
+  `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière page quittée
+  (`users.preferences` `tasks.view` + `tasks.query`, réglages permis par `Tasks::QUERY`, notés par `dehydrate()` de
+  chaque vue, 0.8.8). Cartes : vue `filament.gap.tasks.card`, édition par le trait
   `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`, suppression confirmée
   `deleteTask`, 0.8.6).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire

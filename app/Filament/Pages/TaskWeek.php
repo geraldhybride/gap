@@ -44,9 +44,10 @@ class TaskWeek extends Page
     #[Url(as: 'du')]
     public ?string $from = null;
 
-    public function mount(): void
+    /** À chaque requête (semaine changée comprise) : /taches ramènera ici. */
+    public function dehydrate(): void
     {
-        Tasks::remember('semaine');
+        Tasks::remember('semaine', ['du' => $this->from]);
     }
 
     public function monday(): CarbonImmutable

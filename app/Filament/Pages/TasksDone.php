@@ -39,8 +39,13 @@ class TasksDone extends Page
 
     public function mount(): void
     {
-        Tasks::remember('terminees');
         $this->days = array_key_exists($this->days, self::PERIODS) ? $this->days : 30;
+    }
+
+    /** À chaque requête (période changée comprise) : /taches ramènera ici. */
+    public function dehydrate(): void
+    {
+        Tasks::remember('terminees', ['jours' => $this->days === 30 ? null : $this->days]);
     }
 
     /** « 3 j », « 5 h 00 », « 12 min » : durée de la création à la clôture. */

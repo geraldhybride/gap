@@ -77,6 +77,27 @@ class TasksTest extends TestCase
         $this->get('/taches')->assertRedirect('/taches/kanban');
     }
 
+    public function test_tasks_hub_reopens_the_last_page_with_its_settings(): void
+    {
+        $this->signIn();
+        $client = Client::query()->where('name', 'HC')->first();
+
+        Livewire::withQueryParams(['du' => '2026-12-21'])->test(TaskWeek::class)->call('shift', 1);
+        $this->get('/taches')->assertRedirect('/taches/semaine?du=2026-12-28');
+
+        Livewire::withQueryParams([])->test(TaskWeek::class)->set('from', null);
+        $this->get('/taches')->assertRedirect('/taches/semaine');
+
+        Livewire::test(TaskBoard::class)->set('clientId', $client->id);
+        $this->get('/taches')->assertRedirect('/taches/kanban?client='.$client->id);
+
+        Livewire::test(TasksDone::class)->set('days', 7);
+        $this->get('/taches')->assertRedirect('/taches/terminees?jours=7');
+
+        $this->get('/taches/liste')->assertOk();
+        $this->get('/taches')->assertRedirect('/taches/liste');
+    }
+
     public function test_list_hides_finished_tasks_by_default(): void
     {
         $this->signIn();

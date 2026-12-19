@@ -41,12 +41,17 @@ class TaskBoard extends Page
 
     public function mount(): void
     {
-        Tasks::remember('kanban');
         $user = auth()->user();
         if (! in_array($this->by, ['etat', 'suivi'], true)) {
             $this->by = $user?->preference('tasks.board_by', 'suivi') === 'etat' ? 'etat' : 'suivi';
         }
         $user?->rememberPreference('tasks.board_by', $this->by);
+    }
+
+    /** À chaque requête (client changé compris) : /taches ramènera ici. */
+    public function dehydrate(): void
+    {
+        Tasks::remember('kanban', ['client' => $this->clientId]);
     }
 
     public function updatedBy(): void

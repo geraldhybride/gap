@@ -2,6 +2,17 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.8 — 20 décembre 2026 à 0 h 13
+
+### Modifications
+- Rubrique Tâches : un clic sur « Tâches » rouvre la dernière page quittée avec ses réglages (semaine affichée, client
+  du kanban, période des terminées), et plus seulement la dernière vue.
+- Tâches › Liste : la recherche et le tri sont gardés pendant la session, comme les filtres.
+
+### Technique
+- `Tasks::remember(vue, réglages)` (préférences « tasks.view » et « tasks.query », réglages permis par
+  `Tasks::QUERY`), appelé par `dehydrate()` de chaque vue. Test dans `TasksTest`.
+
 ## 0.8.7 — 20 décembre 2026 à 0 h 00
 
 ### Ajouts

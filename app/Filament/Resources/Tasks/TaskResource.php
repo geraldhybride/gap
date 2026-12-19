@@ -101,6 +101,8 @@ class TaskResource extends Resource
                     ->query(fn (Builder $query, array $data) => self::dueScope($query, $data['value'] ?? null)),
             ])
             ->persistFiltersInSession()
+            ->persistSearchInSession()
+            ->persistSortInSession()
             ->recordAction('edit')
             ->recordActions([
                 TimeActions::startAction()->label('')->iconButton()->tooltip('Démarrer le chrono')
