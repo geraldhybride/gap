@@ -1898,9 +1898,9 @@ html.dark .gn-page-meta a { color: var(--primary-400); }
 .gn-props.fi-section { box-shadow: none; background: transparent; border: 1px solid var(--lb-line); }
 .gn-props .fi-section-header-heading { font-size: .85rem; font-weight: 600; color: var(--lb-muted); }
 .gn-docs.fi-section { box-shadow: none; border: 1px dashed var(--lb-line); }
-.gn-page-editor .fi-fo-rich-editor { border: 0; box-shadow: none; background: transparent; }
-.gn-page-editor .fi-fo-rich-editor-toolbar { border-radius: .75rem; background: var(--lb-card, #fff); box-shadow: 0 0 0 1px var(--lb-line); }
-.gn-page-editor .fi-fo-rich-editor-content { min-height: 55vh; padding-inline: 2rem 0; font-size: 1rem; line-height: 1.65; }
+.gn-page-editor .fi-fo-rich-editor { border: 0; border-radius: 1rem; background: var(--lb-card, #fff); box-shadow: 0 0 0 1px var(--lb-line); overflow: visible; }
+.gn-page-editor .fi-fo-rich-editor-toolbar { border-radius: 1rem 1rem 0 0; background: var(--lb-card, #fff); border-bottom: 1px solid var(--lb-line); }
+.gn-page-editor .fi-fo-rich-editor-content { min-height: 55vh; padding: 1.25rem 2rem 2rem 2.5rem; font-size: 1rem; line-height: 1.65; }
 .gn-page-editor .tiptap p.is-empty:not(.is-editor-empty)::before {
     content: 'Tapez « / » pour insérer un bloc'; float: left; height: 0; pointer-events: none; color: var(--lb-muted); opacity: .6;
 }
@@ -1960,10 +1960,29 @@ html.dark .gn-slash-item.is-active { background: rgba(255, 255, 255, .08); }
 .gn-body .grid-layout, .gn-body [data-type="grid"] { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
 .gn-title a { color: inherit; text-decoration: none; }
 .gn-title a:hover { color: var(--primary-600); }
-@media (max-width: 639px) { .gn-page-editor .fi-fo-rich-editor-content { padding-inline: .5rem 0; } .gn-page-title input { font-size: 1.6rem; } }
+@media (max-width: 639px) { .gn-page-editor .fi-fo-rich-editor-content { padding-inline: 1.5rem .75rem; } .gn-page-title input { font-size: 1.6rem; } }
 /* À la lecture, la case est dessinée (le nettoyage du HTML retire les champs) ; « data-checked » donne son état. */
 .gn-body ul[data-type="taskList"] li > label span { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: .25rem; box-shadow: inset 0 0 0 1.5px var(--lb-muted); font-size: .7rem; line-height: 1; }
 .gn-body ul[data-type="taskList"] li[data-checked="true"] > label span { background: var(--primary-600); box-shadow: none; color: #fff; }
 .gn-body ul[data-type="taskList"] li[data-checked="true"] > label span::before { content: '✓'; }
 .gn-drop-line { position: absolute; z-index: 5; height: 4px; border-radius: 2px; background: var(--primary-500); opacity: .7; pointer-events: none; }
 .gn-drop-line[hidden] { display: none; }
+
+/* 0.9.1 : la mise en forme « prose » de Filament donne une marge haute aux enfants de l'éditeur : la poignée et la
+   ligne de dépôt, placées en absolu, en étaient décalées vers le bas. */
+.gn-drag-host > .gn-drag, .gn-drag-host > .gn-drop-line { margin: 0 !important; }
+/* Documents d'une note : liste avec aperçu. */
+.gn-doclist { display: flex; flex-direction: column; gap: .5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.gn-doc { display: flex; align-items: center; gap: .85rem; padding: .5rem .75rem .5rem .5rem; border-radius: .75rem; box-shadow: 0 0 0 1px var(--lb-line); background: var(--lb-card, #fff); }
+.gn-doc-thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; overflow: hidden; border-radius: .5rem; background: var(--lb-line); color: var(--lb-muted); font-size: .7rem; font-weight: 700; text-decoration: none; }
+.gn-doc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.gn-doc-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.gn-doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; font-weight: 500; color: var(--lb-ink); text-decoration: none; }
+.gn-doc-name:hover { color: var(--primary-600); }
+.gn-doc-size { font-size: .78rem; color: var(--lb-muted); }
+.gn-doc-actions { display: flex; gap: .35rem; flex: none; }
+.gn-doc-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .65rem; border-radius: .5rem; font-size: .8rem; font-weight: 500; color: var(--lb-ink); box-shadow: 0 0 0 1px var(--lb-line); text-decoration: none; }
+.gn-doc-btn:hover { background: var(--lb-line); }
+.gn-doc-btn.is-danger { color: var(--danger-600); }
+.gn-doc-btn .fi-icon { width: 1rem; height: 1rem; }
+@media (max-width: 639px) { .gn-doc { flex-wrap: wrap; } .gn-doc-actions { width: 100%; justify-content: flex-end; } }

@@ -4,9 +4,11 @@ namespace App\Filament\Resources\ClientNotes\Pages;
 
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Support\ClientNoteForm;
 use App\Models\ClientNote;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -66,14 +68,51 @@ class EditClientNote extends EditRecord
         $this->savedAt = now()->format('G \h i');
     }
 
+    /** Fichiers ajoutés : rejoignent les documents de la note (0.9.1). */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return ClientNoteForm::mergeNewDocuments($data, $this->getRecord());
+    }
+
     protected function afterSave(): void
     {
+        // La zone d'ajout se vide : les fichiers figurent désormais dans la liste des documents.
+        if (filled($this->data['new_attachments'] ?? null)) {
+            $this->data['new_attachments'] = [];
+            $this->data['new_attachment_names'] = [];
+        }
         $this->savedHash = $this->hashData();
+    }
+
+    /** Retirer un document de la liste (0.9.1) : le fichier est effacé par le modèle. */
+    public function removeDocument(int $index): void
+    {
+        /** @var ClientNote $note */
+        $note = $this->getRecord();
+        $paths = array_values($note->attachments ?? []);
+        $path = $paths[$index] ?? null;
+        if ($path === null) {
+            return;
+        }
+
+        $names = $note->attachment_names ?? [];
+        unset($paths[$index], $names[$path]);
+        $note->update(['attachments' => array_values($paths), 'attachment_names' => $names]);
+        $this->savedAt = now()->format('G \h i');
+        Notification::make()->title('Document retiré')->success()->send();
     }
 
     private function hashData(): string
     {
-        return md5(serialize(array_map(fn ($value) => is_object($value) ? get_class($value).spl_object_id($value) : $value, $this->data ?? [])));
+        // Les fichiers en cours d'envoi sont des objets (non sérialisables) : leur nom temporaire suffit.
+        $data = $this->data ?? [];
+        array_walk_recursive($data, function (&$value) {
+            if (is_object($value)) {
+                $value = $value::class.':'.(method_exists($value, 'getFilename') ? $value->getFilename() : spl_object_id($value));
+            }
+        });
+
+        return md5(serialize($data));
     }
 
     public function getTitle(): string

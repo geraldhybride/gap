@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.9.1 — 20 décembre 2026 à 19 h 48
+
+### Modifications
+- Page d'une note : le texte est sur un fond blanc, dans un cadre avec sa barre d'outils.
+- Documents : présentés en liste, avec un aperçu des images, et pour chacun un bouton « Ouvrir » (nouvel onglet ; PDF
+  et images s'affichent dans le navigateur) et « Retirer ». Une zone « Ajouter des documents » suit la liste ; les
+  fichiers ajoutés rejoignent la liste à l'enregistrement.
+- Tâches liées : le client se choisit d'abord (le champ des tâches attend jusque-là), puis seules ses tâches actives
+  sont proposées (une tâche terminée déjà liée reste affichée). Le champ est placé juste après le client.
+
+### Corrections
+- La poignée « ⋮⋮ » des blocs était trop basse par rapport au début du bloc : elle est maintenant alignée sur sa
+  première ligne (paragraphes, titres, listes).
+
 ## 0.9.0 — 20 décembre 2026 à 19 h 18
 
 ### Ajouts

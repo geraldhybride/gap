@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ClientNotes\Pages;
 
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
+use App\Filament\Support\ClientNoteForm;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Enums\Width;
@@ -37,6 +38,11 @@ class CreateClientNote extends CreateRecord
     protected function getCreateFormAction(): Action
     {
         return parent::getCreateFormAction()->label('Créer la note');
+    }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return ClientNoteForm::mergeNewDocuments($data);
     }
 
     protected function getRedirectUrl(): string

@@ -10,6 +10,7 @@ use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\User;
+use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -39,7 +40,7 @@ class ClientNotesTest extends TestCase
                 'occurred_on' => '2026-12-14',
                 'title' => 'Mise à jour des extensions',
                 'body' => '<p>Fait <strong>en urgence</strong>, <em>à revoir</em>.</p><script>alert(1)</script>',
-                'attachments' => [UploadedFile::fake()->create('devis signé.pdf', 120, 'application/pdf')],
+                'new_attachments' => [UploadedFile::fake()->create('devis signé.pdf', 120, 'application/pdf')],
             ])
             ->call('create')
             ->assertHasNoFormErrors()
@@ -69,7 +70,7 @@ class ClientNotesTest extends TestCase
     public function test_a_note_needs_content_or_a_document(): void
     {
         Livewire::withQueryParams(['client' => $this->client->id])->test(CreateClientNote::class)
-            ->fillForm(['occurred_on' => '2026-12-14', 'title' => 'Vide', 'body' => '<p></p>', 'attachments' => []])
+            ->fillForm(['occurred_on' => '2026-12-14', 'title' => 'Vide', 'body' => '<p></p>', 'new_attachments' => []])
             ->call('create')
             ->assertHasFormErrors(['body']);
 
@@ -161,6 +162,57 @@ class ClientNotesTest extends TestCase
             ->assertHasFormErrors(['title' => 'required'])
             ->assertSet('saveFailed', true);
         $this->assertSame('Appel du maire', $note->fresh()->title);
+    }
+
+    public function test_documents_are_listed_added_and_removed_on_the_note_page(): void
+    {
+        $disk = Storage::disk(ClientNote::DISK);
+        $disk->put('notes/1/a.png', 'image');
+        $note = $this->client->clientNotes()->create([
+            'occurred_on' => '2026-12-10', 'title' => 'Avec documents', 'body' => '<p>x</p>',
+            'attachments' => ['notes/1/a.png'], 'attachment_names' => ['notes/1/a.png' => 'capture.png'],
+        ]);
+
+        $page = Livewire::test(EditClientNote::class, ['record' => $note->id])
+            ->assertSee('capture.png')->assertSee('Ouvrir')->assertSee('Retirer')
+            ->assertSee(route('notes.file', ['note' => $note, 'index' => 0]), false)
+            ->fillForm(['new_attachments' => [UploadedFile::fake()->create('devis.pdf', 50, 'application/pdf')]])
+            ->call('autosave')
+            ->assertHasNoFormErrors()
+            ->assertSet('data.new_attachments', []);
+
+        $note->refresh();
+        $this->assertCount(2, $note->attachments);
+        $this->assertSame('notes/1/a.png', $note->attachments[0]);
+        $this->assertSame('devis.pdf', $note->fileName($note->attachments[1]));
+        $page->assertSee('devis.pdf');
+
+        $page->call('removeDocument', 0);
+        $note->refresh();
+        $this->assertCount(1, $note->attachments);
+        $this->assertSame('devis.pdf', $note->fileName($note->attachments[0]));
+        $disk->assertMissing('notes/1/a.png');
+    }
+
+    public function test_linked_tasks_are_the_active_tasks_of_the_chosen_client(): void
+    {
+        $active = $this->client->tasks()->create(['name' => 'Refonte en cours']);
+        $done = $this->client->tasks()->create(['name' => 'Ancienne tâche', 'state' => 'done']);
+        $other = Client::create(['name' => 'Autre'])->tasks()->create(['name' => 'Tâche d\'un autre client']);
+
+        Livewire::test(CreateClientNote::class)
+            ->assertFormFieldIsDisabled('task_ids')
+            ->fillForm(['client_id' => $this->client->id])
+            ->assertFormFieldIsEnabled('task_ids')
+            ->assertFormFieldExists('task_ids', fn (Select $field) => array_keys($field->getOptions()) === [$active->id]);
+
+        // Une tâche terminée déjà liée reste proposée (sinon elle serait déliée sans le vouloir).
+        $note = $this->client->clientNotes()->create(['occurred_on' => '2026-12-10', 'title' => 'Liée', 'body' => '<p>x</p>']);
+        $note->update(['task_ids' => [$done->id]]);
+        Livewire::test(EditClientNote::class, ['record' => $note->id])
+            ->assertSet('data.task_ids', [$done->id])
+            ->assertFormFieldExists('task_ids', fn (Select $field) => collect($field->getOptions())->keys()->sort()->values()->all() === collect([$active->id, $done->id])->sort()->values()->all());
+        $this->assertNotContains($other->id, [$active->id, $done->id]);
     }
 
     public function test_checklists_keep_their_state_and_are_shown(): void
@@ -256,7 +308,7 @@ class ClientNotesTest extends TestCase
                 'occurred_on' => '2026-12-14',
                 'title' => 'Sauvegarde vérifiée',
                 'body' => '<p><em>RAS</em></p>',
-                'attachments' => [UploadedFile::fake()->create('rapport.docx', 30)],
+                'new_attachments' => [UploadedFile::fake()->create('rapport.docx', 30)],
             ])
             ->call('create')
             ->assertHasNoFormErrors();

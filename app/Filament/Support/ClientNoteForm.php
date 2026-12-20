@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Enums\TaskState;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\Task;
@@ -14,6 +15,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -51,14 +53,19 @@ final class ClientNoteForm
                         ->live()
                         // Les tâches liées appartiennent au client : changer de client les efface.
                         ->afterStateUpdated(fn (Set $set) => $set('task_ids', [])),
-                    DatePicker::make('occurred_on')->label("Date de l'intervention")->native(false)->displayFormat('d/m/Y')
-                        ->default(now())->required(),
-                    Select::make('task_ids')->label('Tâches liées')->placeholder('Aucune')->multiple()
+                    // 0.9.1 : le client d'abord, puis ses tâches actives (les tâches déjà liées restent proposées).
+                    Select::make('task_ids')->label('Tâches liées')->multiple()
+                        ->placeholder(fn (Get $get) => $clientId($get) ? 'Aucune' : 'Choisissez d\'abord un client')
+                        ->disabled(fn (Get $get) => ! $clientId($get))
                         ->options(fn (Get $get) => ($id = $clientId($get))
-                            ? Task::query()->where('client_id', $id)->orderByRaw('closed_at IS NOT NULL')->orderByDesc('created_at')
-                                ->limit(200)->pluck('name', 'id')
+                            ? Task::query()->where('client_id', $id)
+                                ->where(fn ($query) => $query->whereIn('state', TaskState::open())
+                                    ->orWhereIn('id', array_filter((array) $get('task_ids'))))
+                                ->orderByDesc('created_at')->limit(200)->pluck('name', 'id')
                             : [])
                         ->searchable(),
+                    DatePicker::make('occurred_on')->label("Date de l'intervention")->native(false)->displayFormat('d/m/Y')
+                        ->default(now())->required(),
                 ]),
             RichEditor::make('body')->hiddenLabel()
                 ->placeholder('Écrivez ici, ou tapez « / » pour insérer un titre, une liste, des cases à cocher, un tableau…')
@@ -77,24 +84,47 @@ final class ClientNoteForm
                 ->fileAttachmentsAcceptedFileTypes(self::IMAGE_TYPES)
                 ->fileAttachmentsMaxSize(min(self::IMAGE_MAX_KB, ClientNote::uploadLimitKb()))
                 // Contenu ou document : l'un des deux (un éditeur vidé est ramené à null par Filament).
-                ->required(fn (Get $get) => blank($get('attachments')))
+                ->required(fn (Get $get, ?ClientNote $record) => blank($get('new_attachments')) && blank($record?->attachments))
                 ->validationMessages(['required' => 'Écrivez un contenu ou joignez un document.'])
                 ->extraFieldWrapperAttributes(['class' => 'gn-page-editor'])
                 ->columnSpanFull(),
+            // 0.9.1 : documents en liste (aperçu des images, Ouvrir, Retirer), puis zone d'ajout. Les fichiers ajoutés
+            // rejoignent la note à l'enregistrement (mergeNewDocuments()).
             Section::make('Documents')->icon(Heroicon::OutlinedPaperClip)->compact()
                 ->extraAttributes(['class' => 'gn-docs'])
                 ->schema([
-                    FileUpload::make('attachments')->hiddenLabel()
-                        ->multiple()->appendFiles()->reorderable()
-                        ->panelLayout('grid')
+                    View::make('filament.notes.documents')
+                        ->viewData(fn (?ClientNote $record) => ['files' => $record?->files() ?? []]),
+                    FileUpload::make('new_attachments')->label('Ajouter des documents')
+                        ->multiple()->appendFiles()
+                        ->imagePreviewHeight('90')
                         ->disk(ClientNote::DISK)->directory(fn (Get $get) => 'notes/'.($clientId($get) ?? 'sans-client'))->visibility('private')
-                        ->storeFileNamesIn('attachment_names')
+                        ->storeFileNamesIn('new_attachment_names')
                         ->acceptedFileTypes(ClientNote::ACCEPTED)
                         ->maxSize(ClientNote::uploadLimitKb())
-                        ->downloadable()->openable()
-                        ->helperText('Déposez ici vos fichiers : PDF, Word, Excel, PowerPoint, OpenDocument, images, CSV, ZIP ou e-mail ; '
+                        ->helperText('PDF, Word, Excel, PowerPoint, OpenDocument, images, CSV, ZIP ou e-mail ; '
                             .ClientNote::formatSize(ClientNote::uploadLimitKb() * 1024).' au plus par fichier.'),
                 ]),
         ];
+    }
+
+    /**
+     * Ajoute les fichiers déposés dans « new_attachments » aux documents de la note.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function mergeNewDocuments(array $data, ?ClientNote $note = null): array
+    {
+        $new = array_values(array_filter((array) ($data['new_attachments'] ?? [])));
+        $names = (array) ($data['new_attachment_names'] ?? []);
+        unset($data['new_attachments'], $data['new_attachment_names']);
+
+        if ($new !== []) {
+            $data['attachments'] = [...array_values($note?->attachments ?? []), ...$new];
+            $data['attachment_names'] = [...($note?->attachment_names ?? []), ...$names];
+        }
+
+        return $data;
     }
 }

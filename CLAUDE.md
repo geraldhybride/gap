@@ -243,7 +243,11 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   de Notion livrés d'emblée)** : `CreateClientNote` (`/notes/nouvelle`, `?client=` prérempli par le `default()` du
   champ) puis `EditClientNote` (`/notes/{record}`, largeur 5xl, titre dans le formulaire, `getHeading()` vide).
   Formulaire `ClientNoteForm::components()` : titre sans cadre (`.gn-page-title`), section repliable « Propriétés »
-  (`persistCollapsed`, client / date / tâches liées), éditeur (`.gn-page-editor`), section Documents.
+  (`persistCollapsed`, client, tâches liées (0.9.1 : désactivé sans client, tâches ACTIVES du client + celles déjà
+  liées), date), éditeur sur fond blanc (`.gn-page-editor`), section Documents (0.9.1 : liste
+  `filament.notes.documents` avec aperçu des images, Ouvrir = route `notes.file`, Retirer = `removeDocument()`, puis
+  champ `new_attachments` / `new_attachment_names` fusionné dans `attachments` par `ClientNoteForm::mergeNewDocuments()`
+  avant création et avant chaque enregistrement ; la zone d'ajout est vidée après).
   Tâches liées chargées par `mutateFormDataBeforeFill()` (sinon l'enregistrement les efface).
 - Enregistrement automatique : vue `filament.notes.autosave` (`$wire.$watch('data')`, 1,5 s, compare au dernier envoi)
   → `EditClientNote::autosave()` (empreinte `savedHash` : rien n'est réécrit sans changement ; `saveFailed` /
@@ -255,7 +259,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `public/js/gap/notes-editor.js`, compilé depuis `resources/js/notes-editor/index.js` par `npm run build` (esbuild,
   `package.json` ; fichier produit versionné, rien à compiler sur le serveur). Contenu : TaskList / TaskItem (absents de
   l'éditeur de Filament), menu « / » (commandes cachées si l'éditeur ne les connaît pas), poignée de déplacement (dépôt
-  entre deux blocs de premier niveau par transaction, ligne `.gn-drop-line`), barre de sélection. AUCUN import de
+  entre deux blocs de premier niveau par transaction, ligne `.gn-drop-line`), barre de sélection. PIÈGE : `.fi-prose`
+  donne une marge haute aux enfants de l'éditeur ; la poignée et la ligne (en absolu) la perdent par `margin: 0 !important`. AUCUN import de
   ProseMirror dans l'extension (deux copies de la bibliothèque coexistent) : tout passe par les commandes de l'éditeur.
   Côté serveur : `TaskList` de tiptap-php et `App\Support\NoteEditor\TaskItem` (lit `data-checked`) ;
   `AppServiceProvider` autorise `data-checked` sur `li` dans le nettoyage du HTML (la case de lecture est dessinée en CSS).
