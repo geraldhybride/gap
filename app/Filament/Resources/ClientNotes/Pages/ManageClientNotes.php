@@ -17,7 +17,7 @@ class ManageClientNotes extends ManageRecords
     {
         return [
             CreateAction::make()->label('Nouvelle note')->icon(Heroicon::OutlinedPencilSquare)
-                ->modalHeading('Nouvelle note')->modalWidth('3xl')->createAnother(false),
+                ->url(ClientNoteResource::getUrl('create')),
         ];
     }
 }

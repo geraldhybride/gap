@@ -2,6 +2,34 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.9.0 — 20 décembre 2026 à 19 h 18
+
+### Ajouts
+- Notes : chaque note s'écrit sur sa propre page, comme une page Notion, au lieu d'une fenêtre. Le titre est en grand,
+  la bande « Propriétés » (client, date, tâches liées) se replie en haut, l'éditeur prend toute la largeur et les
+  documents ont leur zone de dépôt sous le texte.
+- Enregistrement automatique : la note s'enregistre seule 1,5 s après la dernière frappe (« Enregistré à 16 h 05 » en
+  haut de la page) ; le bouton Enregistrer reste en secours. Une nouvelle note se crée avec « Créer la note », puis
+  tout s'enregistre seul.
+- Contenu à la manière de Notion : menu « / » pour insérer un bloc (titres 1 à 3, listes, cases à cocher, citation,
+  code, tableau, dépliant, deux ou trois colonnes, séparateur) ; cases à cocher, barrées une fois cochées ; poignée
+  « ⋮⋮ » à gauche du bloc survolé pour le déplacer entre deux autres ; barre de mise en forme au-dessus du texte
+  sélectionné (gras, italique, souligné, barré, code, surligné, lien).
+- Images collées ou déposées directement dans le texte (gardées en privé, effacées avec la note ou quand elles sont
+  retirées du texte). Surlignage et couleurs du texte dans la barre d'outils.
+
+### Modifications
+- Fiche client : « Nouvelle note » ouvre la page de la note, le client déjà choisi ; le titre d'une note et son crayon
+  ouvrent sa page. Rubrique Notes : « Ouvrir » mène à la page ; la fenêtre « Lire » garde un bouton « Ouvrir la note ».
+- Lecture : les nouveaux blocs (cases, tableaux, dépliants, colonnes, code, images) s'affichent dans la fenêtre
+  « Lire » et sur la fiche client.
+
+### Technique
+- Pages `CreateClientNote` (`/notes/nouvelle?client=`) et `EditClientNote` (`/notes/{n°}`, `autosave()`, vue
+  `filament.notes.autosave`). Extension de l'éditeur `resources/js/notes-editor/index.js`, compilée par
+  `npm run build` dans `public/js/gap/notes-editor.js` (versionné), chargée par `App\Support\NoteEditor\NoteEditorPlugin`
+  (cases à cocher aussi côté serveur, `data-checked` gardé par le nettoyage du HTML).
+
 ## 0.8.12 — 20 décembre 2026 à 15 h 50
 
 ### Ajouts

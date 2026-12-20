@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "description": "Extension de l'éditeur des notes de GAP (menu « / », cases à cocher, poignée de déplacement, barre de sélection). Compilée une fois sur le PC : npm install puis npm run build ; le fichier produit, public/js/gap/notes-editor.js, est versionné.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild resources/js/notes-editor/index.js --bundle --format=esm --minify --target=es2020 --outfile=public/js/gap/notes-editor.js"
+  },
+  "devDependencies": {
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extension-list": "^3.0.0",
+    "@tiptap/pm": "^3.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\NoteEditor\NoteEditorPlugin;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -85,9 +86,13 @@ class ClientNote extends Model
                 $before = json_decode((string) $note->getRawOriginal('attachments'), true) ?: [];
                 self::deleteFiles(array_diff($before, $note->attachments ?? []));
             }
+            // Images retirées du texte (0.9.0).
+            if ($note->wasChanged('body')) {
+                self::deleteFiles(array_diff(self::imagePaths($note->getRawOriginal('body')), self::imagePaths($note->body)));
+            }
         });
 
-        static::deleted(fn (ClientNote $note) => self::deleteFiles($note->attachments ?? []));
+        static::deleted(fn (ClientNote $note) => self::deleteFiles([...($note->attachments ?? []), ...self::imagePaths($note->body)]));
 
         static::saved(function (ClientNote $note) {
             if ($note->pendingTaskIds !== null) {
@@ -141,10 +146,36 @@ class ClientNote extends Model
         return preg_replace('/[\s\x{00A0}]+/u', '', html_entity_decode(strip_tags((string) $html))) !== '';
     }
 
-    /** Contenu nettoyé, prêt à afficher. */
+    /**
+     * Contenu nettoyé, prêt à afficher : avec les cases à cocher (0.9.0) et les images du texte, dont l'adresse
+     * temporaire est refaite à chaque affichage (disque privé).
+     */
     public function bodyHtml(): string
     {
-        return ! self::hasText($this->body) ? '' : RichContentRenderer::make($this->body)->toHtml();
+        if (! self::hasText($this->body) && self::imagePaths($this->body) === []) {
+            return '';
+        }
+
+        return RichContentRenderer::make($this->body)
+            ->plugins([NoteEditorPlugin::make()])
+            ->fileAttachmentsDisk(self::DISK)
+            ->fileAttachmentsVisibility('private')
+            ->toHtml();
+    }
+
+    /**
+     * Images du texte (0.9.0) : chemins sur le disque privé, lus dans « data-id ».
+     *
+     * @return list<string>
+     */
+    public static function imagePaths(mixed $html): array
+    {
+        if (is_array($html)) {
+            $html = json_encode($html);
+        }
+        preg_match_all('/data-id=(?:"|\\\\")(notes\/[^"\\\\]+)/', (string) $html, $matches);
+
+        return array_values(array_unique($matches[1]));
     }
 
     /**

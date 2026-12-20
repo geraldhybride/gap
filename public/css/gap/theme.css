@@ -1884,3 +1884,86 @@ html.dark .gt-time-section .fi-section-header-icon { color: var(--primary-300); 
 .gr-steps time { color: var(--lb-muted); font-variant-numeric: tabular-nums; }
 .gr-author { color: var(--lb-muted); font-size: .78rem; margin: 0; }
 html.dark .gr-meta a { color: var(--primary-400); }
+
+/* Note en pleine page, façon Notion (0.9.0) : titre sans cadre, bande Propriétés, éditeur large, menu « / »,
+   poignée de déplacement, barre de sélection, cases à cocher. */
+.gn-page-title input { font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; padding: .25rem 0; }
+.gn-page-title .fi-input-wrp { background: transparent; box-shadow: none; border: 0; }
+.gn-page-title .fi-input-wrp:focus-within { box-shadow: none; }
+.gn-page-meta { font-size: .85rem; color: var(--lb-muted); }
+.gn-page-meta a { color: var(--primary-600); }
+html.dark .gn-page-meta a { color: var(--primary-400); }
+.gn-save { font-variant-numeric: tabular-nums; }
+.gn-save.is-error { color: var(--danger-600); font-weight: 600; }
+.gn-props.fi-section { box-shadow: none; background: transparent; border: 1px solid var(--lb-line); }
+.gn-props .fi-section-header-heading { font-size: .85rem; font-weight: 600; color: var(--lb-muted); }
+.gn-docs.fi-section { box-shadow: none; border: 1px dashed var(--lb-line); }
+.gn-page-editor .fi-fo-rich-editor { border: 0; box-shadow: none; background: transparent; }
+.gn-page-editor .fi-fo-rich-editor-toolbar { border-radius: .75rem; background: var(--lb-card, #fff); box-shadow: 0 0 0 1px var(--lb-line); }
+.gn-page-editor .fi-fo-rich-editor-content { min-height: 55vh; padding-inline: 2rem 0; font-size: 1rem; line-height: 1.65; }
+.gn-page-editor .tiptap p.is-empty:not(.is-editor-empty)::before {
+    content: 'Tapez « / » pour insérer un bloc'; float: left; height: 0; pointer-events: none; color: var(--lb-muted); opacity: .6;
+}
+.gn-drag-host { position: relative; }
+.gn-drag {
+    position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; width: 1.3rem; height: 1.4rem;
+    border-radius: .35rem; color: var(--lb-muted); cursor: grab; fill: currentColor; opacity: .7;
+}
+.gn-drag:hover { background: var(--lb-line); opacity: 1; }
+.gn-drag:active { cursor: grabbing; }
+.gn-slash, .gn-bubble {
+    position: fixed; z-index: 60; background: var(--lb-card, #fff); border-radius: .75rem;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .16), 0 0 0 1px var(--lb-line); color: var(--lb-ink);
+}
+.gn-slash { width: 17rem; max-height: 22rem; overflow-y: auto; padding: .35rem; }
+.gn-slash-title { padding: .35rem .5rem; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--lb-muted); }
+.gn-slash-item { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .35rem .5rem; border-radius: .5rem; text-align: left; }
+.gn-slash-item.is-active { background: var(--primary-50); }
+html.dark .gn-slash-item.is-active { background: rgba(255, 255, 255, .08); }
+.gn-slash-icon {
+    flex: none; display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: .45rem;
+    box-shadow: 0 0 0 1px var(--lb-line); font-size: .8rem; font-weight: 700;
+}
+.gn-slash-text { display: flex; flex-direction: column; min-width: 0; }
+.gn-slash-label { font-size: .88rem; font-weight: 500; }
+.gn-slash-hint { font-size: .74rem; color: var(--lb-muted); }
+.gn-bubble { display: flex; gap: .1rem; padding: .25rem; }
+.gn-bubble[hidden], .gn-slash[hidden], .gn-drag[hidden] { display: none; }
+.gn-bubble button { min-width: 1.9rem; height: 1.9rem; padding: 0 .35rem; border-radius: .45rem; font-size: .88rem; }
+.gn-bubble button:hover { background: var(--lb-line); }
+.gn-bubble button.is-active { color: var(--primary-600); background: var(--primary-50); }
+.gn-bubble-hl { padding: 0 .2rem; background: #fef08a; color: #111; border-radius: .2rem; }
+/* Cases à cocher : dans l'éditeur et à la lecture. */
+.tiptap ul[data-type="taskList"], .gn-body ul[data-type="taskList"] { list-style: none; padding-left: .25rem; }
+.tiptap ul[data-type="taskList"] li, .gn-body ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .5rem; }
+.tiptap ul[data-type="taskList"] li > label, .gn-body ul[data-type="taskList"] li > label { flex: none; margin-top: .3rem; user-select: none; }
+.tiptap ul[data-type="taskList"] li > div, .gn-body ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+.gn-page-editor .tiptap ul[data-type="taskList"] li > div > p, .gn-body ul[data-type="taskList"] li > div > p { margin: 0; }
+.gn-page-editor .tiptap ul[data-type="taskList"] li { margin: .15rem 0; padding: 0; }
+.gn-page-editor .tiptap ul[data-type="taskList"] li > div, .gn-body ul[data-type="taskList"] li > div { margin: 0; }
+.gn-page-editor .tiptap ul[data-type="taskList"] li > label, .gn-body ul[data-type="taskList"] li > label { display: flex; align-items: center; height: 1.65em; margin: 0; }
+.tiptap ul[data-type="taskList"] li[data-checked="true"] > div, .gn-body ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-through; color: var(--lb-muted); }
+.tiptap ul[data-type="taskList"] input[type="checkbox"], .gn-body ul[data-type="taskList"] input[type="checkbox"] { width: 1rem; height: 1rem; border-radius: .25rem; accent-color: var(--primary-600); }
+/* Lecture : blocs ajoutés en 0.9.0. */
+.gn-body h1 { margin: 1rem 0 .4rem; font-size: 1.35rem; font-weight: 700; }
+.gn-body h2 { margin: .9rem 0 .35rem; font-size: 1.12rem; font-weight: 700; }
+.gn-body img { max-width: 100%; height: auto; border-radius: .5rem; margin: .5rem 0; }
+.gn-body pre { margin: .5rem 0; padding: .75rem 1rem; border-radius: .5rem; background: var(--lb-line); font-size: .82rem; overflow-x: auto; }
+.gn-body code { font-family: ui-monospace, monospace; font-size: .85em; }
+.gn-body table { width: 100%; margin: .5rem 0; border-collapse: collapse; font-size: .85rem; }
+.gn-body th, .gn-body td { padding: .35rem .5rem; border: 1px solid var(--lb-line); text-align: left; vertical-align: top; }
+.gn-body th { font-weight: 600; background: var(--lb-line); }
+.gn-body hr { margin: 1rem 0; border: 0; border-top: 1px solid var(--lb-line); }
+.gn-body mark { background: #fef08a; color: inherit; padding: 0 .1rem; border-radius: .15rem; }
+.gn-body details { margin: .5rem 0; padding: .4rem .75rem; border-radius: .5rem; box-shadow: 0 0 0 1px var(--lb-line); }
+.gn-body summary { cursor: pointer; font-weight: 600; }
+.gn-body .grid-layout, .gn-body [data-type="grid"] { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.gn-title a { color: inherit; text-decoration: none; }
+.gn-title a:hover { color: var(--primary-600); }
+@media (max-width: 639px) { .gn-page-editor .fi-fo-rich-editor-content { padding-inline: .5rem 0; } .gn-page-title input { font-size: 1.6rem; } }
+/* À la lecture, la case est dessinée (le nettoyage du HTML retire les champs) ; « data-checked » donne son état. */
+.gn-body ul[data-type="taskList"] li > label span { display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: .25rem; box-shadow: inset 0 0 0 1.5px var(--lb-muted); font-size: .7rem; line-height: 1; }
+.gn-body ul[data-type="taskList"] li[data-checked="true"] > label span { background: var(--primary-600); box-shadow: none; color: #fff; }
+.gn-body ul[data-type="taskList"] li[data-checked="true"] > label span::before { content: '✓'; }
+.gn-drop-line { position: absolute; z-index: 5; height: 4px; border-radius: 2px; background: var(--primary-500); opacity: .7; pointer-events: none; }
+.gn-drop-line[hidden] { display: none; }

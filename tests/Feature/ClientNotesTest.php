@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\ClientNotes\ClientNoteResource;
+use App\Filament\Resources\ClientNotes\Pages\CreateClientNote;
+use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
 use App\Filament\Resources\ClientNotes\Pages\ManageClientNotes;
 use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Models\Client;
@@ -30,14 +33,17 @@ class ClientNotesTest extends TestCase
 
     public function test_a_note_with_formatting_and_a_document_is_saved_and_shown(): void
     {
-        Livewire::test(ViewClient::class, ['record' => $this->client->id])
-            ->callAction('newNote', [
+        Livewire::withQueryParams(['client' => $this->client->id])->test(CreateClientNote::class)
+            ->assertSet('data.client_id', $this->client->id)
+            ->fillForm([
                 'occurred_on' => '2026-12-14',
                 'title' => 'Mise à jour des extensions',
                 'body' => '<p>Fait <strong>en urgence</strong>, <em>à revoir</em>.</p><script>alert(1)</script>',
                 'attachments' => [UploadedFile::fake()->create('devis signé.pdf', 120, 'application/pdf')],
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(ClientNoteResource::getUrl('edit', ['record' => ClientNote::sole()]));
 
         $note = ClientNote::sole();
         $this->assertSame($this->client->id, $note->client_id);
@@ -62,9 +68,10 @@ class ClientNotesTest extends TestCase
 
     public function test_a_note_needs_content_or_a_document(): void
     {
-        Livewire::test(ViewClient::class, ['record' => $this->client->id])
-            ->callAction('newNote', ['occurred_on' => '2026-12-14', 'title' => 'Vide', 'body' => '<p></p>', 'attachments' => []])
-            ->assertHasActionErrors(['body']);
+        Livewire::withQueryParams(['client' => $this->client->id])->test(CreateClientNote::class)
+            ->fillForm(['occurred_on' => '2026-12-14', 'title' => 'Vide', 'body' => '<p></p>', 'attachments' => []])
+            ->call('create')
+            ->assertHasFormErrors(['body']);
 
         $this->assertSame(0, ClientNote::count());
     }
@@ -108,16 +115,94 @@ class ClientNotesTest extends TestCase
         $disk->assertMissing('notes/1/b.pdf');
     }
 
-    public function test_a_note_is_edited_from_the_client_page(): void
+    public function test_the_client_page_opens_notes_on_their_own_page(): void
     {
         $note = $this->client->clientNotes()->create(['occurred_on' => '2026-12-10', 'title' => 'Appel', 'body' => '<p>Avant</p>']);
 
         Livewire::test(ViewClient::class, ['record' => $this->client->id])
-            ->callAction('editNote', ['title' => 'Appel du maire', 'body' => '<p><strong>Après</strong></p>'], ['note' => $note->id])
-            ->assertHasNoActionErrors();
+            ->assertActionHasUrl('newNote', ClientNoteResource::getUrl('create', ['client' => $this->client->id]))
+            ->assertSee(ClientNoteResource::getUrl('edit', ['record' => $note]), false);
 
+        $this->get(ClientNoteResource::getUrl('edit', ['record' => $note]))->assertOk()
+            ->assertSee('Propriétés')->assertSee('Documents')->assertSee('Mairie de Test')
+            ->assertSee('notes-editor.js', false);
+        $this->get(ClientNoteResource::getUrl('create', ['client' => $this->client->id]))->assertOk()->assertSee('Créer la note');
+    }
+
+    public function test_a_note_saves_itself_on_its_page(): void
+    {
+        $note = $this->client->clientNotes()->create(['occurred_on' => '2026-12-10', 'title' => 'Appel', 'body' => '<p>Avant</p>']);
+        $task = $this->client->tasks()->create(['name' => 'Refonte']);
+        $note->update(['task_ids' => [$task->id]]);
+        $this->travel(5)->minutes();
+
+        $page = Livewire::test(EditClientNote::class, ['record' => $note->id])
+            ->assertSet('savedAt', '')
+            ->assertSet('data.task_ids', [$task->id])
+            ->fillForm(['title' => 'Appel du maire', 'body' => '<p><strong>Après</strong></p>'])
+            ->call('autosave')
+            ->assertHasNoFormErrors()
+            ->assertSet('saveFailed', false)
+            ->assertNotSet('savedAt', '');
+
+        $note->refresh();
+        $this->assertSame('Appel du maire', $note->title);
+        $this->assertStringContainsString('<strong>Après</strong>', $note->bodyHtml());
+        $this->assertSame([$task->id], $note->tasks()->pluck('tasks.id')->all(), 'Les tâches liées restent.');
+
+        // Rien de changé : la note n'est pas réécrite.
+        $stamp = $note->updated_at;
+        $this->travel(5)->minutes();
+        $page->call('autosave');
+        $this->assertEquals($stamp, $note->fresh()->updated_at);
+
+        // Titre effacé : rien n'est enregistré, l'erreur est signalée.
+        $page->fillForm(['title' => ''])->call('autosave')
+            ->assertHasFormErrors(['title' => 'required'])
+            ->assertSet('saveFailed', true);
         $this->assertSame('Appel du maire', $note->fresh()->title);
-        $this->assertStringContainsString('<strong>Après</strong>', $note->fresh()->bodyHtml());
+    }
+
+    public function test_checklists_keep_their_state_and_are_shown(): void
+    {
+        $note = $this->client->clientNotes()->create(['occurred_on' => '2026-12-10', 'title' => 'Cases', 'body' => '<p>x</p>']);
+        $body = '<ul data-type="taskList">'
+            .'<li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Sauvegarde faite</p></div></li>'
+            .'<li data-type="taskItem" data-checked="false"><label><input type="checkbox"><span></span></label><div><p>Prévenir le client</p></div></li>'
+            .'</ul>';
+
+        Livewire::test(EditClientNote::class, ['record' => $note->id])
+            ->fillForm(['body' => $body])
+            ->call('autosave')
+            ->assertHasNoFormErrors();
+
+        $saved = (string) $note->fresh()->body;
+        $this->assertStringContainsString('data-type="taskList"', $saved);
+        $this->assertSame(1, substr_count($saved, 'data-checked="true"'));
+        $this->assertSame(1, substr_count($saved, 'data-checked="false"'));
+
+        $html = $note->fresh()->bodyHtml();
+        $this->assertStringContainsString('data-type="taskList"', $html);
+        $this->assertStringContainsString('Sauvegarde faite', $html);
+        $this->assertStringContainsString('Prévenir le client', $html);
+    }
+
+    public function test_images_of_the_text_are_erased_with_it(): void
+    {
+        $disk = Storage::disk(ClientNote::DISK);
+        $disk->put('notes/1/images/a.png', 'a');
+        $disk->put('notes/1/images/b.png', 'b');
+        $note = $this->client->clientNotes()->create([
+            'occurred_on' => '2026-12-10', 'title' => 'Captures',
+            'body' => '<p>x</p><img data-id="notes/1/images/a.png" src="a"><img data-id="notes/1/images/b.png" src="b">',
+        ]);
+
+        $note->update(['body' => '<p>x</p><img data-id="notes/1/images/b.png" src="b">']);
+        $disk->assertMissing('notes/1/images/a.png');
+        $disk->assertExists('notes/1/images/b.png');
+
+        $note->delete();
+        $disk->assertMissing('notes/1/images/b.png');
     }
 
     public function test_a_note_of_another_client_cannot_be_reached(): void
@@ -162,21 +247,27 @@ class ClientNotesTest extends TestCase
     public function test_a_note_is_created_from_the_notes_section_with_its_client(): void
     {
         Livewire::test(ManageClientNotes::class)
-            ->callAction('create', [
+            ->assertActionHasUrl('create', ClientNoteResource::getUrl('create'));
+
+        Livewire::test(CreateClientNote::class)
+            ->assertSet('data.client_id', null)
+            ->fillForm([
                 'client_id' => $this->client->id,
                 'occurred_on' => '2026-12-14',
                 'title' => 'Sauvegarde vérifiée',
                 'body' => '<p><em>RAS</em></p>',
                 'attachments' => [UploadedFile::fake()->create('rapport.docx', 30)],
             ])
-            ->assertHasNoActionErrors();
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $note = ClientNote::sole();
         $this->assertSame($this->client->id, $note->client_id);
         $this->assertStringStartsWith('notes/'.$this->client->id.'/', $note->attachments[0]);
 
-        Livewire::test(ManageClientNotes::class)
-            ->callAction('create', ['occurred_on' => '2026-12-14', 'title' => 'Sans client', 'body' => '<p>x</p>'])
-            ->assertHasActionErrors(['client_id' => 'required']);
+        Livewire::test(CreateClientNote::class)
+            ->fillForm(['occurred_on' => '2026-12-14', 'title' => 'Sans client', 'body' => '<p>x</p>'])
+            ->call('create')
+            ->assertHasFormErrors(['client_id' => 'required']);
     }
 }

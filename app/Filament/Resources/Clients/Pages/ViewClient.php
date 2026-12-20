@@ -4,8 +4,8 @@ namespace App\Filament\Resources\Clients\Pages;
 
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\EditsTasks;
+use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
-use App\Filament\Support\ClientNoteForm;
 use App\Models\ClientNote;
 use App\Models\Task;
 use App\Services\Time\TimeStats;
@@ -44,30 +44,11 @@ class ViewClient extends ViewRecord
             Action::make('hm')->label('Ouvrir dans Hybride Manager')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->url(fn () => $this->record->hmUrl(), shouldOpenInNewTab: true)
                 ->visible(fn () => filled($this->record->hmUrl())),
+            // 0.9.0 : une note s'écrit sur sa propre page, le client déjà choisi.
             Action::make('newNote')->label('Nouvelle note')->icon(Heroicon::OutlinedPencilSquare)
-                ->modalHeading('Nouvelle note : '.$this->record->name)->modalWidth('3xl')
-                ->modalSubmitActionLabel('Enregistrer')
-                ->schema(fn () => ClientNoteForm::components($this->record))
-                ->action(function (array $data) {
-                    $this->record->clientNotes()->create($data);
-                    Notification::make()->title('Note enregistrée')->success()->send();
-                }),
+                ->url(fn () => ClientNoteResource::getUrl('create', ['client' => $this->record->id])),
             EditAction::make()->label('Modifier')->color('gray'),
         ];
-    }
-
-    /** Modifier une note : mountAction('editNote', { note: id }). */
-    public function editNoteAction(): Action
-    {
-        return Action::make('editNote')
-            ->modalHeading('Note')->modalWidth('3xl')
-            ->modalSubmitActionLabel('Enregistrer')
-            ->schema(fn () => ClientNoteForm::components($this->record))
-            ->fillForm(fn (array $arguments) => ClientNoteForm::data($this->note($arguments)))
-            ->action(function (array $data, array $arguments) {
-                $this->note($arguments)->update($data);
-                Notification::make()->title('Note enregistrée')->success()->send();
-            });
     }
 
     /** Supprimer une note et ses documents : mountAction('deleteNote', { note: id }). */

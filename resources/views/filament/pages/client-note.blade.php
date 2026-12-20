@@ -4,14 +4,14 @@
     <div class="gn-date">{{ $note->occurred_on->format('d/m/Y') }}</div>
     <div>
         <header class="gn-head">
-            <h3 class="gn-title">{{ $note->title }}</h3>
+            <h3 class="gn-title"><a href="{{ \App\Filament\Resources\ClientNotes\ClientNoteResource::getUrl('edit', ['record' => $note]) }}">{{ $note->title }}</a></h3>
             @if ($note->tasks->isNotEmpty())
                 <span class="gn-task">· {{ $note->tasks->count() > 1 ? 'tâches' : 'tâche' }} {{ $note->tasks->map(fn ($t) => '« '.$t->name.' »')->join(', ') }}</span>
             @endif
             <span class="gn-tools">
-                <button type="button" title="Modifier" wire:click="mountAction('editNote', { note: {{ $note->id }} })">
+                <a href="{{ \App\Filament\Resources\ClientNotes\ClientNoteResource::getUrl('edit', ['record' => $note]) }}" title="Ouvrir la note">
                     <x-filament::icon :icon="Heroicon::OutlinedPencil" />
-                </button>
+                </a>
                 <button type="button" title="Supprimer" wire:click="mountAction('deleteNote', { note: {{ $note->id }} })">
                     <x-filament::icon :icon="Heroicon::OutlinedTrash" />
                 </button>

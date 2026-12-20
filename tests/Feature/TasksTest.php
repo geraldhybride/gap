@@ -10,12 +10,13 @@ use App\Filament\Pages\Tasks;
 use App\Filament\Pages\TasksDone;
 use App\Filament\Pages\TaskSettings;
 use App\Filament\Pages\TaskWeek;
+use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\Clients\Pages\ManageClients;
 use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Filament\Resources\TaskOptions\Pages\ManageTaskOptions;
 use App\Filament\Resources\Tasks\Pages\ManageTasks;
-use App\Filament\Support\ClientNoteForm;
+use App\Filament\Support\TaskForm;
 use App\Livewire\QuickTask;
 use App\Models\Client;
 use App\Models\ClientNote;
@@ -254,12 +255,13 @@ class TasksTest extends TestCase
             ->callMountedAction()->assertHasNoActionErrors();
         $this->assertEqualsCanonicalizing([$n1->id, $n2->id], $task->notes()->pluck('client_notes.id')->all());
 
-        $this->assertStringStartsWith('Temps réalisé : 0 min · Lead time', \App\Filament\Support\TaskForm::spentLine($task->id));
+        $this->assertStringStartsWith('Temps réalisé : 0 min · Lead time', TaskForm::spentLine($task->id));
 
         // Depuis la note : une seconde tâche, la première gardée.
         $n1->update(['task_ids' => [$task->id, $other->id]]);
         $this->assertEqualsCanonicalizing([$task->id, $other->id], $n1->tasks()->pluck('tasks.id')->all());
-        $this->assertEqualsCanonicalizing([$task->id, $other->id], ClientNoteForm::data($n1->fresh())['task_ids']);
+        $this->assertEqualsCanonicalizing([$task->id, $other->id],
+            Livewire::test(EditClientNote::class, ['record' => $n1->id])->get('data.task_ids'));
 
         Livewire::test(TaskWeek::class)->mountAction('editTask', ['task' => $task->id])
             ->setActionData(['note_ids' => [$n2->id]])->callMountedAction();

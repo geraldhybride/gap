@@ -235,9 +235,36 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 
 ## Notes clients (0.7.8)
 
-- Historique des interventions sur la fiche client (`ViewClient` : action d'en-tête `newNote`, `editNote` /
-  `deleteNote` par `mountAction(…, { note: id })`, note cherchée parmi celles du client seulement ; vue
-  `filament.pages.client-note`, les 10 dernières visibles, les autres repliées).
+- Historique des interventions sur la fiche client (`ViewClient` : action d'en-tête `newNote` = lien vers la page
+  Nouvelle note avec `?client=` ; `deleteNote` par `mountAction(…, { note: id })`, note cherchée parmi celles du client
+  seulement ; vue `filament.pages.client-note` (titre et crayon = lien vers la page de la note), les 10 dernières
+  visibles, les autres repliées).
+- **Page de note façon Notion (0.9.0, décisions de Gérald du 20/12/2026 : propriétés en bande repliable EN HAUT, gestes
+  de Notion livrés d'emblée)** : `CreateClientNote` (`/notes/nouvelle`, `?client=` prérempli par le `default()` du
+  champ) puis `EditClientNote` (`/notes/{record}`, largeur 5xl, titre dans le formulaire, `getHeading()` vide).
+  Formulaire `ClientNoteForm::components()` : titre sans cadre (`.gn-page-title`), section repliable « Propriétés »
+  (`persistCollapsed`, client / date / tâches liées), éditeur (`.gn-page-editor`), section Documents.
+  Tâches liées chargées par `mutateFormDataBeforeFill()` (sinon l'enregistrement les efface).
+- Enregistrement automatique : vue `filament.notes.autosave` (`$wire.$watch('data')`, 1,5 s, compare au dernier envoi)
+  → `EditClientNote::autosave()` (empreinte `savedHash` : rien n'est réécrit sans changement ; `saveFailed` /
+  `savedAt` affichés dans le sous-titre). PIÈGE : quand la structure du texte change, Livewire remplace tout `data` à
+  la réponse et l'éditeur de Filament recharge le texte ENVOYÉ (frappe perdue, curseur déplacé). La vue le neutralise
+  par `Livewire.hook('commit')` : `shouldUpdateState = false` avant la réponse, puis l'état reprend le contenu réel de
+  l'éditeur (`.tiptap.editor.getJSON()`). Vérifié dans Chromium (frappe pendant l'aller-retour).
+- Éditeur : `App\Support\NoteEditor\NoteEditorPlugin` (à passer AUSSI au rendu : `ClientNote::bodyHtml()`) charge
+  `public/js/gap/notes-editor.js`, compilé depuis `resources/js/notes-editor/index.js` par `npm run build` (esbuild,
+  `package.json` ; fichier produit versionné, rien à compiler sur le serveur). Contenu : TaskList / TaskItem (absents de
+  l'éditeur de Filament), menu « / » (commandes cachées si l'éditeur ne les connaît pas), poignée de déplacement (dépôt
+  entre deux blocs de premier niveau par transaction, ligne `.gn-drop-line`), barre de sélection. AUCUN import de
+  ProseMirror dans l'extension (deux copies de la bibliothèque coexistent) : tout passe par les commandes de l'éditeur.
+  Côté serveur : `TaskList` de tiptap-php et `App\Support\NoteEditor\TaskItem` (lit `data-checked`) ;
+  `AppServiceProvider` autorise `data-checked` sur `li` dans le nettoyage du HTML (la case de lecture est dessinée en CSS).
+- Images du texte : `fileAttachments` sur le disque privé (`notes/{client}/images`, 10 Mo, images seules), adresses
+  temporaires signées (`storage.local`, disque `local` avec `serve`), refaites à chaque affichage. Chemins lus dans
+  `data-id` (`ClientNote::imagePaths()`), effacés quand ils quittent le texte ou avec la note.
+- Banc d'essai navigateur (hors dépôt) : `php -S … -t public` avec un routeur qui ajoute `/_login`, base SQLite jetable
+  (`DB_DATABASE`), `GAP_ALLOWED_EMAIL` du compte d'essai ; scripts Playwright du dépôt HM (`node_modules/playwright`).
+  Le `dragTo` de Playwright ne simule pas la poignée : glisser avec `mouse.down/move/up`.
 - `App\Models\ClientNote` (table `client_notes` : client, tâches liées (0.8.9 : table `client_note_task`, plusieurs à plusieurs ;
   `ClientNote::tasks()` / `Task::notes()`, champs `task_ids` / `note_ids` enregistrés par l'événement saved), `occurred_on`, titre, `body` HTML de
   l'éditeur, `attachments` chemins + `attachment_names` chemin => nom d'origine). Affichage par `bodyHtml()`
@@ -245,8 +272,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   sauf si un document est joint).
 - Rubrique Notes (0.7.9, picto entre Clients et Temps) : `App\Filament\Resources\ClientNotes\ClientNoteResource`
   (`/notes`, `ManageClientNotes`) : toutes les notes, recherche titre + contenu + client, filtres client / période /
-  documents, regroupement par mois ou client, lecture `filament.notes.read`, « Nouvelle note » avec choix du client
-  (`ClientNoteForm::components(null)`). Styles `.gn-*` dans `theme.css` (partagés avec la fiche client).
+  documents, regroupement par mois ou client, lecture `filament.notes.read` (bouton « Ouvrir la note »), « Ouvrir » et
+  « Nouvelle note » mènent aux pages de note (0.9.0). Styles `.gn-*` dans `theme.css` (partagés avec la fiche client).
 - Documents : disque privé `local` (`storage/app/private/notes/{client}`), jamais servis directement ; route
   `notes.file` (`ClientNoteFileController`, compte autorisé, nom d'origine, PDF et images ouverts dans le navigateur).
   Fichier retiré ou note supprimée = fichier effacé (événements du modèle). Taille : `ClientNote::MAX_KB` (20 Mo),

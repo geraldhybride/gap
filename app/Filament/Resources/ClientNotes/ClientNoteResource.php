@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\ClientNotes;
 
+use App\Filament\Resources\ClientNotes\Pages\CreateClientNote;
+use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
 use App\Filament\Resources\ClientNotes\Pages\ManageClientNotes;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Support\ClientNoteForm;
 use App\Models\ClientNote;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -27,7 +30,8 @@ use Illuminate\Support\Str;
 /**
  * Rubrique Notes (0.7.9) : toutes les notes d'intervention, tous clients confondus, de la plus récente à la plus
  * ancienne. Recherche dans le titre, le contenu et le nom du client ; filtres client, période, avec documents ;
- * regroupement par mois ou par client. Lire, modifier, supprimer, et « Nouvelle note » avec le choix du client.
+ * regroupement par mois ou par client. Lire, ouvrir, supprimer, et « Nouvelle note » avec le choix du client.
+ * 0.9.0 : une note s'écrit sur sa propre page (CreateClientNote, EditClientNote), plus dans une fenêtre.
  */
 class ClientNoteResource extends Resource
 {
@@ -109,8 +113,13 @@ class ClientNoteResource extends Resource
                 ViewAction::make()->label('Lire')->modalWidth('3xl')
                     ->modalHeading(fn (ClientNote $record) => $record->title)
                     ->schema([])
-                    ->modalContent(fn (ClientNote $record) => view('filament.notes.read', ['note' => $record])),
-                EditAction::make()->label('Modifier')->modalWidth('3xl'),
+                    ->modalContent(fn (ClientNote $record) => view('filament.notes.read', ['note' => $record]))
+                    ->extraModalFooterActions(fn (ClientNote $record) => [
+                        Action::make('open')->label('Ouvrir la note')->icon(Heroicon::OutlinedPencilSquare)
+                            ->url(self::getUrl('edit', ['record' => $record])),
+                    ]),
+                // 0.9.0 : la note s'écrit sur sa propre page.
+                EditAction::make()->label('Ouvrir')->url(fn (ClientNote $record) => self::getUrl('edit', ['record' => $record])),
                 DeleteAction::make()->label('Supprimer')
                     ->modalDescription('La note et ses documents seront effacés définitivement.'),
             ])
@@ -130,6 +139,10 @@ class ClientNoteResource extends Resource
 
     public static function getPages(): array
     {
-        return ['index' => ManageClientNotes::route('/')];
+        return [
+            'index' => ManageClientNotes::route('/'),
+            'create' => CreateClientNote::route('/nouvelle'),
+            'edit' => EditClientNote::route('/{record}'),
+        ];
     }
 }
