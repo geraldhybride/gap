@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\AccessEvents\AccessEventResource;
 use App\Http\Middleware\RestrictToFrance;
+use App\Models\AccessEvent;
 use App\Services\Security\GeoIp;
 use App\Services\Security\TemporaryAccess;
 use BackedEnum;
@@ -47,6 +49,7 @@ class Security extends Page
                 ->modalSubmitActionLabel('Créer')
                 ->action(function (): void {
                     $this->newLink = TemporaryAccess::newLink();
+                    AccessEvent::record('bypass_created', extra: ['email' => auth()->user()?->email]);
                     Notification::make()->title('Lien de secours créé : copiez-le maintenant, il ne sera plus affiché.')->success()->send();
                 }),
         ];
@@ -64,7 +67,7 @@ class Security extends Page
             'countries' => collect(RestrictToFrance::countries())->map(fn ($code) => GeoIp::name($code))->join(', '),
             'ip' => $ip,
             'country' => GeoIp::isPrivate($ip) ? 'Adresse locale' : GeoIp::name($country),
-            'baseDate' => $geoIp->available() ? date('d/m/Y', (int) filemtime(GeoIp::path())) : null,
+            'baseDate' => $geoIp->available() && is_file(GeoIp::path()) ? date('d/m/Y', (int) filemtime(GeoIp::path())) : ($geoIp->available() ? 'présente' : null),
             'linkCreated' => TemporaryAccess::createdAt()?->timezone($tz)->format('d/m/Y à H:i'),
             'uses' => array_map(fn (array $use) => [
                 'ip' => $use['ip'],
@@ -73,6 +76,9 @@ class Security extends Page
             ], array_slice(TemporaryAccess::uses(), 0, 10)),
             'minutes' => TemporaryAccess::MINUTES,
             'attribution' => GeoIp::ATTRIBUTION,
+            'summary' => AccessEventResource::summary(7),
+            'recent' => AccessEvent::query()->latest('id')->limit(8)->get(),
+            'historyUrl' => AccessEventResource::getUrl(),
         ];
     }
 }

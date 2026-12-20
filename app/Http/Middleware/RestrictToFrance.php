@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AccessEvent;
 use App\Models\AppSetting;
 use App\Services\Security\GeoIp;
 use App\Services\Security\TemporaryAccess;
@@ -43,6 +44,7 @@ class RestrictToFrance
         }
 
         $country = $this->geoIp->country($request->ip());
+        AccessEvent::countryRefused($request, $country);
 
         return response()->view('errors.country-refused', [
             'ip' => $request->ip(),

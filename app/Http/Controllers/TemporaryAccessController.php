@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccessEvent;
 use App\Services\Security\TemporaryAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,6 +15,7 @@ class TemporaryAccessController extends Controller
         abort_unless(TemporaryAccess::valid($token), 404);
 
         $until = TemporaryAccess::grant((string) $request->ip());
+        AccessEvent::record('bypass_used', $request, ['path' => '/acces-secours']);
 
         return response()->view('errors.access-temporary', [
             'ip' => $request->ip(),

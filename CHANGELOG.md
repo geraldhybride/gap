@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.0 — 20 décembre 2026 à 20 h 02
+
+### Ajouts
+- Réglages › Historique des accès : chaque connexion à GAP (adresse IP, pays, navigateur), les connexions refusées
+  (adresse Google non autorisée), les accès bloqués hors de France (regroupés par adresse et par heure, avec le nombre
+  de tentatives), la création et l'usage du lien de secours, et les déconnexions. Onglets Tout, Connexions, Refus et
+  Lien de secours ; filtres par événement, pays et 7 derniers jours. Gardé 12 mois.
+- Écran Sécurité : bloc « Activité des 7 derniers jours » (connexions, refus, tentatives hors de France, lien de
+  secours) avec les derniers accès et un lien vers l'historique complet.
+
 ## 0.9.2 — 20 décembre 2026 à 19 h 51
 
 ### Corrections

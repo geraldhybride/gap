@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AccessEvent;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -26,3 +27,6 @@ Schedule::command('demandes:livrer')->everyTenMinutes()->withoutOverlapping();
 
 // Notifications (0.7.0) : rappels sur les appareils abonnés.
 Schedule::command('notifications:envoyer')->everyFiveMinutes()->withoutOverlapping();
+
+// Historique des accès (0.10.0) : gardé 12 mois.
+Schedule::command('model:prune', ['--model' => [AccessEvent::class]])->dailyAt('04:40');

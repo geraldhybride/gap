@@ -53,6 +53,33 @@
         </x-filament::section>
     </div>
 
+    <x-filament::section heading="Activité des 7 derniers jours" icon="heroicon-o-finger-print">
+        <x-slot name="afterHeader">
+            <x-filament::link :href="$historyUrl" icon="heroicon-m-arrow-right" icon-position="after">Historique complet</x-filament::link>
+        </x-slot>
+        <dl class="gs-dl" style="margin-bottom: 1rem">
+            <dt>Connexions</dt><dd>{{ $summary['logins'] }}</dd>
+            <dt>Connexions refusées</dt><dd class="{{ $summary['refused'] ? 'gs-bad' : '' }}">{{ $summary['refused'] }}</dd>
+            <dt>Tentatives hors de France</dt><dd>{{ $summary['abroadHits'] }} ({{ $summary['abroad'] }} adresse{{ $summary['abroad'] > 1 ? 's' : '' }}, toutes bloquées)</dd>
+            <dt>Lien de secours utilisé</dt><dd>{{ $summary['bypass'] }} fois</dd>
+        </dl>
+        @if ($recent->isNotEmpty())
+            <table class="gs-table">
+                <thead><tr><th>Date</th><th>Événement</th><th>Adresse</th><th>Pays</th></tr></thead>
+                <tbody>
+                    @foreach ($recent as $event)
+                        <tr>
+                            <td>{{ $event->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</td>
+                            <td>{{ $event->typeLabel() }}@if ($event->type === 'country_refused' && $event->hits > 1) ({{ $event->hits }} tentatives)@endif</td>
+                            <td>{{ $event->ip }}</td>
+                            <td>{{ \App\Filament\Resources\AccessEvents\AccessEventResource::countryLabel($event->country) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </x-filament::section>
+
     @if ($uses)
         <x-filament::section heading="Dernières utilisations du lien de secours">
             <table class="gs-table">

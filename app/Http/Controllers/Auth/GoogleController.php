@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\CalendarConnectController;
 use App\Http\Controllers\Controller;
+use App\Models\AccessEvent;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
@@ -72,12 +73,14 @@ class GoogleController extends Controller
 
         if ($verified && ! $main && self::isConnectorEmail($email) && ! self::authorizingConnector($request)) {
             Log::warning('Connexion refusée (adresse du connecteur)', ['email' => $email, 'ip' => $request->ip()]);
+            AccessEvent::record('login_refused', $request, ['email' => $email]);
 
             return $this->backToLogin('L\'adresse '.$email.' sert seulement à relier Claude à GAP. Pour ouvrir GAP, utilisez '.self::allowedEmail().'.', 'danger');
         }
 
         if (! $verified || (! $main && ! self::isConnectorEmail($email))) {
             Log::warning('Connexion refusée', ['email' => $email, 'ip' => $request->ip()]);
+            AccessEvent::record('login_refused', $request, ['email' => $email ?: null]);
 
             return $this->backToLogin('GAP est réservé à un seul compte : l\'adresse '.($email ?: 'utilisée').' n\'est pas autorisée.', 'danger');
         }
@@ -97,6 +100,7 @@ class GoogleController extends Controller
         Auth::guard($this->guard())->login($user, remember: $main);
         $request->session()->regenerate();
         Log::info('Connexion', ['email' => $email, 'ip' => $request->ip()]);
+        AccessEvent::record($main ? 'login' : 'connector_login', $request, ['email' => $email]);
 
         return redirect()->intended(Filament::getPanel('app')->getUrl());
     }

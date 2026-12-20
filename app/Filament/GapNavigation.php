@@ -13,6 +13,7 @@ use App\Filament\Pages\TasksDone;
 use App\Filament\Pages\TaskSettings;
 use App\Filament\Pages\TaskWeek;
 use App\Filament\Pages\TimeReport;
+use App\Filament\Resources\AccessEvents\AccessEventResource;
 use App\Filament\Resources\ActivityLogs\ActivityLogResource;
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Filament\Resources\AgentRuns\AgentRunResource;
@@ -56,7 +57,7 @@ final class GapNavigation
     public static function administration(): array
     {
         return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth,
-            'screens' => [Connections::class, NotificationSettings::class, TaskSettings::class, TaskOptionResource::class, Security::class, Changelog::class, FeatureRequestResource::class]];
+            'screens' => [Connections::class, NotificationSettings::class, TaskSettings::class, TaskOptionResource::class, Security::class, AccessEventResource::class, Changelog::class, FeatureRequestResource::class]];
     }
 
     /** Clé de la rubrique de l'écran affiché (null hors rubrique), pour le bouton « Idée ». */

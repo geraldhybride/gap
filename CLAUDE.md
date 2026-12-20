@@ -38,6 +38,13 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `php artisan gap:filtre etat|on|off|lien`.
 - Lien de secours : `App\Services\Security\TemporaryAccess` (empreinte du secret dans `app_settings`
   `security.bypass`, route `access.bypass` `/acces-secours/{jeton}`, 10 minutes pour l'adresse, utilisations notées).
+- Historique des accès (0.10.0) : table `access_events`, modèle `App\Models\AccessEvent` (`TYPES`, `record()`, jamais
+  bloquant ; `countryRefused()` regroupe les refus hors de France par adresse et par heure dans `hits`). Écrit par
+  `GoogleController` (login, connector_login, login_refused), `RestrictToFrance` (country_refused),
+  `TemporaryAccessController` (bypass_used), l'action de l'écran Sécurité (bypass_created) et l'écouteur `Logout`
+  (`AppServiceProvider`). Écran `AccessEventResource` (Réglages › Historique des accès, `/historique-acces`), résumé
+  `AccessEventResource::summary()` aussi sur l'écran Sécurité. Purge à 12 mois (`model:prune`, 04:40). Tests :
+  `AccessHistoryTest`.
 - Réglages clé => valeur : `App\Models\AppSetting` (en cache).
 - Écrans : Accueil (`Dashboard`, cartes au choix `App\Support\DashboardCards` : une entrée de `CARDS` + une vue `filament/pages/dashboard/<clé>` par carte, disposition dans `users.preferences` « dashboard.cards », mode personnalisation sur place repris de HM ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`), Réglages › Demandes (voir « Demandes de fonctionnalités »),
   Nouveautés (`Changelog`, lit CHANGELOG.md ; depuis la 0.8.10, UN SEUL histogramme « Changements par jour » tiré des
