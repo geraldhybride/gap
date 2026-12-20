@@ -39,7 +39,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Lien de secours : `App\Services\Security\TemporaryAccess` (empreinte du secret dans `app_settings`
   `security.bypass`, route `access.bypass` `/acces-secours/{jeton}`, 10 minutes pour l'adresse, utilisations notées).
 - Réglages clé => valeur : `App\Models\AppSetting` (en cache).
-- Écrans : Accueil (`Dashboard`, cartes au choix `App\Support\DashboardCards` : une entrée de `CARDS` + une vue `filament/pages/dashboard/<clé>` par carte, disposition dans `users.preferences` « dashboard.cards », mode personnalisation sur place repris de HM ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`),
+- Écrans : Accueil (`Dashboard`, cartes au choix `App\Support\DashboardCards` : une entrée de `CARDS` + une vue `filament/pages/dashboard/<clé>` par carte, disposition dans `users.preferences` « dashboard.cards », mode personnalisation sur place repris de HM ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`), Réglages › Demandes (voir « Demandes de fonctionnalités »),
   Nouveautés (`Changelog`, lit CHANGELOG.md ; depuis la 0.8.10, UN SEUL histogramme « Changements par jour » tiré des
   titres et des rubriques du journal par `App\Support\ChangelogStats` : modifications empilées par rubrique Ajouts /
   Modifications / Corrections / Technique, mises à jour (nombre, types, versions) dans l'en-tête et l'infobulle ; vue `filament.pages.changelog-chart`, classes
@@ -253,6 +253,28 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   ramenée aux limites PHP réelles (`uploadLimitKb()`, affichée sous le champ) ; `config/livewire.php` (envois
   temporaires 20 Mo) suit. Limites PHP : `.user.ini` IGNORÉ par o2switch (retiré en 0.8.0) ; réglées pour tout le compte
   par `selectorctl --version=8.3 --add-options=upload_max_filesize:32M,post_max_size:64M` (14/12/2026, GAP + HM).
+
+## Demandes de fonctionnalités (0.8.11)
+
+- Idées d'évolution de GAP LUI-MÊME (décision de Gérald du 20/12/2026 : ni demandes de clients, ni lien avec les tâches),
+  déposées par Gérald ou par Claude. `App\Models\FeatureRequest` (table `feature_requests` : titre, détails, `section`
+  = clé de `GapNavigation` + admin + mobile / extension / connector / general (`FeatureRequest::sections()`),
+  `priority` 1-3 (`PRIORITIES`), `author`, `source` app|claude, `target_version`, `delivered_version`,
+  `rejection_reason`, dates d'étape). Statuts `App\Enums\RequestStatus` : Demande → Acceptée → En cours → Livrée, ou
+  Refusée (motif obligatoire). `stampSteps()` (au `saving` quand le statut change) date chaque étape, garde une date
+  déjà posée ; Rouvrir (→ Demande) efface dates, version livrée et motif.
+- Écran Réglages › Demandes (`FeatureRequestResource`, `/demandes`, `ManageFeatureRequests` : onglets `STATUS_TABS`,
+  `?tab=ouvertes|a-trier|acceptees|en-cours|livrees|refusees|toutes`), fiche `filament.requests.read` (classes `.gr-*`),
+  lien direct `FeatureRequest::url()`. Formulaire commun `App\Filament\Support\FeatureRequestForm`.
+- Bouton « Idée » (ampoule, USER_MENU_BEFORE, vue `filament.gap.quick-idea-button`) : événement `gap-quick-idea` avec
+  la rubrique de l'écran (`GapNavigation::currentKey()`) → `App\Livewire\QuickIdea` (BODY_END, `filament.gap.quick-idea`).
+- **Livraison par le journal** : « demande n° X » (ou « demandes n° X et Y ») dans la section d'une version de
+  CHANGELOG.md → `App\Support\ChangelogDeliveries` (`PATTERN`, version = la plus ancienne qui cite) ; commande
+  `demandes:livrer` toutes les 10 min et en fin de `deploy/deploy.sh`. Ne citer ainsi une demande QUE dans la version
+  qui la livre, jamais en exemple. Nouveautés : ancre `#v0-8-11` par version (`Changelog::anchorVersions()`), numéros
+  cités en lien vers la demande (`Changelog::linkRequests()`).
+- Connecteur Claude : `lister_demandes` (lecture, ouvertes par défaut) et `creer_demande` (journal `request_created`).
+- Tests `FeatureRequestsTest`, et `ClaudeConnectorTest::test_claude_lists_and_files_requests_for_gap`.
 
 ## Secrets
 

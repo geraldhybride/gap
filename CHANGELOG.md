@@ -2,6 +2,24 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.11 — 20 décembre 2026 à 15 h 44
+
+### Ajouts
+- Demandes de fonctionnalités : nouvel écran Réglages › Demandes pour noter les idées d'évolution de GAP. Chaque
+  demande a une rubrique, une priorité (haute, normale, basse), une version prévue et un statut : Demande, Acceptée,
+  En cours, Livrée ou Refusée (avec son motif). Onglets Ouvertes, À trier, Acceptées, En cours, Livrées, Refusées et
+  Toutes ; la fiche montre la date de chaque étape.
+- Bouton « Idée » (ampoule) dans la barre du haut : une idée se dépose depuis n'importe quel écran, rangée par défaut
+  dans la rubrique de cet écran.
+- Connecteur Claude : outils « lister_demandes » et « creer_demande », pour que Claude consulte les idées et en dépose
+  de nouvelles (notées au journal des agents).
+- Une version du journal qui cite une demande par son numéro la marque livrée toute seule ; sur la page Nouveautés,
+  chaque version a son ancre et le numéro cité mène à la demande.
+
+### Technique
+- Table `feature_requests` (migration `demandes`), modèle `FeatureRequest`, statuts `RequestStatus`, commande
+  `demandes:livrer` (toutes les 10 minutes et au déploiement). Tests `FeatureRequestsTest` et `ClaudeConnectorTest`.
+
 ## 0.8.10 — 20 décembre 2026 à 15 h 32
 
 ### Modifications

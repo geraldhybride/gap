@@ -41,5 +41,6 @@ php artisan optimize:clear >/dev/null
 php artisan filament:assets >/dev/null
 php artisan optimize >/dev/null
 php artisan queue:restart >/dev/null
+php artisan demandes:livrer || true
 
 echo "==> Deploye : $(git log --oneline -1)"

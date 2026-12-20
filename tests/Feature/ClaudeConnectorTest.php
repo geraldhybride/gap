@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RequestStatus;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Connections;
@@ -9,6 +10,7 @@ use App\Filament\Resources\AgentReports\Pages\ManageAgentReports;
 use App\Models\ActivityLog;
 use App\Models\AgentReport;
 use App\Models\Client;
+use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -115,7 +117,7 @@ class ClaudeConnectorTest extends TestCase
             ->assertOk()->assertJsonPath('result.serverInfo.name', 'GAP')->assertJsonPath('result.serverInfo.version', AppVersion::number());
 
         $tools = collect($this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all();
-        $this->assertSame(['agenda', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
+        $this->assertSame(['agenda', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
 
         $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Rappeler Carole']]], $bearer)->assertOk();
         $log = ActivityLog::query()->sole();
@@ -169,7 +171,7 @@ class ClaudeConnectorTest extends TestCase
         ])->assertOk()->json('access_token');
         $this->app['auth']->forgetGuards();
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->assertCount(9, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->assertCount(11, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
         $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
         $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
 
@@ -333,5 +335,27 @@ class ClaudeConnectorTest extends TestCase
         $this->assertFalse((bool) $kept->fresh()->revoked);
         $this->assertSame(['gerald.gyss@gmail.com'], array_column(Connections::claudeConnections(), 'account'));
         $this->assertInstanceOf(OAuthClient::class, $client);
+    }
+
+    public function test_claude_lists_and_files_requests_for_gap(): void
+    {
+        $this->actAsClaude();
+        FeatureRequest::create(['title' => 'Vue mensuelle du temps', 'section' => 'time']);
+        FeatureRequest::create(['title' => 'Ancienne idée', 'section' => 'general', 'status' => RequestStatus::Rejected, 'rejection_reason' => 'Non.']);
+
+        $open = $this->tool('lister_demandes')['data'];
+        $this->assertSame(1, $open['nombre']);
+        $this->assertSame('Temps', $open['demandes'][0]['rubrique']);
+        $this->assertSame(2, $this->tool('lister_demandes', ['statut' => 'toutes'])['data']['nombre']);
+        $this->assertSame(1, $this->tool('lister_demandes', ['statut' => 'toutes', 'texte' => 'mensuelle'])['data']['nombre']);
+
+        $created = $this->tool('creer_demande', ['titre' => 'Exporter les saisies', 'rubrique' => 'time', 'priorite' => 'haute', 'agent' => 'Revue du soir']);
+        $this->assertFalse($created['error'], $created['text']);
+        $request = FeatureRequest::query()->latest('id')->first();
+        $this->assertSame(['Exporter les saisies', 'time', 1, 'claude', 'Revue du soir'], [$request->title, $request->section, $request->priority, $request->source, $request->author]);
+        $this->assertSame('Demande déposée', ActivityLog::query()->latest('id')->first()->actionLabel());
+
+        $this->assertTrue($this->tool('creer_demande', ['titre' => 'X', 'rubrique' => 'inconnue'])['error']);
+        $this->assertTrue($this->tool('creer_demande', ['titre' => ''])['error']);
     }
 }

@@ -19,6 +19,7 @@ use App\Filament\Resources\AgentRuns\AgentRunResource;
 use App\Filament\Resources\Agents\AgentResource;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
 use App\Filament\Resources\TaskOptions\TaskOptionResource;
 use App\Filament\Resources\Tasks\TaskResource;
 use App\Filament\Resources\TimeEntries\TimeEntryResource;
@@ -55,7 +56,19 @@ final class GapNavigation
     public static function administration(): array
     {
         return ['key' => 'admin', 'label' => 'Réglages', 'icon' => Heroicon::OutlinedCog6Tooth,
-            'screens' => [Connections::class, NotificationSettings::class, TaskSettings::class, TaskOptionResource::class, Security::class, Changelog::class]];
+            'screens' => [Connections::class, NotificationSettings::class, TaskSettings::class, TaskOptionResource::class, Security::class, Changelog::class, FeatureRequestResource::class]];
+    }
+
+    /** Clé de la rubrique de l'écran affiché (null hors rubrique), pour le bouton « Idée ». */
+    public static function currentKey(): ?string
+    {
+        foreach ([...self::sections(), self::administration()] as $section) {
+            if (($prepared = self::prepare($section)) && $prepared['active']) {
+                return $section['key'];
+            }
+        }
+
+        return null;
     }
 
     /** Données de la barre : rubriques prêtes à afficher (écrans accessibles, écran courant allumé). */

@@ -19,6 +19,7 @@ class ActivityLog extends Model
         'task_updated' => 'Tâche modifiée',
         'time_logged' => 'Temps saisi',
         'report_filed' => 'Compte rendu déposé',
+        'request_created' => 'Demande déposée',
     ];
 
     protected $fillable = ['agent', 'action', 'subject_type', 'subject_id', 'summary', 'details', 'oauth_client'];
