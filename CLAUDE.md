@@ -40,9 +40,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `security.bypass`, route `access.bypass` `/acces-secours/{jeton}`, 10 minutes pour l'adresse, utilisations notées).
 - Réglages clé => valeur : `App\Models\AppSetting` (en cache).
 - Écrans : Accueil (`Dashboard`, cartes au choix `App\Support\DashboardCards` : une entrée de `CARDS` + une vue `filament/pages/dashboard/<clé>` par carte, disposition dans `users.preferences` « dashboard.cards », mode personnalisation sur place repris de HM ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`),
-  Nouveautés (`Changelog`, lit CHANGELOG.md ; depuis la 0.7.7, deux histogrammes empilés par jour tirés des titres et
-  des rubriques du journal par `App\Support\ChangelogStats` : mises à jour par type de version, modifications par
-  rubrique Ajouts / Modifications / Corrections / Technique ; vue `filament.pages.changelog-chart`, classes
+  Nouveautés (`Changelog`, lit CHANGELOG.md ; depuis la 0.8.10, UN SEUL histogramme « Changements par jour » tiré des
+  titres et des rubriques du journal par `App\Support\ChangelogStats` : modifications empilées par rubrique Ajouts /
+  Modifications / Corrections / Technique, mises à jour (nombre, types, versions) dans l'en-tête et l'infobulle ; vue `filament.pages.changelog-chart`, classes
   `.lb-day-stack` / `.lb-stk-*` — `.lb-seg` est déjà pris par le sélecteur segmenté).
 
 ## Clients et tâches (0.2.0)

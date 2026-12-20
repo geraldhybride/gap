@@ -2,6 +2,18 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.10 — 20 décembre 2026 à 15 h 32
+
+### Modifications
+- Nouveautés : les deux histogrammes (mises à jour et modifications) sont réunis en un seul, « Changements par jour ».
+  Chaque barre empile les modifications du jour par rubrique (ajouts, modifications, corrections, technique) ;
+  le nombre de mises à jour du jour, leur type et leurs versions s'affichent au survol, et le total de la période
+  dans l'en-tête.
+
+### Technique
+- `ChangelogStats::summary()` rend un seul graphique (`chart`) au lieu de `updates` et `changes`. Tests dans
+  `ChangelogStatsTest` et `ScreensTest`.
+
 ## 0.8.9 — 20 décembre 2026 à 0 h 37
 
 ### Ajouts

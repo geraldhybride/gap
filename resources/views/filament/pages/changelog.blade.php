@@ -18,10 +18,7 @@
     </style>
 
     @if ($stats)
-        <div class="lb-changelog-charts">
-            @include('filament.pages.changelog-chart', ['title' => 'Mises à jour par jour', 'chart' => $stats['updates'], 'since' => $stats['since']])
-            @include('filament.pages.changelog-chart', ['title' => 'Modifications par jour', 'chart' => $stats['changes'], 'since' => $stats['since']])
-        </div>
+        @include('filament.pages.changelog-chart', ['title' => 'Changements par jour', 'chart' => $stats['chart'], 'since' => $stats['since']])
     @endif
 
     <x-filament::section>

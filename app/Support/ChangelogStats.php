@@ -6,8 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Statistiques de la page Nouveautés, lues dans CHANGELOG.md (0.7.7) : mises à jour par jour et par type de version,
- * modifications par jour et par rubrique. Titres reconnus : « ## 0.7.6 — 13 décembre 2026 à 20 h 11 » (heure facultative,
+ * Statistiques de la page Nouveautés, lues dans CHANGELOG.md (0.7.7) : depuis la 0.8.10, un seul histogramme par jour,
+ * modifications empilées par rubrique, mises à jour (types et versions) en infobulle. Titres reconnus : « ## 0.7.6 — 13 décembre 2026 à 20 h 11 » (heure facultative,
  * « 1er » accepté) ; rubriques : « ### Ajouts », « ### Modifications », « ### Corrections », « ### Technique ».
  * Adapté de App\Support\ChangelogStats de Hybride Manager (copié, pas partagé).
  */
@@ -136,52 +136,66 @@ final class ChangelogStats
 
         return [
             'since' => self::date($start),
-            'updates' => self::chart($days, 'kinds', $kindTotals, self::KINDS, ['mise à jour', 'mises à jour']),
-            'changes' => self::chart($days, 'sections', $sectionTotals, self::SECTIONS, ['modification', 'modifications']),
+            'chart' => self::chart($days, $sectionTotals, $kindTotals),
         ];
     }
 
     /**
-     * Données d'un histogramme empilé : une barre par jour, un segment par série non vide.
+     * Histogramme unique (0.8.10) : une barre par jour, empilée par rubrique du journal ; les mises à jour du jour
+     * (nombre, types, versions) sont dans l'infobulle, leur total dans l'en-tête.
      *
      * @param  list<array<string, mixed>>  $days
      * @param  array<string, int>  $totals
-     * @param  array<string, array<string, ?string>>  $series
-     * @param  array{0: string, 1: string}  $noun
+     * @param  array<string, int>  $kindTotals
      * @return array<string, mixed>
      */
-    private static function chart(array $days, string $field, array $totals, array $series, array $noun): array
+    private static function chart(array $days, array $totals, array $kindTotals): array
     {
-        $max = max(1, ...array_map(fn (array $d) => array_sum($d[$field]), $days));
-        $busiest = collect($days)->sortByDesc(fn (array $d) => array_sum($d[$field]))->first();
+        $max = max(1, ...array_map(fn (array $d) => array_sum($d['sections']), $days));
+        $busiest = collect($days)->sortByDesc(fn (array $d) => array_sum($d['sections']))->first();
         $step = max(1, (int) ceil(count($days) / 31));
-        $count = fn (int $n) => $n.' '.($n > 1 ? $noun[1] : $noun[0]);
+        $changes = fn (int $n) => $n.' '.($n > 1 ? 'modifications' : 'modification');
+        $updates = fn (int $n) => $n.' '.($n > 1 ? 'mises à jour' : 'mise à jour');
 
-        // Légende : seulement les séries présentes sur la période.
+        // Légende : seulement les rubriques présentes sur la période.
         $legend = [];
-        foreach ($series as $key => $s) {
+        foreach (self::SECTIONS as $key => $s) {
             if ($totals[$key] > 0) {
-                $legend[] = ['key' => $key, 'label' => $s['label'], 'count' => $totals[$key], 'hint' => $s['hint'] ?? null];
+                $legend[] = ['key' => $key, 'label' => $s['label'], 'count' => $totals[$key], 'hint' => null];
             }
         }
 
+        $kindDetail = function (array $kinds): string {
+            $parts = [];
+            foreach (self::KINDS as $key => $k) {
+                if ($kinds[$key] > 0) {
+                    $parts[] = $kinds[$key].' '.($kinds[$key] > 1 ? $k['plural'] : mb_strtolower($k['label']));
+                }
+            }
+
+            return implode(', ', $parts);
+        };
+
         return [
             'total' => array_sum($totals),
-            'totalLabel' => $count(array_sum($totals)),
+            'totalLabel' => $changes(array_sum($totals)).' en '.$updates(array_sum($kindTotals))
+                .(array_sum($kindTotals) > 0 ? ' ('.$kindDetail($kindTotals).')' : ''),
+            'updates' => array_sum($kindTotals),
             'legend' => $legend,
-            'busiest' => array_sum($busiest[$field]) > 0
-                ? ['date' => self::date($busiest['date']), 'count' => array_sum($busiest[$field])]
+            'busiest' => array_sum($busiest['sections']) > 0
+                ? ['date' => self::date($busiest['date']), 'count' => array_sum($busiest['sections'])]
                 : null,
-            'days' => array_map(function (array $d, int $i) use ($field, $series, $max, $step, $days, $count) {
-                $total = array_sum($d[$field]);
+            'days' => array_map(function (array $d, int $i) use ($max, $step, $days, $changes, $updates, $kindDetail) {
+                $total = array_sum($d['sections']);
                 $parts = [];
-                foreach ($series as $key => $s) {
-                    if ($d[$field][$key] > 0) {
-                        $parts[] = ['key' => $key, 'count' => $d[$field][$key], 'label' => $s['label']];
+                foreach (self::SECTIONS as $key => $s) {
+                    if ($d['sections'][$key] > 0) {
+                        $parts[] = ['key' => $key, 'count' => $d['sections'][$key], 'label' => $s['label']];
                     }
                 }
                 $label = $d['date']->locale('fr')->translatedFormat('j M');
-                $detail = implode(', ', array_map(fn (array $p) => $p['count'].' '.mb_strtolower($p['label']).($p['count'] > 1 ? 's' : ''), $parts));
+                $detail = implode(', ', array_map(fn (array $p) => $p['count'].' '.mb_strtolower($p['label']), $parts));
+                $versions = $d['versions'];
 
                 return [
                     'label' => $label,
@@ -189,14 +203,16 @@ final class ChangelogStats
                     'month' => $d['date']->locale('fr')->translatedFormat('M'),
                     'tick' => $i % $step === 0 || $i === count($days) - 1,
                     'count' => $total,
+                    'updates' => count($versions),
                     'height' => $total === 0 ? 0 : max(6, (int) round($total / $max * 100)),
                     'parts' => $parts,
-                    'tip' => $label.' : '.($total === 0 ? 'aucune' : $count($total).' ('.$detail.')')
-                        .match (count($d['versions'])) {
-                            0 => '',
-                            1, 2, 3 => ' · '.implode(', ', $d['versions']),
-                            default => ' · '.$d['versions'][0].' → '.end($d['versions']),
-                        },
+                    'tip' => $label.' : '.($total === 0 && $versions === [] ? 'aucune mise à jour'
+                        : $changes($total).($detail !== '' ? ' ('.$detail.')' : '')
+                            .' · '.$updates(count($versions)).' ('.$kindDetail($d['kinds']).')'
+                            .match (count($versions)) {
+                                1, 2, 3 => ' : '.implode(', ', $versions),
+                                default => ' : '.$versions[0].' → '.end($versions),
+                            }),
                 ];
             }, $days, array_keys($days)),
         ];

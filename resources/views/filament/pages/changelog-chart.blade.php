@@ -1,4 +1,4 @@
-{{-- Nouveautés : un histogramme empilé par jour (App\Support\ChangelogStats::summary()). Variables : $title, $chart, $since. --}}
+{{-- Nouveautés : l'histogramme des changements, empilé par rubrique, une barre par jour (App\Support\ChangelogStats::summary()). Variables : $title, $chart, $since. --}}
 
 <section class="lb-card lb-changelog-chart">
     <header class="lb-card-head">
