@@ -2,6 +2,12 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.9.2 — 20 décembre 2026 à 19 h 51
+
+### Corrections
+- Notes : la poignée « ⋮⋮ » s'affiche aussi quand la souris arrive par la marge de gauche, là où se trouve la poignée,
+  et plus seulement en survolant le texte du bloc.
+
 ## 0.9.1 — 20 décembre 2026 à 19 h 48
 
 ### Modifications

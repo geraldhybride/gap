@@ -260,7 +260,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `package.json` ; fichier produit versionné, rien à compiler sur le serveur). Contenu : TaskList / TaskItem (absents de
   l'éditeur de Filament), menu « / » (commandes cachées si l'éditeur ne les connaît pas), poignée de déplacement (dépôt
   entre deux blocs de premier niveau par transaction, ligne `.gn-drop-line`), barre de sélection. PIÈGE : `.fi-prose`
-  donne une marge haute aux enfants de l'éditeur ; la poignée et la ligne (en absolu) la perdent par `margin: 0 !important`. AUCUN import de
+  donne une marge haute aux enfants de l'éditeur ; la poignée et la ligne (en absolu) la perdent par `margin: 0 !important`.
+  Survol surveillé sur toute la zone `.fi-fo-rich-editor-content` (marge de gauche comprise, 0.9.2), pas seulement sur le texte. AUCUN import de
   ProseMirror dans l'extension (deux copies de la bibliothèque coexistent) : tout passe par les commandes de l'éditeur.
   Côté serveur : `TaskList` de tiptap-php et `App\Support\NoteEditor\TaskItem` (lit `data-checked`) ;
   `AppServiceProvider` autorise `data-checked` sur `li` dans le nettoyage du HTML (la case de lecture est dessinée en CSS).

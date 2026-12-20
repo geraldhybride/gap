@@ -306,8 +306,9 @@ const DragHandle = Extension.create({
 
         host.addEventListener('dragover', onDragOver, true)
         host.addEventListener('drop', onDrop, true)
-        view.dom.addEventListener('mousemove', show)
-        view.dom.addEventListener('mouseleave', hideSoon)
+        // Toute la zone de l'éditeur, marge de gauche comprise : la poignée s'affiche aussi quand la souris arrive par elle.
+        host.addEventListener('mousemove', show)
+        host.addEventListener('mouseleave', hideSoon)
         handle.addEventListener('mouseenter', () => clearTimeout(s.hideTimer))
         handle.addEventListener('mouseleave', hideSoon)
         handle.addEventListener('dragstart', onDragStart)
@@ -315,8 +316,8 @@ const DragHandle = Extension.create({
         handle.addEventListener('click', onClick)
 
         s.cleanup = () => {
-            view.dom.removeEventListener('mousemove', show)
-            view.dom.removeEventListener('mouseleave', hideSoon)
+            host.removeEventListener('mousemove', show)
+            host.removeEventListener('mouseleave', hideSoon)
             host.removeEventListener('dragover', onDragOver, true)
             host.removeEventListener('drop', onDrop, true)
             handle.remove()
