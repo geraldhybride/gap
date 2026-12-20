@@ -7,6 +7,7 @@ use App\Filament\Pages\NotificationSettings;
 use App\Models\AgentReport;
 use App\Models\AppSetting;
 use App\Models\Client;
+use App\Models\FeatureRequest;
 use App\Models\PushSubscription;
 use App\Models\SentNotification;
 use App\Models\Task;
@@ -133,6 +134,19 @@ class NotificationsTest extends TestCase
         $this->assertSame('Compte rendu : Veille SEO', $this->sender->sent[0]['title']);
         $this->assertSame('Bilan de la semaine', $this->sender->sent[0]['body']);
         $this->assertStringNotContainsString('jamais envoyé', json_encode($this->sender->sent));
+    }
+
+    public function test_an_idea_from_claude_is_notified_but_not_one_of_gerald(): void
+    {
+        $this->device();
+
+        FeatureRequest::create(['title' => 'Idée de Gérald', 'section' => 'general', 'source' => 'app']);
+        $this->assertSame([], $this->sender->sent);
+
+        $request = FeatureRequest::create(['title' => 'Exporter les saisies', 'section' => 'time', 'source' => 'claude', 'author' => 'Revue du soir']);
+        $this->assertSame('Idée de Revue du soir', $this->sender->sent[0]['title']);
+        $this->assertSame('Exporter les saisies', $this->sender->sent[0]['body']);
+        $this->assertSame($request->url(), $this->sender->sent[0]['url']);
     }
 
     public function test_the_settings_screen(): void

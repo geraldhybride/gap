@@ -20,6 +20,7 @@ class Notifier
         'late' => ['Tâches en retard', 'Chaque matin à 8 h, s\'il y a des tâches en retard (avec les tâches du jour).'],
         'timer' => ['Chrono oublié', 'Le chrono tourne depuis plus de 4 heures, ou depuis la veille.'],
         'report' => ['Compte rendu d\'agent', 'Un agent ou Claude a déposé un compte rendu.'],
+        'request' => ['Idée de Claude', 'Claude ou un agent a déposé une demande de fonctionnalité pour GAP.'],
         'test' => ['Essai', 'Notification d\'essai envoyée depuis cet écran.'],
     ];
 

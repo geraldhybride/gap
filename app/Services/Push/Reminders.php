@@ -4,6 +4,7 @@ namespace App\Services\Push;
 
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Models\AgentReport;
+use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
@@ -86,6 +87,13 @@ class Reminders
         }
 
         return $sent;
+    }
+
+    /** Idée déposée par Claude ou un agent (0.8.12) ; celles de Gérald ne sont pas notifiées. */
+    public function request(FeatureRequest $request): void
+    {
+        $this->notifier->notify('request', 'request:'.$request->id, 'Idée de '.($request->author ?: 'Claude'), $request->title,
+            $request->url());
     }
 
     public function report(AgentReport $report): void

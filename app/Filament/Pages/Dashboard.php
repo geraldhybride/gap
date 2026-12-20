@@ -2,14 +2,17 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\RequestStatus;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Filament\Resources\Agents\AgentResource;
+use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
 use App\Filament\Resources\Tasks\TaskResource;
 use App\Models\Agent;
 use App\Models\AgentReport;
 use App\Models\CalendarEvent;
+use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Calendar\CalendarSettings;
@@ -191,6 +194,11 @@ class Dashboard extends BaseDashboard
             'reportsUrl' => AgentReportResource::getUrl(),
             'nextAgent' => Agent::query()->where('enabled', true)->whereNotNull('next_run_at')->orderBy('next_run_at')->first(),
             'agentsUrl' => AgentResource::getUrl(),
+            'ideas' => FeatureRequest::query()->where('status', RequestStatus::Requested)->latest('created_at')->latest('id')->limit(5)->get(),
+            'ideasCount' => FeatureRequest::query()->where('status', RequestStatus::Requested)->count(),
+            'ideasActive' => FeatureRequest::query()->whereIn('status', [RequestStatus::Accepted, RequestStatus::InProgress])->count(),
+            'ideasUrl' => FeatureRequestResource::getUrl().'?tab=a-trier',
+            'ideasActiveUrl' => FeatureRequestResource::getUrl().'?tab=ouvertes',
         ];
     }
 }

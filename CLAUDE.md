@@ -274,6 +274,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   qui la livre, jamais en exemple. Nouveautés : ancre `#v0-8-11` par version (`Changelog::anchorVersions()`), numéros
   cités en lien vers la demande (`Changelog::linkRequests()`).
 - Connecteur Claude : `lister_demandes` (lecture, ouvertes par défaut) et `creer_demande` (journal `request_created`).
+- 0.8.12 : idée de source claude → notification `request` (job `NotifyFeatureRequest`, `Reminders::request()`) ; carte
+  d'accueil `requests` « Idées à trier » (vue `dashboard/requests`, dans `DashboardCards::DEFAULT`).
 - Tests `FeatureRequestsTest`, et `ClaudeConnectorTest::test_claude_lists_and_files_requests_for_gap`.
 
 ## Secrets

@@ -27,10 +27,11 @@ class DashboardCards
         'done' => ['Terminées cette semaine', 'Nombre, lead time moyen, ratio touch time / lead time', 2, 'Temps'],
         'agenda' => ['Agenda du jour', 'Rendez-vous de Google Agenda', 2, 'Agenda et agents'],
         'agents' => ['Agents', 'Prochain lancement, derniers comptes rendus', 2, 'Agenda et agents'],
+        'requests' => ['Idées à trier', 'Demandes de fonctionnalités pour GAP pas encore traitées', 2, 'Agenda et agents'],
     ];
 
     /** Disposition par défaut (les autres cartes restent dans la réserve). */
-    public const DEFAULT = ['kpis', 'focus', 'agenda', 'upcoming', 'inbox', 'time_clients', 'done', 'agents'];
+    public const DEFAULT = ['kpis', 'focus', 'agenda', 'upcoming', 'inbox', 'time_clients', 'done', 'agents', 'requests'];
 
     public static function label(string $key): string
     {

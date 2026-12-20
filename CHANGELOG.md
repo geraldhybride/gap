@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.8.12 — 20 décembre 2026 à 15 h 50
+
+### Ajouts
+- Notifications : une idée déposée par Claude ou un agent arrive sur le téléphone (« Idée de … », titre de l'idée ;
+  un appui ouvre la demande). Les idées saisies dans GAP ne sont pas notifiées. Type « Idée de Claude » réglable
+  dans Réglages › Mobile et notifications.
+- Accueil : carte « Idées à trier » (affichée par défaut) avec le nombre d'idées au statut Demande, les cinq plus
+  récentes et le nombre de demandes acceptées ou en cours.
+
+### Technique
+- Job `NotifyFeatureRequest` (événement `created` de `FeatureRequest`, source claude), `Reminders::request()`, carte
+  `requests` de `DashboardCards`. Tests dans `NotificationsTest` et `FeatureRequestsTest`.
+
 ## 0.8.11 — 20 décembre 2026 à 15 h 44
 
 ### Ajouts

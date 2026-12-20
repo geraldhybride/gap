@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\RequestStatus;
 use App\Filament\GapNavigation;
 use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
+use App\Jobs\NotifyFeatureRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,12 @@ class FeatureRequest extends Model
             $request->status ??= RequestStatus::Requested;
             if (! $request->exists || $request->isDirty('status')) {
                 $request->stampSteps();
+            }
+        });
+        // Idée déposée par Claude : notification sur les appareils abonnés (0.8.12).
+        static::created(function (FeatureRequest $request): void {
+            if ($request->source === 'claude') {
+                NotifyFeatureRequest::dispatch($request->id);
             }
         });
     }

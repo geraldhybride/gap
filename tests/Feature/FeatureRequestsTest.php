@@ -8,6 +8,7 @@ use App\Filament\Resources\FeatureRequests\Pages\ManageFeatureRequests;
 use App\Livewire\QuickIdea;
 use App\Models\FeatureRequest;
 use App\Support\ChangelogDeliveries;
+use App\Support\DashboardCards;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,5 +138,16 @@ MD;
         $this->assertSame(['Joindre un e-mail à une note', 'notes'], [FeatureRequest::sole()->title, FeatureRequest::sole()->section]);
 
         Livewire::test(QuickIdea::class)->call('open', 'inconnue')->assertSchemaStateSet(['section' => 'general']);
+    }
+
+    public function test_the_dashboard_card_lists_ideas_to_sort(): void
+    {
+        $this->signIn();
+        FeatureRequest::create(['title' => 'Idée à trier', 'section' => 'notes']);
+        FeatureRequest::create(['title' => 'Idée acceptée', 'section' => 'general', 'status' => RequestStatus::Accepted]);
+
+        $this->assertContains('requests', DashboardCards::DEFAULT);
+        $this->get('/')->assertOk()->assertSee('Idées à trier')->assertSee('Idée à trier')->assertDontSee('Idée acceptée')
+            ->assertSee('1 acceptée ou en cours', false);
     }
 }
