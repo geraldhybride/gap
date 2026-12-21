@@ -36,6 +36,9 @@ class HmSync extends Command
         }
 
         $this->info("{$result['read']} clients lus : {$result['created']} nouveaux, {$result['updated']} modifiés, {$result['missing']} absents de HM.");
+        if ($result['orders'] !== null) {
+            $this->line("{$result['orders']} bon(s) de commande actif(s).");
+        }
 
         return self::SUCCESS;
     }

@@ -79,6 +79,7 @@ abstract class GapTool extends Tool
         if ($full) {
             $data += [
                 'type' => $task->type?->label,
+                'bon_de_commande' => $task->hmOrder?->choiceLabel(),
                 'resume' => $task->summary,
                 'creee_le' => self::date($task->created_at),
                 'terminee_le' => self::date($task->closed_at),

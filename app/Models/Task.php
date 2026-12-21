@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes', 'note_ids',
+        'name', 'client_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes', 'note_ids',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -55,6 +55,13 @@ class Task extends Model
         static::saving(function (Task $task) {
             if ($task->isDirty('state')) {
                 $task->closed_at = $task->state === TaskState::Done ? ($task->closed_at ?? now()) : null;
+            }
+            // Bon de commande (0.11.0) : seulement un de ceux du client de la tâche.
+            if ($task->hm_order_id && $task->isDirty(['client_id', 'hm_order_id'])) {
+                $hmClientId = $task->client_id ? Client::query()->whereKey($task->client_id)->value('hm_client_id') : null;
+                if (! $hmClientId || HmOrder::query()->whereKey($task->hm_order_id)->value('hm_client_id') !== (int) $hmClientId) {
+                    $task->hm_order_id = null;
+                }
             }
             // Kanban (0.10.2) : une carte qui change de colonne perd son rang dans l'ancienne ; le glisser-déposer
             // pose ensuite le nouveau rang (TaskBoard::move).
@@ -93,7 +100,7 @@ class Task extends Model
     public function formData(): array
     {
         return [
-            ...$this->only(['name', 'client_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'hm_order_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
@@ -110,7 +117,7 @@ class Task extends Model
     public function duplicate(array $changes = []): self
     {
         $copy = new self([
-            ...$this->only(['name', 'client_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'hm_order_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state === TaskState::Urgent ? TaskState::Urgent : TaskState::NotStarted,
             'due_on' => $this->due_on?->toDateString(),
             'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
@@ -179,6 +186,12 @@ class Task extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /** Bon de commande du client (0.11.0), copie de HM. */
+    public function hmOrder(): BelongsTo
+    {
+        return $this->belongsTo(HmOrder::class);
     }
 
     public function when(): BelongsTo

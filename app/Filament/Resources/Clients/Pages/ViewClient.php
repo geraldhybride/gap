@@ -73,7 +73,7 @@ class ViewClient extends ViewRecord
 
     protected function getViewData(): array
     {
-        $tasks = $this->record->openTasks()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')
+        $tasks = $this->record->openTasks()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->get();
 
         return [

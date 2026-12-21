@@ -18,7 +18,8 @@
     .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
     /* 0.10.8 : tâche terminée sur 3 lignes : nom ; client + temps ; boutons. */
     .gt-card-done .gt-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal { display: none; }
+    .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal, .gt-card-done .gt-card-order { display: none; }
+    .gt-card-order { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gt-card-done .gt-card-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
     .gt-card-done .gt-card-client, .gt-card-done .gt-card-tt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .gt-card-done .gt-card-tools { flex-basis: 100%; justify-content: flex-end; }

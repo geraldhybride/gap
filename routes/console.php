@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('geoip:update')->monthlyOn(5, '04:10')->withoutOverlapping();
 
 // Clients de Hybride Manager (API en lecture).
-Schedule::command('hm:sync')->dailyAt('03:40')->withoutOverlapping();
+// 04:10 (0.11.0, avant 03:40) : après la lecture de Frontiva par HM (03:50), pour avoir les bons de commande de la nuit.
+Schedule::command('hm:sync')->dailyAt('04:10')->withoutOverlapping();
 
 // Google Agenda : relecture et renouvellement du canal de notifications (en secours des notifications de Google).
 Schedule::command('agenda:sync')->everyFifteenMinutes()->withoutOverlapping();

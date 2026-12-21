@@ -57,7 +57,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Clients : `App\Models\Client` (nom propre à GAP, `is_internal` pour HC et Nematis, `hm_client_id` unique facultatif).
   Copie des clients de HM : `App\Models\HmClient` (id = id dans HM, `sites` JSON, `missing_since` si disparu),
   remplie par `App\Services\Hm\HmSyncer` (`GET {hm.url}/api/gap/clients`, Bearer ; garde-fou : réponse refusée si
-  elle contient moins de la moitié des clients connus, au-delà de 10) ; `hm:sync` à 03:40, `hm:sync --cle` lit la clé
+  elle contient moins de la moitié des clients connus, au-delà de 10) ; `hm:sync` à 04:10 (après la lecture de Frontiva par HM
+  à 03:50), `hm:sync --cle` lit la clé
   sur l'entrée standard. Réglages `App\Services\Hm\HmSettings` (`hm.url`, `hm.api_key` chiffrée, `hm.last_sync`),
   écran Réglages › Connexions (`App\Filament\Pages\Connections`, clé jamais réaffichée).
 - Tâches : `App\Models\Task`, État `App\Enums\TaskState`, Suivi `App\Enums\TaskTrack` (`orderSql()` pour trier les
@@ -90,6 +91,13 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   0.10.7 : carte compacte, nom seul dans `.gt-card-main` (son `::after` couvre la carte : clic = fiche), pied
   `.gt-card-foot` = `.gt-card-meta` + `.gt-card-tools` (z-index 1) ; 0.10.8 : `$hideDay` des jours de la Semaine =
   heure seule, `Task::dueTimeLabel()`).
+- Bons de commande (0.11.0) : copie `hm_orders` (`App\Models\HmOrder`, id = id du projet Frontiva, `hm_client_id`,
+  `missing_since` quand il n'est plus actif : jamais supprimé, des tâches peuvent y être liées), remplie par `HmSyncer`
+  depuis `bons_de_commande` de chaque client de l'API de HM (1.181.0 : projets Frontiva aux statuts 2, 3 et 4, sans
+  montant ; une réponse sans cette clé n'y touche pas). Tâche : `tasks.hm_order_id` (relation `Task::hmOrder`), champ
+  « Bon de commande » de la fiche (`TaskForm::orderSelect()` / `orderChoices()` : bons actifs du client + celui déjà lié ;
+  choix du client `live()`). Le modèle retire un bon qui n'est pas du client de la tâche (événement `saving`). Carte :
+  « BC n° » (`.gt-card-order`). Connecteur Claude : `bon_de_commande` dans `fiche_tache`. Tests `OrdersTest`.
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

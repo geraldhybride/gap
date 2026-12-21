@@ -2,6 +2,23 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.11.0 — 21 décembre 2026 à 22 h 30
+
+### Ajouts
+- **Bon de commande d'une tâche.** La fiche d'une tâche propose les bons de commande actifs de son client, lus dans
+  Frontiva par Hybride Manager (projets « En commande », « En production » et « À facturer »). La carte affiche
+  « BC » et son numéro ; Claude le voit dans la fiche de la tâche.
+- Un bon qui n'est plus actif reste affiché sur les tâches qui y sont liées, marqué « plus actif ». Changer le client
+  d'une tâche retire le bon de commande de l'ancien client.
+
+### Modifications
+- La relecture nocturne de Hybride Manager passe de 3 h 40 à 4 h 10, après sa lecture de Frontiva : les bons de
+  commande sont ceux de la nuit.
+
+### Technique
+- Table `hm_orders` (`HmOrder`), colonne `tasks.hm_order_id` (`Task::hmOrder`), remplies par `HmSyncer` depuis
+  `bons_de_commande` de l'API de HM (1.181.0). `OrdersTest`.
+
 ## 0.10.8 — 21 décembre 2026 à 16 h 13
 
 ### Modifications

@@ -91,7 +91,7 @@ class TaskBoard extends Page
 
     protected function getViewData(): array
     {
-        $query = Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')
+        $query = Task::query()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')
             ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId));
         // Ordre choisi par glisser-déposer d'abord (0.10.2), puis par échéance.
         $rank = $this->by === 'etat' ? 'board_order_state' : 'board_order_track';

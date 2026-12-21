@@ -8,6 +8,7 @@ use App\Enums\TaskTrack;
 use App\Livewire\TaskTimeEntries;
 use App\Models\Client;
 use App\Models\ClientNote;
+use App\Models\HmOrder;
 use App\Models\Task;
 use App\Models\TaskOption;
 use App\Services\Calendar\CalendarSettings;
@@ -24,12 +25,13 @@ use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 
 /**
  * Champs d'une tâche (repris de Notion), communs à la fiche et à la saisie rapide. full = tous les champs ; sinon
  * l'essentiel (nom, client, échéance, suivi). Créneau dans Google Agenda (0.4.0) : proposé quand l'agenda est connecté ;
- * il demande une échéance avec heure.
+ * il demande une échéance avec heure. Bon de commande (0.11.0) : parmi ceux du client, copiés de HM.
  */
 final class TaskForm
 {
@@ -50,6 +52,7 @@ final class TaskForm
             Grid::make(2)->schema([
                 ...$main,
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
+                self::orderSelect(),
             ]),
             self::timeSection(true),
             // Saisies de temps de la tâche (0.10.4) : liste, ajout, modification, suppression.
@@ -149,6 +152,45 @@ final class TaskForm
             ->options(fn () => Client::query()->ordered()->pluck('name', 'id')->all())
             ->searchable()
             ->preload()
-            ->native(false);
+            ->native(false)
+            ->live()
+            // Un bon de commande d'un autre client ne reste pas sur la tâche.
+            ->afterStateUpdated(function (Get $get, Set $set, $state) {
+                if (filled($get('hm_order_id')) && ! array_key_exists((int) $get('hm_order_id'), self::orderChoices($state))) {
+                    $set('hm_order_id', null);
+                }
+            });
+    }
+
+    /**
+     * Bon de commande lié (0.11.0) : les bons actifs du client relié à HM (projets Frontiva aux statuts 2, 3 et 4).
+     * Caché quand le client n'en a pas et que la tâche n'en porte aucun.
+     */
+    private static function orderSelect(): Select
+    {
+        return Select::make('hm_order_id')
+            ->label('Bon de commande')
+            ->options(fn (Get $get) => self::orderChoices($get('client_id'), $get('hm_order_id')))
+            ->searchable()
+            ->native(false)
+            ->placeholder('Aucun')
+            ->helperText('Bons de commande actifs du client dans Frontiva (lus par Hybride Manager).')
+            ->visible(fn (Get $get) => filled($get('hm_order_id')) || self::orderChoices($get('client_id')) !== [])
+            ->columnSpanFull();
+    }
+
+    /** @return array<int, string> bons actifs du client, plus celui déjà lié (même s'il n'est plus actif). */
+    public static function orderChoices(mixed $clientId, mixed $current = null): array
+    {
+        $hmClientId = filled($clientId) ? Client::query()->whereKey($clientId)->value('hm_client_id') : null;
+
+        return HmOrder::query()
+            ->where(fn ($query) => $query
+                ->where(fn ($q) => $q->where('hm_client_id', $hmClientId ?? 0)->whereNull('missing_since'))
+                ->orWhere('id', filled($current) ? (int) $current : 0))
+            ->orderBy('number')
+            ->get()
+            ->mapWithKeys(fn (HmOrder $order) => [$order->id => $order->choiceLabel()])
+            ->all();
     }
 }

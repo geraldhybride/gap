@@ -3,6 +3,7 @@
 namespace App\Services\Hm;
 
 use App\Models\HmClient;
+use App\Models\HmOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -12,10 +13,12 @@ use Throwable;
  * Relit la liste des clients de Hybride Manager (GET {HM}/api/gap/clients, clé Bearer) et met à jour la copie
  * hm_clients. Un client absent de la réponse n'est jamais supprimé : missing_since (il peut être relié à un client
  * de GAP). Une réponse vide ou réduite de plus de moitié est refusée (garde-fou contre une panne de HM).
+ * 0.11.0 : avec les bons de commande actifs de chaque client (hm_orders) ; un bon absent de la réponse garde sa ligne,
+ * avec missing_since (des tâches peuvent y être liées). Une réponse de HM sans bons de commande n'y touche pas.
  */
 class HmSyncer
 {
-    /** @return array{read: int, created: int, updated: int, missing: int} */
+    /** @return array{read: int, created: int, updated: int, missing: int, orders: ?int} */
     public function sync(): array
     {
         try {
@@ -31,7 +34,8 @@ class HmSyncer
             throw $e;
         }
 
-        HmSettings::recordSync(true, $result['read'].' clients lus, '.$result['created'].' nouveaux, '.$result['missing'].' absents de HM.');
+        HmSettings::recordSync(true, $result['read'].' clients lus, '.$result['created'].' nouveaux, '.$result['missing'].' absents de HM'
+            .($result['orders'] !== null ? ', '.$result['orders'].' bon(s) de commande actif(s).' : '.'));
 
         return $result;
     }
@@ -60,6 +64,7 @@ class HmSyncer
     {
         $created = $updated = 0;
         $seen = [];
+        $orders = null;
 
         foreach ($clients as $row) {
             $id = (int) ($row['id'] ?? 0);
@@ -81,10 +86,39 @@ class HmSyncer
             ]);
             $client->exists ? ($client->isDirty() && $updated++) : $created++;
             $client->save();
+
+            if (array_key_exists('bons_de_commande', $row)) {
+                $orders ??= [];
+                foreach ((array) $row['bons_de_commande'] as $order) {
+                    $orderId = (int) ($order['id'] ?? 0);
+                    if ($orderId > 0) {
+                        $orders[$orderId] = [
+                            'hm_client_id' => $id,
+                            'number' => $order['numero'] ?? null,
+                            'title' => $order['titre'] ?? null,
+                            'status' => $order['statut'] ?? null,
+                            'category' => $order['categorie'] ?? null,
+                            'start_on' => $order['debut'] ?? null,
+                            'deadline_on' => $order['echeance'] ?? null,
+                            'project_manager' => $order['chef_de_projet'] ?? null,
+                            'missing_since' => null,
+                        ];
+                    }
+                }
+            }
+        }
+
+        // Bons de commande (0.11.0) : seulement si HM les donne (version 1.181.0 et suivantes).
+        if ($orders !== null) {
+            foreach ($orders as $orderId => $data) {
+                HmOrder::query()->updateOrCreate(['id' => $orderId], $data);
+            }
+            HmOrder::query()->whereNotIn('id', array_keys($orders) ?: [0])->whereNull('missing_since')->update(['missing_since' => now()]);
         }
 
         $missing = HmClient::query()->whereNotIn('id', $seen ?: [0])->whereNull('missing_since')->update(['missing_since' => now()]);
 
-        return ['read' => count($seen), 'created' => $created, 'updated' => $updated, 'missing' => $missing];
+        return ['read' => count($seen), 'created' => $created, 'updated' => $updated, 'missing' => $missing,
+            'orders' => $orders !== null ? count($orders) : null];
     }
 }

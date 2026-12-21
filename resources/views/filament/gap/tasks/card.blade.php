@@ -4,7 +4,7 @@
      $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau).
      0.10.7 : nom sur toute la largeur, puis un pied avec les infos et la rangée de boutons ; le bouton du nom couvre
      toute la carte (::after), seuls les boutons passent au-dessus. 0.10.8 : $hideDay (jours de la Semaine) = heure seule,
-     la date étant celle de la colonne. --}}
+     la date étant celle de la colonne. 0.11.0 : « BC n° » = bon de commande lié. --}}
 @php($timer = $task->openTimer)
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
          @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused()])
@@ -25,6 +25,7 @@
             @endif
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
+            @if ($task->hmOrder)<span class="gt-card-order" title="Bon de commande : {{ $task->hmOrder->choiceLabel() }}">BC {{ $task->hmOrder->number ?: $task->hmOrder->id }}</span>@endif
             @if ($timer)
                 <span class="gt-card-chrono" title="{{ $timer->isPaused() ? 'Chrono en pause' : 'Chrono en marche depuis '.$timer->started_at->timezone(config('app.timezone'))->format('H:i') }}"
                       @unless ($timer->isPaused())

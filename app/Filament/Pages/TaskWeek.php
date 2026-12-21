@@ -142,7 +142,7 @@ class TaskWeek extends Page
         $today = CarbonImmutable::today();
         $current = $monday->equalTo($today->startOfWeek());
 
-        $base = fn () => Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')->where('track', TaskTrack::InProduction)
+        $base = fn () => Task::query()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')->where('track', TaskTrack::InProduction)
             ->where(fn ($q) => $q->whereIn('state', TaskState::open())->orWhere('state', TaskState::Done));
 
         $week = $base()->whereDate('due_on', '>=', $monday)->whereDate('due_on', '<=', $sunday)
@@ -179,7 +179,7 @@ class TaskWeek extends Page
             'weekNumber' => $monday->isoWeek(),
             'previous' => self::rangeLabel($monday->subWeek(), $last->subWeek()),
             'next' => self::rangeLabel($monday->addWeek(), $last->addWeek()),
-            'toPlan' => Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')->open()
+            'toPlan' => Task::query()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')->open()
                 ->where('track', TaskTrack::ToPlan)
                 ->orderByRaw('week_order IS NULL')->orderBy('week_order')->orderByRaw("CASE state WHEN 'urgent' THEN 0 ELSE 1 END")->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->get(),
             'calendar' => CalendarSettings::connected(),
