@@ -60,24 +60,49 @@ class TaskBoard extends Page
         auth()->user()?->rememberPreference('tasks.board_by', $this->by);
     }
 
-    /** Carte déposée dans une colonne : nouvelle valeur d'État ou de Suivi. */
-    public function move(int $task, string $value): void
+    /**
+     * Carte déposée dans une colonne : nouvelle valeur d'État ou de Suivi, puis ordre de la colonne (0.10.2) :
+     * $order = identifiants des cartes de la colonne, dans l'ordre voulu (carte déposée comprise). Rang propre à la vue
+     * (board_order_track ou board_order_state) ; les cartes sans rang suivent, par échéance.
+     */
+    public function move(int $task, string $value, array $order = []): void
     {
         $record = Task::findOrFail($task);
 
         if ($this->by === 'etat') {
             $state = TaskState::tryFrom($value);
-            $state && $record->update(['state' => $state]);
+            if (! $state) {
+                return;
+            }
+            $record->state === $state || $record->update(['state' => $state]);
         } else {
             $track = TaskTrack::tryFrom($value);
-            $track && $record->update(['track' => $track]);
+            if (! $track) {
+                return;
+            }
+            $record->track === $track || $record->update(['track' => $track]);
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $order)));
+        if (! in_array($record->id, $ids, true)) {
+            return;
+        }
+        $column = $this->by === 'etat' ? 'board_order_state' : 'board_order_track';
+        $field = $this->by === 'etat' ? 'state' : 'track';
+        // Seules les cartes de cette colonne prennent un rang ; mise à jour directe (pas d'envoi vers Google Agenda).
+        $inColumn = Task::query()->whereIn('id', $ids)->where($field, $value)->pluck('id')->all();
+        foreach (array_values(array_filter($ids, fn (int $id) => in_array($id, $inColumn, true))) as $rank => $id) {
+            Task::query()->whereKey($id)->update([$column => $rank + 1]);
         }
     }
 
     protected function getViewData(): array
     {
-        $query = Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')
-            ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId))
+        $query = Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')
+            ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId));
+        // Ordre choisi par glisser-déposer d'abord (0.10.2), puis par échéance.
+        $rank = $this->by === 'etat' ? 'board_order_state' : 'board_order_track';
+        $query->orderByRaw($rank.' IS NULL')->orderBy($rank)
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->orderBy('id');
 
         if ($this->by === 'etat') {

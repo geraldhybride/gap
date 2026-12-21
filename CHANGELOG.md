@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.2 — 21 décembre 2026 à 09 h 52
+
+### Ajouts
+- Cartes de tâches : un chrono ouvert se voit sur la carte (bord vert, pastille « Chrono » avec la durée qui avance ;
+  orange « En pause »). Le bouton ▶ laisse alors la place à Pause / Reprendre et à Arrêter (même arrêt que la barre du
+  haut : l'heure de fin est demandée si le chrono a été oublié).
+- Kanban : l'ordre des cartes dans une colonne se choisit par glisser-déposer (un trait montre où la carte va se
+  placer). L'ordre est retenu séparément pour « Par suivi » et « Par état » ; les cartes jamais rangées suivent, par
+  échéance. Une carte changée de colonne depuis sa fiche va en fin de colonne.
+
+### Technique
+- Colonnes `tasks.board_order_track` et `tasks.board_order_state` (migration `ordre_kanban`).
+
 ## 0.10.1 — 21 décembre 2026 à 09 h 12
 
 ### Ajouts

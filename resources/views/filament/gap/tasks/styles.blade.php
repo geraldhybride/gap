@@ -29,6 +29,23 @@
     .gt-card-delete-btn:hover { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 10%, transparent); }
     .gt-card-btn svg { width: 1rem; height: 1rem; }
     .gt-card-tt { font-variant-numeric: tabular-nums; }
+    /* Chrono ouvert sur la tâche (0.10.2) : bord et pastille qui pulse (en marche), orange en pause. */
+    .gt-card-timer { border-left-color: var(--success-500); box-shadow: var(--lb-shadow), 0 0 0 1px color-mix(in oklab, var(--success-500) 35%, transparent); }
+    .gt-card-timer-paused { border-left-color: var(--warning-500); box-shadow: var(--lb-shadow), 0 0 0 1px color-mix(in oklab, var(--warning-500) 35%, transparent); }
+    .gt-card-chrono { display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .5rem; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;
+        color: var(--success-700); background: color-mix(in oklab, var(--success-500) 14%, transparent); }
+    .gt-card-timer-paused .gt-card-chrono { color: var(--warning-700); background: color-mix(in oklab, var(--warning-500) 16%, transparent); }
+    html.dark .gt-card-chrono { color: var(--success-300); }
+    html.dark .gt-card-timer-paused .gt-card-chrono { color: var(--warning-300); }
+    .gt-card-chrono-dot { width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; animation: gt-pulse 1.6s ease-in-out infinite; }
+    .gt-card-timer-paused .gt-card-chrono-dot { animation: none; }
+    @keyframes gt-pulse { 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .gt-card-chrono-dot { animation: none; } }
+    .gt-card-timer-btn { color: var(--success-600); }
+    .gt-card-timer-paused .gt-card-timer-btn { color: var(--warning-600); }
+    /* Kanban (0.10.2) : trait d'insertion pendant un glisser-déposer dans une colonne. */
+    .gt-card-drop-before::before, .gt-col-drop-end > .gt-col-body::after { content: ""; display: block; height: 3px; border-radius: 3px; background: var(--primary-500); }
+    .gt-card-drop-before::before { position: absolute; left: .25rem; right: .25rem; top: -.4rem; }
     .gt-card-tt-over { color: var(--danger-600); font-weight: 600; }
     .gt-day-time { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: .75rem; color: var(--lb-muted); margin: -.35rem 0 .6rem; font-variant-numeric: tabular-nums; }
     .gt-day-time strong { color: var(--lb-ink); font-weight: 600; }

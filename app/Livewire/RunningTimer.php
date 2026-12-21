@@ -33,6 +33,13 @@ class RunningTimer extends Component implements HasActions, HasSchemas
     #[On('gap-timer-changed')]
     public function refreshTimer(): void {}
 
+    /** Bouton « Arrêter » d'une carte de tâche (0.10.2) : même arrêt qu'ici (heure de fin demandée si oublié). */
+    #[On('gap-timer-stop')]
+    public function stopFromCard(int $entry): void
+    {
+        $this->stop($entry);
+    }
+
     public function pause(int $entry): void
     {
         if ($found = $this->entry($entry)) {

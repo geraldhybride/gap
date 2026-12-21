@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Tâche (champs repris de la base Notion « Tâches »). Passer à « Terminé » pose closed_at (fin du lead time) ; en
@@ -54,6 +55,13 @@ class Task extends Model
         static::saving(function (Task $task) {
             if ($task->isDirty('state')) {
                 $task->closed_at = $task->state === TaskState::Done ? ($task->closed_at ?? now()) : null;
+            }
+            // Kanban (0.10.2) : une carte qui change de colonne perd son rang dans l'ancienne ; le glisser-déposer
+            // pose ensuite le nouveau rang (TaskBoard::move).
+            foreach (['track' => 'board_order_track', 'state' => 'board_order_state'] as $field => $order) {
+                if ($task->exists && $task->isDirty($field) && ! $task->isDirty($order)) {
+                    $task->{$order} = null;
+                }
             }
         });
 
@@ -126,6 +134,12 @@ class Task extends Model
     public function timeEntries(): HasMany
     {
         return $this->hasMany(TimeEntry::class);
+    }
+
+    /** Chrono ouvert (en marche ou en pause) de la tâche, affiché sur sa carte (0.10.2). Un seul par tâche (TimeTracker::start). */
+    public function openTimer(): HasOne
+    {
+        return $this->hasOne(TimeEntry::class)->whereNull('ended_at')->where('source', 'chrono')->latest('started_at');
     }
 
     /** Touch time : somme des saisies terminées (time_entries_sum_minutes si chargé par withSum). */

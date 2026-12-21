@@ -1,7 +1,11 @@
 {{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
      ⏱ saisit du temps, ✓ termine, ⧉ duplique, 🗑 supprime (après confirmation) ; glisser la déplace (kanban, semaine ;
-     dans la semaine, Ctrl ou Alt au dépôt = copie). --}}
-<article wire:key="task-{{ $task->id }}" @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen()])
+     dans la semaine, Ctrl ou Alt au dépôt = copie). Chrono ouvert (0.10.2) : carte marquée, durée qui avance, ⏸ / ▶ et ⏹.
+     $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau). --}}
+@php($timer = $task->openTimer)
+<article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
+         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused()])
+         @if ($sortable ?? false) x-bind:class="{ 'gt-card-drop-before': over && before === {{ $task->id }} }" @endif
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
         <span class="gt-card-name">{{ $task->name }}</span>
@@ -15,6 +19,18 @@
             @endif
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
+            @if ($timer)
+                <span class="gt-card-chrono" title="{{ $timer->isPaused() ? 'Chrono en pause' : 'Chrono en marche depuis '.$timer->started_at->timezone(config('app.timezone'))->format('H:i') }}"
+                      @unless ($timer->isPaused())
+                          x-data="{ s: {{ $timer->activeSeconds() }}, t0: Date.now(), now: Date.now(), i: null,
+                                    init() { this.i = setInterval(() => this.now = Date.now(), 20000) }, destroy() { clearInterval(this.i) },
+                                    get label() { const m = Math.floor((this.s + (this.now - this.t0) / 1000) / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') } }"
+                      @endunless>
+                    <span class="gt-card-chrono-dot" aria-hidden="true"></span>
+                    {{ $timer->isPaused() ? 'En pause' : 'Chrono' }}
+                    <span @unless ($timer->isPaused()) x-text="label" @endunless>{{ \App\Support\Duration::format($timer->elapsedMinutes()) }}</span>
+                </span>
+            @endif
             @if ($task->planned_minutes)
                 <span @class(['gt-card-tt', 'gt-card-tt-over' => (int) $task->time_entries_sum_minutes > $task->planned_minutes]) title="Temps réalisé / temps prévu">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }} / {{ \App\Support\Duration::format($task->planned_minutes) }}</span>
             @elseif ($task->time_entries_sum_minutes)
@@ -23,11 +39,24 @@
         </span>
     </button>
     <span class="gt-card-tools">
-        @if ($task->state->isOpen())
-            <button type="button" class="gt-card-btn" title="Démarrer le chrono" aria-label="Démarrer le chrono sur « {{ $task->name }} »"
-                    wire:click="startTimer({{ $task->id }})">
-                <x-filament::icon icon="heroicon-m-play" />
+        @if ($timer)
+            <button type="button" class="gt-card-btn gt-card-timer-btn" title="{{ $timer->isPaused() ? 'Reprendre le chrono' : 'Mettre le chrono en pause' }}"
+                    aria-label="{{ $timer->isPaused() ? 'Reprendre' : 'Mettre en pause' }} le chrono de « {{ $task->name }} »"
+                    wire:click="toggleTimer({{ $task->id }})">
+                <x-filament::icon :icon="$timer->isPaused() ? 'heroicon-m-play' : 'heroicon-m-pause'" />
             </button>
+            <button type="button" class="gt-card-btn gt-card-timer-btn" title="Arrêter le chrono" aria-label="Arrêter le chrono de « {{ $task->name }} »"
+                    wire:click="$dispatch('gap-timer-stop', { entry: {{ $timer->id }} })">
+                <x-filament::icon icon="heroicon-m-stop" />
+            </button>
+        @endif
+        @if ($task->state->isOpen())
+            @unless ($timer)
+                <button type="button" class="gt-card-btn" title="Démarrer le chrono" aria-label="Démarrer le chrono sur « {{ $task->name }} »"
+                        wire:click="startTimer({{ $task->id }})">
+                    <x-filament::icon icon="heroicon-m-play" />
+                </button>
+            @endunless
             <button type="button" class="gt-card-btn" title="Saisir du temps" aria-label="Saisir du temps sur « {{ $task->name }} »"
                     wire:click="mountAction('logTime', { task: {{ $task->id }} })">
                 <x-filament::icon icon="heroicon-m-clock" />

@@ -5,6 +5,7 @@ namespace App\Filament\Pages\Concerns;
 use App\Enums\TaskState;
 use App\Filament\Support\TaskForm;
 use App\Filament\Support\TimeActions;
+use App\Livewire\RunningTimer;
 use App\Models\Task;
 use App\Services\Time\TimeTracker;
 use Filament\Actions\Action;
@@ -14,12 +15,14 @@ use Livewire\Attributes\On;
 
 /**
  * Pages de tâches hors du tableau (kanban, semaine, terminées) : une carte ouvre la fiche dans une fenêtre
- * (mountAction('editTask', { task: id })), son bouton ✓ la termine, ⧉ la duplique (duplicateTask), la corbeille la
+ * (mountAction('editTask', { task: id })), ▶ démarre son chrono (ensuite ⏸ / ▶ toggleTimer, ⏹ = événement
+ * gap-timer-stop vers RunningTimer), son bouton ✓ la termine, ⧉ la duplique (duplicateTask), la corbeille la
  * supprime (deleteTask), et la page se redessine après une saisie rapide.
  */
 trait EditsTasks
 {
     #[On('gap-task-saved')]
+    #[On('gap-timer-changed')]
     public function refreshTasks(): void
     {
         // Le simple aller-retour redessine la page.
@@ -42,7 +45,19 @@ trait EditsTasks
     public function startTimer(int $task): void
     {
         TimeActions::start(Task::findOrFail($task));
-        $this->dispatch('gap-timer-changed');
+        $this->dispatch('gap-timer-changed')->to(RunningTimer::class); // la page se redessine déjà elle-même
+    }
+
+    /** Pause ou reprise du chrono ouvert de la tâche, depuis sa carte (0.10.2). L'arrêt passe par la barre du haut (RunningTimer). */
+    public function toggleTimer(int $task): void
+    {
+        $entry = Task::findOrFail($task)->openTimer;
+        if (! $entry) {
+            return;
+        }
+        $tracker = app(TimeTracker::class);
+        $entry->isPaused() ? $tracker->resume($entry) : $tracker->pause($entry);
+        $this->dispatch('gap-timer-changed')->to(RunningTimer::class); // la page se redessine déjà elle-même
     }
 
     public function logTimeAction(): Action

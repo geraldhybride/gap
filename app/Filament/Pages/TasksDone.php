@@ -57,7 +57,7 @@ class TasksDone extends Page
     protected function getViewData(): array
     {
         $days = array_key_exists($this->days, self::PERIODS) ? $this->days : 30;
-        $tasks = Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes')
+        $tasks = Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')
             ->where('state', TaskState::Done)
             ->where('closed_at', '>=', now()->subDays($days)->startOfDay())
             ->orderByDesc('closed_at')->get();

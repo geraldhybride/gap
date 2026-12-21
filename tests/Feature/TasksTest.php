@@ -18,6 +18,7 @@ use App\Filament\Resources\TaskOptions\Pages\ManageTaskOptions;
 use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Filament\Support\TaskForm;
 use App\Livewire\QuickTask;
+use App\Livewire\RunningTimer;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmClient;
@@ -195,6 +196,52 @@ class TasksTest extends TestCase
 
         $page->call('moveTo', $task->id, 'pas-une-date');
         $this->assertSame(TaskTrack::ToPlan, $task->fresh()->track);
+    }
+
+    public function test_kanban_cards_are_ordered_by_drag_and_drop(): void
+    {
+        $this->signIn();
+        $a = Task::create(['name' => 'Carte A', 'track' => TaskTrack::Inbox, 'due_on' => '2026-12-01']);
+        $b = Task::create(['name' => 'Carte B', 'track' => TaskTrack::Inbox, 'due_on' => '2026-12-02']);
+        $c = Task::create(['name' => 'Carte C', 'track' => TaskTrack::Inbox, 'due_on' => '2026-12-03']);
+        $d = Task::create(['name' => 'Carte D', 'track' => TaskTrack::ToPlan]);
+
+        $page = Livewire::test(TaskBoard::class, ['by' => 'suivi'])->assertSeeInOrder(['Carte A', 'Carte B', 'Carte C']);
+
+        // C remonte en tête de sa colonne.
+        $page->call('move', $c->id, 'inbox', [$c->id, $a->id, $b->id])->assertSeeInOrder(['Carte C', 'Carte A', 'Carte B']);
+        $this->assertSame(1, $c->fresh()->board_order_track);
+
+        // D arrive de « À planifier » entre A et B ; une carte d'une autre colonne glissée dans la liste est ignorée.
+        $page->call('move', $d->id, 'inbox', [$c->id, $a->id, $d->id, 999, $b->id])->assertSeeInOrder(['Carte C', 'Carte A', 'Carte D', 'Carte B']);
+        $this->assertSame(TaskTrack::Inbox, $d->fresh()->track);
+        $this->assertSame([1, 2, 3, 4], [$c->fresh()->board_order_track, $a->fresh()->board_order_track, $d->fresh()->board_order_track, $b->fresh()->board_order_track]);
+
+        // Changée de colonne par la fiche : perd son rang ; l'ordre Par état est indépendant.
+        $a->update(['track' => TaskTrack::ToPlan]);
+        $this->assertNull($a->fresh()->board_order_track);
+        $this->assertNull($c->fresh()->board_order_state);
+    }
+
+    public function test_a_card_shows_its_open_timer_with_pause_and_stop(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Maquette', 'track' => TaskTrack::Inbox]);
+
+        $page = Livewire::test(TaskBoard::class, ['by' => 'suivi'])->assertSee('Démarrer le chrono sur « Maquette »')->assertDontSee('class="gt-card-chrono"', false);
+        $page->call('startTimer', $task->id)->assertSee('class="gt-card-chrono"', false)->assertSee('Mettre en pause le chrono de « Maquette »')
+            ->assertSee('Arrêter le chrono de « Maquette »')->assertDontSee('Démarrer le chrono sur « Maquette »');
+
+        $page->call('toggleTimer', $task->id)->assertSee('En pause')->assertSee('Reprendre le chrono de « Maquette »');
+        $this->assertTrue($task->openTimer()->first()->isPaused());
+        $page->call('toggleTimer', $task->id);
+        $this->assertFalse($task->openTimer()->first()->isPaused());
+
+        // ⏹ : événement vers la barre du haut, qui arrête le chrono.
+        $entry = $task->openTimer()->first();
+        Livewire::test(RunningTimer::class)->dispatch('gap-timer-stop', entry: $entry->id);
+        $this->assertNotNull($entry->fresh()->ended_at);
+        Livewire::test(TaskBoard::class, ['by' => 'suivi'])->assertDontSee('class="gt-card-chrono"', false)->assertSee('Démarrer le chrono sur « Maquette »');
     }
 
     public function test_a_task_card_is_duplicated_without_its_time(): void
