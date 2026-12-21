@@ -115,8 +115,18 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   (`DashboardCards::PINNED`, hors personnalisation), bandeau `filament.gap.tasks.commitments-banner` sous les onglets
   Tâches, section « Engagement client » de la fiche (`TaskForm::commitmentSection()`), drapeau et compte à rebours sur
   les cartes, capacité et « Promis » en tête des jours de la Semaine, réglages dans Réglages › Tâches. Claude :
-  `promis_au_client_le` et `engagement` dans les tâches. Tests `CommitmentsTest`. À venir (0.12.x) : date réaliste avant
-  de promettre, notifications, outil `charge_engagements`, mesure des engagements tenus.
+  `promis_au_client_le` et `engagement` dans les tâches. Tests `CommitmentsTest`.
+- Engagements 0.12.1 : **date réaliste** `CommitmentPlanner::advise(minutes, date, taskId, saisi)` (simulation en
+  mémoire, rien d'enregistré) = première date où la nouvelle promesse tient SANS rendre intenable un autre engagement
+  (`breaks`) NI aggraver un engagement déjà en alerte (`worsens`), sur 180 jours ; affichée sous « Promis au client le »
+  (`TaskForm::advice()`, rouge si la date choisie pose problème ; avertit, ne bloque pas). **Mesure**
+  `App\Services\Commitments\Track` (180 jours) : `record()` = tenus (closed_at ≤ date promise), tenus sans report,
+  retard moyen, reports ; `estimates()` = temps saisi ÷ temps prévu des tâches terminées ; `factor()` (≥ 5 tâches,
+  entre 1 et 3, réglage `commitments.calibrate`, interrupteur dans Réglages › Tâches) multiplie le temps prévu dans
+  `CommitmentPlanner::remaining()`. Bilan en bas de Tâches › Engagements. **Notifications** (`Reminders`) : type
+  `commitments` (point du matin 8 h-11 h : J-7, J-3, J-1, jour J, à commencer aujourd'hui) et `commitment_alert`
+  (engagement intenable ou dépassé, 7 h-21 h, une fois par tâche, niveau et date promise). **Outil Claude**
+  `charge_engagements` (lecture seule ; avec `temps_prevu` et `date` : conseil de date).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

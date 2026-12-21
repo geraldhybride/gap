@@ -2053,3 +2053,11 @@ html.dark .gc-bar { background: var(--gray-800); }
 .gt-day-promised { display: flex; gap: .3rem; align-items: flex-start; margin: 0 .25rem .5rem; padding: .3rem .5rem; border-radius: .5rem; background: var(--gray-900); color: #fff; font-size: .72rem; font-weight: 600; line-height: 1.3; }
 .gt-day-promised svg { flex: none; width: .85rem; height: .85rem; margin-top: .05rem; }
 html.dark .gt-day-promised { background: var(--gray-100); color: var(--gray-900); }
+
+/* 0.12.1 : bilan des engagements tenus (Tâches › Engagements) */
+.gc-record { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.gc-record > div { display: flex; flex-direction: column; gap: .15rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--gray-50); }
+.dark .gc-record > div { background: rgba(255, 255, 255, .04); }
+.gc-record strong { font-size: 1.35rem; font-weight: 600; }
+.gc-record span { font-size: .8rem; color: var(--gray-500); }
+.gc-record .is-bad strong { color: var(--danger-600); }

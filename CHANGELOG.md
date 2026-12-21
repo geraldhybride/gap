@@ -2,6 +2,28 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.1 — 22 décembre 2026 à 1 h 00
+
+### Ajouts
+- **Avant de promettre : la date tenable.** Dans la fiche d'une tâche, dès que le temps prévu est rempli, GAP donne la
+  première date que vous pouvez promettre sans rendre intenable un autre engagement ni aggraver un engagement déjà en
+  alerte. Si la date choisie pose problème, la ligne passe en rouge et dit pourquoi (capacité manquante, engagements
+  qu'elle ferait basculer ou aggraverait).
+- **Notifications sur le téléphone** : un point des engagements chaque matin (dates promises à J-7, J-3, J-1 et le
+  jour même, engagements à commencer aujourd'hui au plus tard), et une alerte dès qu'un engagement devient intenable
+  ou dépasse sa date (de 7 h à 21 h). Les deux se coupent dans Réglages › Mobile et notifications.
+- **Bilan des engagements** en bas de Tâches › Engagements : sur 180 jours, engagements tenus, tenus sans report, en
+  retard (avec le retard moyen), reports de date, et temps réel face au temps prévu.
+- **Correction des estimations** : dès 5 tâches terminées avec un temps prévu, si vous dépassez vos estimations (par
+  exemple de 40 %), le reste à faire des engagements en tient compte. Jamais moins que le temps prévu. Interrupteur
+  dans Réglages › Tâches.
+- **Claude** : nouvel outil « charge_engagements » pour faire le point depuis claude.ai, et demander quelle date
+  promettre pour un temps prévu donné.
+
+### Technique
+- `CommitmentPlanner::advise()`, `App\Services\Commitments\Track`, `TaskForm::advice()`, types de notification
+  `commitments` et `commitment_alert`, outil `ChargeEngagementsTool`. Tests dans `CommitmentsTest`.
+
 ## 0.12.0 — 22 décembre 2026 à 0 h 05
 
 ### Ajouts

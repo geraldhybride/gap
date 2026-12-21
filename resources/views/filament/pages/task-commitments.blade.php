@@ -90,6 +90,27 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section heading="Bilan des 180 derniers jours" description="Engagements terminés : tenus, en retard, reportés ; temps réel face au temps prévu" icon="heroicon-o-trophy">
+        @if ($record['total'] === 0)
+            <p class="gc-sub">Aucun engagement terminé pour l'instant. Le bilan se remplit à chaque tâche promise que vous terminez.</p>
+        @else
+            <div class="gc-record">
+                <div><strong>{{ $record['kept'] }} / {{ $record['total'] }}</strong><span>tenus ({{ round($record['kept'] / $record['total'] * 100) }} %)</span></div>
+                <div><strong>{{ $record['kept_first'] }}</strong><span>tenus sans report</span></div>
+                <div @class(['is-bad' => $record['late'] > 0])><strong>{{ $record['late'] }}</strong><span>en retard{{ $record['average_delay'] !== null ? ', '.str_replace('.', ',', (string) $record['average_delay']).' j en moyenne' : '' }}</span></div>
+                <div><strong>{{ $record['postponements'] }}</strong><span>report(s) de date</span></div>
+            </div>
+        @endif
+        <p class="gc-sub" style="margin-top: .75rem">
+            @if ($estimates['ratio'] === null)
+                Estimations : {{ $estimates['tasks'] }} tâche(s) terminée(s) avec un temps prévu, il en faut 5 pour mesurer l'écart.
+            @else
+                Estimations : le temps réel fait {{ round($estimates['ratio'] * 100) }} % du temps prévu ({{ $estimates['tasks'] }} tâches).
+                {{ $factor > 1 ? 'Le reste à faire des engagements est corrigé (×'.str_replace('.', ',', (string) $factor).').' : 'Aucune correction appliquée.' }}
+            @endif
+        </p>
+    </x-filament::section>
+
     @if ($toQualify->isNotEmpty())
         <x-filament::section heading="À qualifier ({{ $toQualify->count() }})" description="Tâches qui avaient une échéance avant la 0.12.0 : engagement envers le client, ou simple jour prévu ?" icon="heroicon-o-question-mark-circle">
             <div class="gc-scroll">

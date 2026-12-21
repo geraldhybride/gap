@@ -3,6 +3,7 @@
 namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\AgendaTool;
+use App\Mcp\Tools\ChargeEngagementsTool;
 use App\Mcp\Tools\CreerDemandeTool;
 use App\Mcp\Tools\CreerTacheTool;
 use App\Mcp\Tools\DeposerCompteRenduTool;
@@ -33,7 +34,8 @@ class GapServer extends Server
 
         Lecture : « lister_taches » (vues aujourdhui, retard, semaine, ouvertes, terminees ; filtre client), puis
         « fiche_tache » avec son tache_id ; « lister_clients » ; « temps_passe » (semaine, mois, année, par client) ;
-        « agenda » (rendez-vous de Google Agenda).
+        « agenda » (rendez-vous de Google Agenda) ; « charge_engagements » (dates promises aux clients : tenables ou
+        non, heures de trop, et, avec un temps prévu, quelle date promettre).
         Écriture : « creer_tache » (Inbox par défaut), « modifier_tache » (etat = done pour terminer), « saisir_temps »
         (durée « 1h30 », facturable selon le client), « deposer_compte_rendu » (agents). Chaque écriture est notée au
         journal de GAP : un agent (tâche planifiée) donne toujours son nom dans le paramètre « agent », et le
@@ -51,6 +53,7 @@ class GapServer extends Server
         ListerClientsTool::class,
         TempsPasseTool::class,
         AgendaTool::class,
+        ChargeEngagementsTool::class,
         CreerTacheTool::class,
         ModifierTacheTool::class,
         SaisirTempsTool::class,

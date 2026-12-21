@@ -28,6 +28,25 @@
         @error('hoursPerDay')<p class="gts-error">{{ $message }}</p>@enderror
         @error('productionShare')<p class="gts-error">{{ $message }}</p>@enderror
         @error('margin')<p class="gts-error">{{ $message }}</p>@enderror
+
+        <label class="gts-row" style="margin-top: 1rem">
+            <input type="checkbox" @checked($calibrate) wire:click="toggleCalibration">
+            <span>Corriger mes estimations avec mon temps réel</span>
+        </label>
+        <p class="gts-note">
+            @if ($estimates['ratio'] === null)
+                Pas encore assez de tâches terminées avec un temps prévu ({{ $estimates['tasks'] }} sur les 180 derniers jours, {{ $minTasks }} au moins) : aucune correction pour l'instant.
+            @else
+                Sur {{ $estimates['tasks'] }} tâches terminées en 180 jours, le temps réel fait {{ round($estimates['ratio'] * 100) }} % du temps prévu.
+                @if ($factor > 1)
+                    Le reste à faire des engagements est multiplié par {{ str_replace('.', ',', (string) $factor) }}.
+                @elseif ($calibrate)
+                    Vous tenez vos estimations : aucune correction (elle ne descend jamais sous le temps prévu).
+                @else
+                    Correction coupée : le temps prévu est pris tel quel.
+                @endif
+            @endif
+        </p>
     </x-filament::section>
 
     <x-filament::section heading="Vue Semaine" icon="heroicon-o-calendar-days">

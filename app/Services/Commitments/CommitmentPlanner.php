@@ -13,7 +13,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Calcul commun de la charge des engagements (0.12.0). Un engagement = une tâche ouverte qui a une date promise au
- * client (promised_on) ; son reste à faire = temps prévu − temps déjà saisi.
+ * client (promised_on) ; son reste à faire = temps prévu × facteur de correction des estimations (Track::factor(),
+ * 0.12.1) − temps déjà saisi.
  *
  * - Capacité : chaque jour ouvré (lundi-vendredi, plus le week-end s'il est affiché dans la Semaine, hors jours fériés) à partir
  *   d'aujourd'hui donne Capacity::dayMinutes() selon ses rendez-vous de Google Agenda (hors créneaux des tâches et
@@ -31,6 +32,9 @@ use Illuminate\Support\Collection;
 final class CommitmentPlanner
 {
     private static ?self $current = null;
+
+    /** Jours explorés pour trouver la première date tenable. */
+    public const ADVICE_DAYS = 180;
 
     /** @var array<int, array{task: Task, remaining: int, level: CommitmentLevel, slack: int, days_left: int, latest_start: ?CarbonImmutable, start_late: bool}> */
     public array $items = [];
@@ -50,13 +54,13 @@ final class CommitmentPlanner
     public static function forget(): void
     {
         self::$current = null;
+        Track::forget();
     }
 
     public static function build(CarbonImmutable $today): self
     {
         $plan = new self($today);
-        $tasks = Task::query()->open()->whereNotNull('promised_on')->with('client')->withSum('timeEntries', 'minutes')
-            ->orderBy('promised_on')->orderBy('id')->get();
+        $tasks = self::commitments();
 
         $last = $tasks->max(fn (Task $t) => $t->promised_on)?->max($today) ?? $today;
         $plan->capacity = self::capacity($today, $last->addWeeks(6));
@@ -65,6 +69,79 @@ final class CommitmentPlanner
         $plan->schedule($tasks);
 
         return $plan;
+    }
+
+    /** @return Collection<int, Task> engagements ouverts, par date promise */
+    private static function commitments(): Collection
+    {
+        return Task::query()->open()->whereNotNull('promised_on')->with('client')->withSum('timeEntries', 'minutes')
+            ->orderBy('promised_on')->orderBy('id')->get();
+    }
+
+    /**
+     * Avant de promettre (0.12.1) : pour un engagement de $plannedMinutes (déjà $loggedMinutes de saisis), la première
+     * date tenable qui ne rend intenable aucun autre engagement et n'aggrave pas ceux déjà en alerte, et, pour la date
+     * $date demandée, son niveau, les engagements qu'elle ferait basculer (breaks) et ceux qu'elle aggraverait
+     * (worsens). $taskId : la tâche modifiée (remplacée dans le calcul).
+     *
+     * @return array{earliest: ?CarbonImmutable, earliest_level: ?CommitmentLevel, level: ?CommitmentLevel, breaks: list<Task>, worsens: list<Task>, missing: int}
+     */
+    public static function advise(int $plannedMinutes, ?CarbonImmutable $date, ?int $taskId = null, int $loggedMinutes = 0, ?CarbonImmutable $today = null): array
+    {
+        $today ??= CarbonImmutable::today();
+        $others = self::commitments()->reject(fn (Task $t) => $taskId !== null && $t->id === $taskId)->values();
+        $last = $others->max(fn (Task $t) => $t->promised_on)?->max($today) ?? $today;
+        $horizon = $last->max($date ?? $today)->max($today->addDays(self::ADVICE_DAYS))->addWeeks(6);
+        $capacity = self::capacity($today, $horizon);
+
+        $base = new self($today);
+        $base->capacity = $capacity;
+        $base->assess($others);
+        $alreadyAlert = collect($base->items)->filter(fn (array $i) => $i['level']->isAlert())->map(fn (array $i) => $i['slack'])->all();
+
+        $virtual = new Task;
+        $virtual->setAttribute('id', $taskId ?? 0);
+        $virtual->setAttribute('planned_minutes', $plannedMinutes);
+        $virtual->setAttribute('time_entries_sum_minutes', $loggedMinutes);
+
+        $try = function (CarbonImmutable $day) use ($today, $capacity, $others, $virtual, $alreadyAlert): array {
+            $virtual->setAttribute('promised_on', $day);
+            $tasks = $others->push($virtual)->sortBy([['promised_on', 'asc'], ['id', 'asc']])->values();
+            $others->pop();
+            $plan = new self($today);
+            $plan->capacity = $capacity;
+            $plan->assess($tasks);
+            $mine = $plan->items[$virtual->id];
+            $others = collect($plan->items)->reject(fn (array $i, int $id) => $id === $virtual->id);
+            $breaks = $others->filter(fn (array $i, int $id) => $i['level']->isAlert() && ! array_key_exists($id, $alreadyAlert))
+                ->pluck('task')->values()->all();
+            $worsens = $others->filter(fn (array $i, int $id) => array_key_exists($id, $alreadyAlert)
+                && $i['level'] !== CommitmentLevel::Overdue && $i['slack'] < $alreadyAlert[$id])
+                ->pluck('task')->values()->all();
+
+            return ['level' => $mine['level'], 'breaks' => $breaks, 'worsens' => $worsens, 'missing' => max(0, -$mine['slack'])];
+        };
+
+        $earliest = $earliestLevel = null;
+        for ($day = $today; $day->lessThanOrEqualTo($today->addDays(self::ADVICE_DAYS)); $day = $day->addDay()) {
+            $result = $try($day);
+            if (! $result['level']->isAlert() && $result['breaks'] === [] && $result['worsens'] === []) {
+                $earliest = $day;
+                $earliestLevel = $result['level'];
+                break;
+            }
+        }
+
+        $asked = $date ? $try($date) : null;
+
+        return [
+            'earliest' => $earliest,
+            'earliest_level' => $earliestLevel,
+            'level' => $asked['level'] ?? null,
+            'breaks' => $asked['breaks'] ?? [],
+            'worsens' => $asked['worsens'] ?? [],
+            'missing' => $asked['missing'] ?? 0,
+        ];
     }
 
     /** @return array<string, int> */
@@ -112,7 +189,7 @@ final class CommitmentPlanner
 
     public static function remaining(Task $task): int
     {
-        return max(0, (int) $task->planned_minutes - (int) $task->time_entries_sum_minutes);
+        return max(0, (int) ceil((int) $task->planned_minutes * Track::factor()) - (int) $task->time_entries_sum_minutes);
     }
 
     /** @param  Collection<int, Task>  $tasks  triées par date promise */

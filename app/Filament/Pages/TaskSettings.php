@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Services\Commitments\Capacity;
+use App\Services\Commitments\Track;
 use App\Support\Duration;
 use App\Support\WeekDays;
 use BackedEnum;
@@ -55,6 +56,14 @@ class TaskSettings extends Page
         Notification::make()->success()->title('Capacité enregistrée : '.Duration::format(Capacity::dailyMinutes(), '0 min').' de production par jour ouvré')->send();
     }
 
+    /** Correction des estimations (0.12.1) : le rapport temps réel / temps prévu corrige le reste à faire. */
+    public function toggleCalibration(): void
+    {
+        $on = ! Track::calibrationEnabled();
+        Track::setCalibration($on);
+        Notification::make()->success()->title($on ? 'Correction des estimations activée' : 'Correction des estimations coupée')->send();
+    }
+
     public function toggleWeekendDay(string $day): void
     {
         if (! array_key_exists($day, WeekDays::WEEKEND)) {
@@ -75,6 +84,10 @@ class TaskSettings extends Page
 
         return [
             'daily' => Duration::format(Capacity::dailyMinutes(), '0 min'),
+            'calibrate' => Track::calibrationEnabled(),
+            'estimates' => Track::estimates(),
+            'factor' => Track::factor(),
+            'minTasks' => Track::MIN_TASKS,
             'days' => collect(WeekDays::WEEKEND)->map(fn (array $d, string $key) => ['label' => $d[0], 'on' => in_array($key, $weekend, true)])->all(),
         ];
     }

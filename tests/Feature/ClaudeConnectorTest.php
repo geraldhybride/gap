@@ -117,7 +117,7 @@ class ClaudeConnectorTest extends TestCase
             ->assertOk()->assertJsonPath('result.serverInfo.name', 'GAP')->assertJsonPath('result.serverInfo.version', AppVersion::number());
 
         $tools = collect($this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all();
-        $this->assertSame(['agenda', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
+        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
 
         $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Rappeler Carole']]], $bearer)->assertOk();
         $log = ActivityLog::query()->sole();
@@ -171,7 +171,7 @@ class ClaudeConnectorTest extends TestCase
         ])->assertOk()->json('access_token');
         $this->app['auth']->forgetGuards();
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->assertCount(11, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->assertCount(12, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
         $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
         $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
 

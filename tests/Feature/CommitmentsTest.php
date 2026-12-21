@@ -9,12 +9,19 @@ use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\TaskCommitments;
 use App\Filament\Pages\TaskSettings;
 use App\Filament\Pages\TaskWeek;
+use App\Filament\Support\TaskForm;
+use App\Mcp\Servers\GapServer;
+use App\Mcp\Tools\ChargeEngagementsTool;
 use App\Models\CalendarEvent;
 use App\Models\Client;
+use App\Models\PushSubscription;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Services\Commitments\Capacity;
 use App\Services\Commitments\CommitmentPlanner;
+use App\Services\Commitments\Track;
+use App\Services\Push\PushSender;
+use App\Services\Push\Reminders;
 use App\Support\DashboardCards;
 use App\Support\FrenchHolidays;
 use Carbon\CarbonImmutable;
@@ -218,5 +225,135 @@ class CommitmentsTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertSame(168, Capacity::dailyMinutes()); // 8 h × 0,50 × 0,70
+    }
+
+    // ---- 0.12.1 : date réaliste, correction des estimations, bilan, notifications, outil Claude ----
+
+    public function test_advice_gives_the_earliest_tenable_date_and_what_a_date_would_break(): void
+    {
+        $friday = $this->commit('Livraison vendredi', 4, 400); // 400 pour 500 de capacité d'ici vendredi
+
+        // 3 h de plus : le premier jour où tout tient est le lundi suivant (580 dus pour 600 de capacité), serré.
+        $advice = CommitmentPlanner::advise(180, CarbonImmutable::parse('2027-01-06'));
+        $this->assertSame('2027-01-11', $advice['earliest']->toDateString());
+        $this->assertSame(CommitmentLevel::Tight, $advice['earliest_level']);
+        $this->assertSame(CommitmentLevel::Ok, $advice['level'], 'Mercredi : 180 pour 300 de capacité, la nouvelle tient…');
+        $this->assertSame(['Livraison vendredi'], collect($advice['breaks'])->pluck('name')->all(), 'Et vendredi devient intenable.');
+        $this->assertSame(0, Task::query()->where('name', '')->count(), 'Simulation seulement : rien n\'est enregistré.');
+        $this->assertSame(CommitmentLevel::Ok, CommitmentPlanner::current()->item($friday)['level']);
+
+        $later = CommitmentPlanner::advise(180, CarbonImmutable::parse('2027-01-15'));
+        $this->assertFalse($later['level']->isAlert());
+        $this->assertSame([], $later['breaks']);
+
+        // Une tâche déjà engagée est remplacée dans le calcul, pas comptée deux fois.
+        $self = CommitmentPlanner::advise(400, CarbonImmutable::parse('2027-01-08'), $friday->id);
+        $this->assertSame('2027-01-07', $self['earliest']->toDateString());
+        $this->assertSame([], $self['breaks']);
+    }
+
+    public function test_a_new_promise_never_worsens_commitments_already_impossible(): void
+    {
+        $this->commit('Déjà intenable', 2, 400); // mercredi : 400 pour 300
+
+        $advice = CommitmentPlanner::advise(60, CarbonImmutable::parse('2027-01-05'));
+        $this->assertSame(['Déjà intenable'], collect($advice['worsens'])->pluck('name')->all(), 'Mardi passe avant et l\'aggrave.');
+        $this->assertSame([], $advice['breaks']);
+        // Après mercredi, elle ne l'aggrave plus : jeudi, 460 dus pour 400 de capacité, encore intenable ; vendredi, 460 pour 500.
+        $this->assertSame('2027-01-08', $advice['earliest']->toDateString());
+        $this->assertStringContainsString('elle aggrave « Déjà intenable », déjà intenable', TaskForm::advice(null, 60, CarbonImmutable::parse('2027-01-05'))['text']);
+    }
+
+    public function test_the_form_shows_the_advice_before_promising(): void
+    {
+        $this->commit('Livraison vendredi', 4, 400);
+        $line = TaskForm::advice(null, 180, CarbonImmutable::parse('2027-01-06'));
+        $this->assertSame('danger', $line['color']);
+        $this->assertSame('Attention, promesse intenable : elle rend intenable « Livraison vendredi ». Date tenable au plus tôt : lundi 11/01/2027 (serré).', $line['text']);
+
+        $this->assertSame(['text' => 'Date tenable au plus tôt : lundi 11/01/2027 (serré).', 'color' => 'gray'], TaskForm::advice(null, 180, null));
+        $this->assertSame('success', TaskForm::advice(null, 180, CarbonImmutable::parse('2027-01-15'))['color']);
+        $this->assertNull(TaskForm::advice(null, null, CarbonImmutable::parse('2027-01-15')), 'Sans temps prévu, pas de conseil.');
+
+        // Le formulaire porte la ligne de conseil.
+        $task = Task::create(['name' => 'Nouvelle demande']);
+        Livewire::test(TaskCommitments::class)->mountAction('editTask', ['task' => $task->id])
+            ->fillForm(['planned_minutes' => '3h', 'promised_on' => '2027-01-06'])->assertHasNoFormErrors();
+    }
+
+    public function test_estimates_are_corrected_by_the_real_time_and_the_record_is_kept(): void
+    {
+        $client = Client::create(['name' => 'Camping']);
+        foreach (range(1, 5) as $i) {
+            $task = Task::create(['name' => 'Fini '.$i, 'client_id' => $client->id, 'planned_minutes' => 60,
+                'promised_on' => $this->monday->subDays(10)->toDateString()]);
+            TimeEntry::create(['task_id' => $task->id, 'client_id' => $client->id, 'started_at' => $this->monday->subDays(12),
+                'ended_at' => $this->monday->subDays(12)->addMinutes(90), 'minutes' => 90]);
+            $this->travelTo($this->monday->subDays($i <= 3 ? 11 : 8)); // 3 tenus, 2 en retard de 2 j
+            $task->update(['state' => 'done']);
+            $this->travelTo($this->monday);
+        }
+        Task::query()->where('name', 'Fini 1')->sole()->commitmentChanges()->create(['old_promised_on' => '2026-12-20', 'new_promised_on' => '2026-12-25']);
+        CommitmentPlanner::forget();
+
+        $record = Track::record();
+        $this->assertSame(['total' => 5, 'kept' => 3, 'kept_first' => 2, 'late' => 2, 'average_delay' => 2.0, 'postponements' => 1], $record);
+        $this->assertSame(1.5, Track::factor(), '90 min réelles pour 60 prévues.');
+
+        $open = $this->commit('Ouvert', 4, 100);
+        $this->assertSame(150, CommitmentPlanner::current()->item($open)['remaining']);
+
+        Livewire::test(TaskCommitments::class)->assertSee('3 / 5')->assertSee('tenus sans report')->assertSee('2 j en moyenne')
+            ->assertSee('le temps réel fait 150 % du temps prévu');
+
+        Livewire::test(TaskSettings::class)->call('toggleCalibration');
+        $this->assertFalse(Track::calibrationEnabled());
+        $this->assertSame(100, CommitmentPlanner::current()->item($open)['remaining']);
+    }
+
+    public function test_morning_point_and_alerts_are_notified_once(): void
+    {
+        $sender = new class extends PushSender
+        {
+            public array $sent = [];
+
+            public function send(iterable $subscriptions, array $payload): int
+            {
+                $this->sent[] = $payload;
+
+                return 1;
+            }
+        };
+        $this->app->instance(PushSender::class, $sender);
+        PushSubscription::query()->create(['endpoint_hash' => 'h', 'endpoint' => 'https://push.example/x',
+            'public_key' => 'BPub', 'auth_token' => 'auth', 'device' => 'Android']);
+
+        $this->commit('Demain', 1, 60);
+        $this->commit('Trop gros', 4, 600);
+        $reminders = app(Reminders::class);
+
+        $this->assertSame(2, $reminders->run(), 'À 9 h : le point du matin et l\'alerte de « Trop gros ».');
+        $titles = array_column($sender->sent, 'title');
+        $this->assertContains('1 engagement en alerte', $titles);
+        $this->assertContains('Intenable : Trop gros', $titles);
+        $this->assertStringContainsString('Demain : Demain', collect($sender->sent)->firstWhere('title', '1 engagement en alerte')['body']);
+        $this->assertSame(0, $reminders->run(), 'Pas deux fois.');
+
+        $this->travelTo($this->monday->setTime(22, 0));
+        $this->commit('Autre trop gros', 2, 900);
+        CommitmentPlanner::forget();
+        $this->assertSame(0, $reminders->run(), 'Pas d\'alerte la nuit.');
+    }
+
+    public function test_claude_tool_gives_the_load_and_advice(): void
+    {
+        $user = $this->signIn();
+        $this->commit('Livraison vendredi', 4, 400);
+
+        GapServer::actingAs($user)->tool(ChargeEngagementsTool::class, [])
+            ->assertOk()->assertSee('Livraison vendredi')->assertSee('capacite_par_jour_ouvre');
+
+        GapServer::actingAs($user)->tool(ChargeEngagementsTool::class, ['temps_prevu' => '3h', 'date' => '06/01/2027'])
+            ->assertOk()->assertSee('11/01/2027')->assertSee('rendrait_intenables');
     }
 }

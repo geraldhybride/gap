@@ -18,6 +18,8 @@ class Notifier
     public const TYPES = [
         'due' => ['Échéance proche', 'Une tâche à heure fixe arrive dans 30 minutes.'],
         'late' => ['Tâches en retard', 'Chaque matin à 8 h, s\'il y a des tâches en retard (avec les tâches du jour).'],
+        'commitments' => ['Point des engagements', 'Chaque matin à 8 h : dates promises à J-7, J-3, J-1 et le jour même, engagements à commencer aujourd\'hui au plus tard.'],
+        'commitment_alert' => ['Engagement intenable', 'Dès qu\'un engagement devient intenable ou dépasse sa date promise (de 7 h à 21 h).'],
         'timer' => ['Chrono oublié', 'Le chrono tourne depuis plus de 4 heures, ou depuis la veille.'],
         'report' => ['Compte rendu d\'agent', 'Un agent ou Claude a déposé un compte rendu.'],
         'request' => ['Idée de Claude', 'Claude ou un agent a déposé une demande de fonctionnalité pour GAP.'],

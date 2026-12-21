@@ -2,18 +2,25 @@
 
 namespace App\Services\Push;
 
+use App\Enums\CommitmentLevel;
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Models\AgentReport;
 use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Services\Commitments\CommitmentPlanner;
+use App\Support\Duration;
 use Carbon\CarbonImmutable;
 
 /**
  * Rappels de GAP (0.7.0), vus par « notifications:envoyer » toutes les 5 minutes :
  * - due : tâche ouverte à heure fixe aujourd'hui, qui commence dans DUE_MINUTES minutes au plus ;
  * - late : chaque matin à partir de MORNING (jusqu'à MORNING_UNTIL), s'il y a des tâches en retard ;
- * - timer : chrono oublié (TimeEntry::isForgotten), une fois par chrono.
+ * - timer : chrono oublié (TimeEntry::isForgotten), une fois par chrono ;
+ * - commitments (0.12.1) : point du matin des engagements (dates promises à J-7, J-3, J-1 et le jour même, à
+ *   commencer aujourd'hui au plus tard, intenables et dépassés), une fois par jour ;
+ * - commitment_alert (0.12.1) : un engagement devient intenable ou dépasse sa date, une fois par engagement, niveau et
+ *   date promise (un report qui le rend tenable puis intenable de nouveau alerte encore), de 7 h à 21 h.
  * Le compte rendu d'agent part à son dépôt (report()), par la file d'attente.
  */
 class Reminders
@@ -30,7 +37,7 @@ class Reminders
     {
         $now ??= CarbonImmutable::now();
 
-        return $this->due($now) + $this->late($now) + $this->timer($now);
+        return $this->due($now) + $this->late($now) + $this->timer($now) + $this->commitments($now) + $this->commitmentAlerts($now);
     }
 
     private function due(CarbonImmutable $now): int
@@ -84,6 +91,71 @@ class Reminders
                 ? 'En pause depuis '.$entry->paused_at->setTimezone(config('app.timezone'))->format('d/m à H:i').' ('.$what.').'
                 : 'Il tourne depuis '.$entry->started_at->setTimezone(config('app.timezone'))->format('d/m à H:i').' ('.$what.').';
             $sent += (int) (bool) $this->notifier->notify('timer', 'timer:'.$entry->id, 'Chrono oublié ?', $body, '/');
+        }
+
+        return $sent;
+    }
+
+    public const ALERT_FROM = '07:00';
+
+    public const ALERT_UNTIL = '21:00';
+
+    /** J-x rappelés dans le point du matin. */
+    public const COUNTDOWN_DAYS = [7, 3, 1, 0];
+
+    private function commitments(CarbonImmutable $now): int
+    {
+        $time = $now->format('H:i');
+        if ($time < self::MORNING || $time >= self::MORNING_UNTIL || ! Notifier::isEnabled('commitments')) {
+            return 0;
+        }
+        $plan = CommitmentPlanner::build($now->startOfDay());
+        $lines = [];
+        $alerts = 0;
+        foreach ($plan->sorted() as $item) {
+            $task = $item['task'];
+            if ($item['level']->isAlert()) {
+                $alerts++;
+            }
+            $startToday = ! $item['start_late'] && $item['latest_start']?->isSameDay($now);
+            if (in_array($item['days_left'], self::COUNTDOWN_DAYS, true) || $startToday) {
+                $lines[] = ($startToday && ! in_array($item['days_left'], self::COUNTDOWN_DAYS, true)
+                    ? 'À commencer aujourd\'hui'
+                    : CommitmentPlanner::countdown($item['days_left'])).' : '.$task->name;
+            }
+        }
+        if ($lines === [] && $alerts === 0) {
+            return 0;
+        }
+        $title = $alerts > 0
+            ? ($alerts === 1 ? '1 engagement en alerte' : $alerts.' engagements en alerte')
+            : 'Engagements du jour';
+        $body = $lines === [] ? 'Intenables ou dépassés : à renégocier.' : implode(' · ', array_slice($lines, 0, 4))
+            .(count($lines) > 4 ? ' · et '.(count($lines) - 4).' autre(s)' : '');
+
+        return (int) (bool) $this->notifier->notify('commitments', 'commitments:'.$now->toDateString(), $title, $body, '/taches/engagements');
+    }
+
+    private function commitmentAlerts(CarbonImmutable $now): int
+    {
+        $time = $now->format('H:i');
+        if ($time < self::ALERT_FROM || $time >= self::ALERT_UNTIL || ! Notifier::isEnabled('commitment_alert')) {
+            return 0;
+        }
+        $sent = 0;
+        foreach (CommitmentPlanner::build($now->startOfDay())->sorted() as $item) {
+            if (! $item['level']->isAlert()) {
+                continue;
+            }
+            $task = $item['task'];
+            $promised = $task->promised_on->format('d/m');
+            $body = $item['level'] === CommitmentLevel::Overdue
+                ? 'Promis le '.$promised.', reste '.Duration::format($item['remaining'], '0 min').'. À livrer ou renégocier.'
+                : 'Promis le '.$promised.' : il manque '.Duration::format(-$item['slack']).' de capacité. À renégocier.';
+            $sent += (int) (bool) $this->notifier->notify('commitment_alert',
+                'commitment_alert:'.$task->id.':'.$item['level']->value.':'.$task->promised_on->toDateString(),
+                $item['level']->getLabel().' : '.$task->name, $body,
+                '/taches/engagements');
         }
 
         return $sent;

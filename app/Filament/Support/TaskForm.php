@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Enums\CommitmentLevel;
 use App\Enums\TaskOptionField;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
@@ -11,9 +12,11 @@ use App\Models\ClientNote;
 use App\Models\HmOrder;
 use App\Models\Task;
 use App\Models\TaskOption;
+use App\Models\TimeEntry;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Commitments\CommitmentPlanner;
 use App\Support\Duration;
+use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -27,6 +30,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -92,7 +96,7 @@ final class TaskForm
                     ->required(fn (Get $get) => (bool) $get('calendar_wanted')),
                 ...($full ? [
                     Select::make('when_id')->label('Quand')->options(fn () => TaskOption::choices(TaskOptionField::When))->native(false),
-                    TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')
+                    TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')->live(onBlur: true)
                         ->required(fn (Get $get) => filled($get('promised_on')))
                         ->validationMessages(['required' => 'Un engagement demande un temps prévu : sans lui, impossible de savoir s\'il est tenable.'])
                         ->formatStateUsing(fn ($state) => $state ? Duration::format((int) $state) : null)
@@ -143,7 +147,77 @@ final class TaskForm
                 Text::make(fn (Get $get) => self::commitmentLine($get('id')))
                     ->visible(fn (Get $get) => filled(self::commitmentLine($get('id'))))
                     ->columnSpanFull(),
+                Text::make(fn (Get $get) => self::adviceLine($get)['text'] ?? '')
+                    ->color(fn (Get $get) => self::adviceLine($get)['color'] ?? 'gray')
+                    ->weight(fn (Get $get) => (self::adviceLine($get)['color'] ?? null) === 'danger' ? FontWeight::Bold : null)
+                    ->visible(fn (Get $get) => filled(self::adviceLine($get)))
+                    ->columnSpanFull(),
             ]);
+    }
+
+    /** @var array<string, ?array{text: string, color: string}> conseils déjà calculés dans la requête */
+    private static array $advice = [];
+
+    /**
+     * Avant de promettre (0.12.1) : première date tenable compte tenu des autres engagements, et, pour la date
+     * choisie si elle a changé, alerte si elle est intenable ou rend intenables d'autres engagements.
+     *
+     * @return ?array{text: string, color: string}
+     */
+    public static function adviceLine(Get $get): ?array
+    {
+        return self::advice(
+            filled($get('id')) ? (int) $get('id') : null,
+            Duration::parse((string) $get('planned_minutes')),
+            filled($get('promised_on')) ? CarbonImmutable::parse(substr((string) $get('promised_on'), 0, 10)) : null,
+        );
+    }
+
+    /** @return ?array{text: string, color: string} */
+    public static function advice(?int $id, ?int $planned, ?CarbonImmutable $date): ?array
+    {
+        if (! $planned) {
+            return null;
+        }
+        $original = $id ? Task::query()->whereKey($id)->value('promised_on') : null;
+        $unchanged = $date && $original && substr((string) $original, 0, 10) === $date->toDateString()
+            && (int) Task::query()->whereKey($id)->value('planned_minutes') === $planned;
+        if ($unchanged) {
+            return null; // engagement déjà pris, sans changement : la ligne de niveau suffit
+        }
+
+        $key = implode('|', [$id, $planned, $date?->toDateString()]);
+        if (array_key_exists($key, self::$advice)) {
+            return self::$advice[$key];
+        }
+        $logged = $id ? (int) TimeEntry::query()->where('task_id', $id)->finished()->sum('minutes') : 0;
+        $advice = CommitmentPlanner::advise($planned, $date, $id, $logged);
+        $earliest = $advice['earliest']
+            ? 'Date tenable au plus tôt : '.$advice['earliest']->translatedFormat('l d/m/Y')
+                .($advice['earliest_level'] === CommitmentLevel::Tight ? ' (serré)' : '')
+            : 'Aucune date tenable dans les 6 mois : la charge actuelle est trop forte.';
+
+        if (! $date) {
+            return self::$advice[$key] = ['text' => $earliest.'.', 'color' => 'gray'];
+        }
+        $problems = [];
+        if ($advice['level']?->isAlert()) {
+            $problems[] = $advice['level'] === CommitmentLevel::Overdue
+                ? 'cette date est déjà passée'
+                : 'il manque '.Duration::format($advice['missing']).' de capacité d\'ici le '.$date->format('d/m/Y');
+        }
+        $names = fn (array $tasks) => collect($tasks)->take(3)->map(fn (Task $t) => '« '.$t->name.' »')->implode(', ')
+            .(count($tasks) > 3 ? ' et '.(count($tasks) - 3).' autre(s)' : '');
+        if ($advice['breaks'] !== []) {
+            $problems[] = 'elle rend intenable'.(count($advice['breaks']) > 1 ? 's' : '').' '.$names($advice['breaks']);
+        }
+        if ($advice['worsens'] !== []) {
+            $problems[] = 'elle aggrave '.$names($advice['worsens']).', déjà intenable'.(count($advice['worsens']) > 1 ? 's' : '');
+        }
+
+        return self::$advice[$key] = $problems === []
+            ? ['text' => 'Promesse tenable ('.$advice['level']->getLabel().'). '.$earliest.'.', 'color' => 'success']
+            : ['text' => 'Attention, promesse intenable : '.implode(' ; ', $problems).'. '.$earliest.'.', 'color' => 'danger'];
     }
 
     /** « Tenable · J-5 · à commencer au plus tard le 23/12 · reporté 2 fois » pour une tâche existante engagée. */
