@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.8 — 21 décembre 2026 à 16 h 13
+
+### Modifications
+- Semaine : les cartes rangées sous un jour n'affichent plus leur date, déjà donnée par la colonne ; l'heure reste
+  (« 14 h 30 »). Les colonnes « À planifier », « En retard » et « Sans date » gardent la date.
+- Semaine : un rendez-vous de Google Agenda tient sur une ligne, l'heure puis le nom, coupé par « … » s'il est trop
+  long ; le nom complet et le lieu s'affichent au survol.
+- Cartes de tâches terminées : 3 lignes, le nom (coupé par « … »), le client et le temps passé (sans le temps prévu),
+  puis les boutons.
+
 ## 0.10.7 — 21 décembre 2026 à 15 h 38
 
 ### Modifications

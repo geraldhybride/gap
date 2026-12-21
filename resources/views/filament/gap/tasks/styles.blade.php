@@ -10,12 +10,18 @@
     .gt-col-over { box-shadow: inset 0 0 0 2px var(--primary-400); }
     .gt-col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
     .gt-count { font-size: .8rem; color: var(--lb-muted); font-variant-numeric: tabular-nums; }
-    .gt-col-body { display: grid; gap: .4rem; }
+    .gt-col-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
     .gt-empty { font-size: .8rem; color: var(--lb-muted); text-align: center; padding: 1rem 0; margin: 0; }
-    .gt-card { position: relative; display: grid; gap: .15rem; padding: .45rem .3rem .3rem .6rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
+    .gt-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; padding: .45rem .3rem .3rem .6rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
     .gt-card[draggable="true"] { cursor: grab; }
     .gt-card-late { border-left-color: var(--danger-500); }
     .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
+    /* 0.10.8 : tâche terminée sur 3 lignes : nom ; client + temps ; boutons. */
+    .gt-card-done .gt-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal { display: none; }
+    .gt-card-done .gt-card-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+    .gt-card-done .gt-card-client, .gt-card-done .gt-card-tt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .gt-card-done .gt-card-tools { flex-basis: 100%; justify-content: flex-end; }
     .gt-card-done .gt-card-name { text-decoration: line-through; color: var(--lb-muted); }
     /* 0.10.7 : cartes compactes. Le bouton du nom couvre toute la carte (clic n'importe où = fiche) ; pied = infos + boutons, sur une ligne quand la place suffit. */
     .gt-card-main { min-width: 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .3rem 0 0; }
@@ -60,6 +66,10 @@
     .gt-card-cal-wait { color: var(--warning-600); }
     .gt-event { display: grid; gap: .1rem; padding: .45rem .65rem; border-radius: .75rem; border-left: 3px solid var(--primary-600);
         background: color-mix(in oklch, var(--primary-500) 8%, transparent); color: inherit; text-decoration: none; font-size: .8rem; }
+    /* 0.10.8 : rendez-vous sur une ligne, heure puis nom coupé par « … » ; le lieu passe dans l'infobulle. */
+    .gt-days .gt-event { display: flex; gap: .4rem; align-items: baseline; min-width: 0; white-space: nowrap; }
+    .gt-days .gt-event-time { flex: none; }
+    .gt-days .gt-event-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .gt-event:hover { background: color-mix(in oklch, var(--primary-500) 14%, transparent); }
     .gt-event-time { font-weight: 600; color: var(--primary-700); font-variant-numeric: tabular-nums; }
     .dark .gt-event-time { color: var(--primary-300); }

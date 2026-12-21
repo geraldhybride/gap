@@ -3,7 +3,8 @@
      dans la semaine, Ctrl ou Alt au dépôt = copie). Chrono ouvert (0.10.2) : carte marquée, durée qui avance, ⏸ / ▶ et ⏹.
      $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau).
      0.10.7 : nom sur toute la largeur, puis un pied avec les infos et la rangée de boutons ; le bouton du nom couvre
-     toute la carte (::after), seuls les boutons passent au-dessus. --}}
+     toute la carte (::after), seuls les boutons passent au-dessus. 0.10.8 : $hideDay (jours de la Semaine) = heure seule,
+     la date étant celle de la colonne. --}}
 @php($timer = $task->openTimer)
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
          @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused()])
@@ -15,7 +16,8 @@
     <div class="gt-card-foot">
         <span class="gt-card-meta">
             @if ($task->client)<span class="gt-card-client">{{ $task->client->name }}</span>@endif
-            @if ($task->dueLabel())<span class="gt-card-due">{{ $task->dueLabel() }}</span>@endif
+            @php($due = ($hideDay ?? false) ? $task->dueTimeLabel() : $task->dueLabel())
+            @if ($due)<span class="gt-card-due">{{ $due }}</span>@endif
             @if ($task->calendar_event_id)
                 <span class="gt-card-cal" title="Créneau dans Google Agenda"><x-filament::icon icon="heroicon-m-calendar" /> {{ \App\Support\Duration::format($task->calendar_minutes ?: 60) }}</span>
             @elseif ($task->calendar_wanted)
@@ -35,7 +37,7 @@
                     <span @unless ($timer->isPaused()) x-text="label" @endunless>{{ \App\Support\Duration::format($timer->elapsedMinutes()) }}</span>
                 </span>
             @endif
-            @if ($task->planned_minutes)
+            @if ($task->planned_minutes && $task->state->isOpen())
                 <span @class(['gt-card-tt', 'gt-card-tt-over' => (int) $task->time_entries_sum_minutes > $task->planned_minutes]) title="Temps réalisé / temps prévu">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }} / {{ \App\Support\Duration::format($task->planned_minutes) }}</span>
             @elseif ($task->time_entries_sum_minutes)
                 <span class="gt-card-tt" title="Temps réalisé">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>

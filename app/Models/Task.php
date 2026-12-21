@@ -213,6 +213,12 @@ class Task extends Model
     }
 
     /** « lun. 15/12 à 9 h 30 », « aujourd'hui », etc. */
+    /** Heure de l'échéance seule (« 14 h 30 »), pour les cartes rangées sous leur jour (Semaine, 0.10.8). */
+    public function dueTimeLabel(): ?string
+    {
+        return $this->due_time ? self::hour($this->due_time) : null;
+    }
+
     public function dueLabel(): ?string
     {
         if ($this->due_on === null) {

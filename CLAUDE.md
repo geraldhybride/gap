@@ -88,7 +88,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   Semaine, `moveTo/copyTo(id, jour, ordre)` (0 = place de la copie), rang `week_order` remis à vide si échéance ou
   suivi changent ; script commun `filament.gap.tasks.sortable` (`gapSortable()`), rangs par `Task::applyOrder()` ;
   0.10.7 : carte compacte, nom seul dans `.gt-card-main` (son `::after` couvre la carte : clic = fiche), pied
-  `.gt-card-foot` = `.gt-card-meta` + `.gt-card-tools` (z-index 1)).
+  `.gt-card-foot` = `.gt-card-meta` + `.gt-card-tools` (z-index 1) ; 0.10.8 : `$hideDay` des jours de la Semaine =
+  heure seule, `Task::dueTimeLabel()`).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

@@ -157,6 +157,17 @@ class TasksTest extends TestCase
             ->call('shift', 1)->assertSee('Semaine prochaine');
     }
 
+    public function test_week_day_cards_show_the_time_but_not_the_date(): void
+    {
+        $this->signIn();
+        $day = CarbonImmutable::today()->startOfWeek()->addDays(3);
+        $task = Task::create(['name' => 'Appel client', 'track' => TaskTrack::InProduction, 'due_on' => $day, 'due_time' => '14:30']);
+
+        Livewire::test(TaskWeek::class)
+            ->assertSeeHtml('<span class="gt-card-due">14 h 30</span>')
+            ->assertDontSeeHtml('<span class="gt-card-due">'.e($task->dueLabel()).'</span>');
+    }
+
     public function test_week_shows_working_days_unless_weekend_is_added(): void
     {
         $this->signIn();

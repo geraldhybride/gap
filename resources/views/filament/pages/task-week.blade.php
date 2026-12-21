@@ -74,14 +74,13 @@
                         @endif
                         <div class="gt-col-body">
                             @foreach ($day['events'] as $event)
-                                <a class="gt-event" href="{{ $event->html_link ?: '#' }}" target="_blank" rel="noopener" title="Ouvrir dans Google Agenda">
+                                <a class="gt-event" href="{{ $event->html_link ?: '#' }}" target="_blank" rel="noopener" title="{{ $event->timeLabel() }} {{ $event->summary }}{{ $event->location ? ' — '.$event->location : '' }} (ouvrir dans Google Agenda)">
                                     <span class="gt-event-time">{{ $event->timeLabel() }}</span>
                                     <span class="gt-event-name">{{ $event->summary }}</span>
-                                    @if ($event->location)<span class="gt-event-place">{{ $event->location }}</span>@endif
                                 </a>
                             @endforeach
                             @forelse ($day['tasks'] as $task)
-                                @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true, 'sortable' => true])
+                                @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true, 'sortable' => true, 'hideDay' => true])
                             @empty
                                 @if ($day['events']->isEmpty())<p class="gt-empty">—</p>@endif
                             @endforelse
