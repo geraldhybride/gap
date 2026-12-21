@@ -18,6 +18,7 @@ use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Calendar\CalendarSettings;
+use App\Services\Commitments\CommitmentPlanner;
 use App\Services\Time\TimeStats;
 use App\Services\Time\TimeTracker;
 use App\Support\DashboardCards;
@@ -123,7 +124,7 @@ class Dashboard extends BaseDashboard
     {
         $user = $this->user();
         $cards = [];
-        foreach (array_keys(DashboardCards::CARDS) as $key) {
+        foreach (array_diff(array_keys(DashboardCards::CARDS), DashboardCards::PINNED) as $key) {
             $cards[$key] = [
                 'label' => DashboardCards::label($key),
                 'description' => DashboardCards::description($key),
@@ -158,6 +159,9 @@ class Dashboard extends BaseDashboard
 
         return [
             'cards' => DashboardCards::visible($this->user()),
+            'commitments' => CommitmentPlanner::current(),
+            'commitmentsUrl' => TaskCommitments::getUrl(),
+            'toQualify' => CommitmentPlanner::toQualify(),
             'editor' => $this->editing ? $this->editor() : null,
             'today' => (new TimeStats($today, $today->addDay()))->totals(),
             'week' => $week->totals(),

@@ -9,6 +9,7 @@ use App\Models\CalendarEvent;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Services\Calendar\CalendarSettings;
+use App\Services\Commitments\CommitmentPlanner;
 use App\Support\WeekDays;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,8 @@ use Livewire\Attributes\Url;
  * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5). Avec Ctrl (ou Alt) enfoncé au dépôt, une
  * copie est déposée et l'original reste (0.10.1). Ordre dans un jour et dans « À planifier » : glisser-déposer
  * (0.10.3, week_order), puis heure ; une carte dont l'échéance change autrement perd son rang (modèle Task).
+ * 0.12.0 : en tête de chaque jour à venir, sa capacité de production (CommitmentPlanner) et les engagements promis ce
+ * jour-là ; glisser une carte ne change que le jour prévu, jamais la date promise.
  */
 class TaskWeek extends Page
 {
@@ -158,6 +161,9 @@ class TaskWeek extends Page
             ->groupBy(fn (TimeEntry $e) => $e->started_at->toDateString())
             ->map(fn ($entries) => (int) $entries->sum('minutes'));
 
+        $plan = CommitmentPlanner::current();
+        $promised = collect($plan->items)->groupBy(fn (array $i) => $i['task']->promised_on->toDateString());
+
         $shown = WeekDays::offsets();
         $days = collect(range(0, 6))
             ->filter(fn (int $i) => in_array($i, $shown, true) || $week->has($monday->addDays($i)->toDateString()))
@@ -168,6 +174,8 @@ class TaskWeek extends Page
                 'tasks' => $week->get($day->toDateString(), collect()),
                 'planned' => (int) $week->get($day->toDateString(), collect())->sum('planned_minutes'),
                 'logged' => $logged->get($day->toDateString(), 0),
+                'capacity' => $plan->capacity[$day->toDateString()] ?? null,
+                'promised' => $promised->get($day->toDateString(), collect()),
                 'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
             ]);
 

@@ -98,6 +98,25 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   « Bon de commande » de la fiche (`TaskForm::orderSelect()` / `orderChoices()` : bons actifs du client + celui déjà lié ;
   choix du client `live()`). Le modèle retire un bon qui n'est pas du client de la tâche (événement `saving`). Carte :
   « BC n° » (`.gt-card-order`). Connecteur Claude : `bon_de_commande` dans `fiche_tache`. Tests `OrdersTest`.
+- **Engagements** (0.12.0, demande du 21/12/2026 : « l'élément primordial des tâches ») : `tasks.promised_on` = date
+  promise au client, DISTINCTE de `due_on` (jour prévu ; glisser une carte ne change jamais la promesse). Toujours ferme ;
+  refusée sans temps prévu (formulaire + `ValidationException` du modèle). Changer une date promise demande un motif
+  (`promise_reason`, champ du formulaire non stocké) ; historique `commitment_changes` (`CommitmentChange::label()`).
+  L'échéance d'un bon de commande n'est JAMAIS une date promise (décision de Gérald). Calcul commun
+  `App\Services\Commitments\CommitmentPlanner` (`current()`, oublié par `forget()` aux changements de tâche, saisie,
+  rendez-vous, réglage) : capacité par jour ouvré `Capacity` (réglage `commitments.capacity` : 8 h, 30 % de production
+  client, 30 % de marge ≈ 1 h 40 ; jour chargé en rendez-vous non liés à une tâche = heures libres × (1 − marge) au plus ;
+  aujourd'hui moins le temps déjà saisi ; jours ouvrés = ceux de la Semaine, hors fériés `App\\Support\\FrenchHolidays`), faisabilité dans l'ordre des dates
+  promises (niveaux `App\Enums\CommitmentLevel` : Dépassé, Intenable, Serré, Tenable ; `overloadMinutes`), « à
+  commencer au plus tard » par placement à rebours (dépassés réservés d'abord ; dépassés et intenables exclus,
+  « aurait déjà dû commencer », pour ne pas prendre la place des tenables). Écrans : onglet Tâches › Engagements (`TaskCommitments`, premier
+  onglet ; liste « À qualifier » = `tasks.to_qualify`, posé par la migration sur les tâches ouvertes qui avaient une
+  échéance, levé par une date promise ou « Pas un engagement »), carte d'accueil `commitments` épinglée
+  (`DashboardCards::PINNED`, hors personnalisation), bandeau `filament.gap.tasks.commitments-banner` sous les onglets
+  Tâches, section « Engagement client » de la fiche (`TaskForm::commitmentSection()`), drapeau et compte à rebours sur
+  les cartes, capacité et « Promis » en tête des jours de la Semaine, réglages dans Réglages › Tâches. Claude :
+  `promis_au_client_le` et `engagement` dans les tâches. Tests `CommitmentsTest`. À venir (0.12.x) : date réaliste avant
+  de promettre, notifications, outil `charge_engagements`, mesure des engagements tenus.
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

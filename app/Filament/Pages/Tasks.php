@@ -7,7 +7,7 @@ use Filament\Pages\Page;
 
 /**
  * Entrée de la rubrique Tâches (/taches) : rouvre la dernière page quittée (liste, kanban, semaine, terminées) avec
- * ses réglages de l'adresse (semaine affichée, client du kanban, période des terminées), retenus dans
+ * (0.12.0 : ou la vue Engagements) ses réglages de l'adresse (semaine affichée, client du kanban, période des terminées), retenus dans
  * users.preferences « tasks.view » et « tasks.query » (0.8.8). Chaque vue les note à chaque requête (dehydrate()).
  */
 class Tasks extends Page
@@ -20,7 +20,7 @@ class Tasks extends Page
 
     protected string $view = 'filament.pages.dashboard';
 
-    public const VIEWS = ['liste', 'kanban', 'semaine', 'terminees'];
+    public const VIEWS = ['engagements', 'liste', 'kanban', 'semaine', 'terminees'];
 
     public function mount(): void
     {
@@ -45,6 +45,7 @@ class Tasks extends Page
         );
 
         return match ($view) {
+            'engagements' => TaskCommitments::getUrl(),
             'kanban' => TaskBoard::getUrl($query),
             'semaine' => TaskWeek::getUrl($query),
             'terminees' => TasksDone::getUrl($query),

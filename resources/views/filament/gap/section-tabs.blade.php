@@ -1,4 +1,5 @@
-{{-- Onglets entre les écrans d'une rubrique (Tâches : Liste, Kanban, Semaine, Terminées ; Réglages), sous le titre.
+{{-- Onglets entre les écrans d'une rubrique (Tâches : Engagements, Liste, Kanban, Semaine, Terminées ; Réglages), sous le titre.
+     0.12.0 : dans Tâches, bandeau des engagements dessous.
      Données : App\Filament\GapNavigation::tabs(). Styles .lb-section-* de public/css/gap/theme.css. --}}
 @php($tabs = \App\Filament\GapNavigation::tabs())
 
@@ -16,4 +17,7 @@
             @endforeach
         </div>
     </nav>
+    @if ($tabs['label'] === 'Tâches')
+        @include('filament.gap.tasks.commitments-banner')
+    @endif
 @endif

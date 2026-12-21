@@ -16,6 +16,7 @@ class DashboardCards
 
     /** clé => [libellé, description, colonnes sur 4, thème]. */
     public const CARDS = [
+        'commitments' => ['Engagements', 'Dates promises aux clients, charge face à la capacité, alertes', 4, 'Tâches'],
         'kpis' => ['Chiffres du jour', 'Temps du jour et de la semaine, tâches du jour, en retard, Inbox', 4, 'Tâches'],
         'focus' => ['À faire aujourd\'hui', 'Tâches du jour et en retard', 2, 'Tâches'],
         'upcoming' => ['7 prochains jours', 'Échéances à venir', 2, 'Tâches'],
@@ -30,6 +31,12 @@ class DashboardCards
         'agents' => ['Agents', 'Prochain lancement, derniers comptes rendus', 2, 'Agenda et agents'],
         'requests' => ['Idées à trier', 'Demandes de fonctionnalités pour GAP pas encore traitées', 2, 'Agenda et agents'],
     ];
+
+    /**
+     * Cartes toujours affichées en tête, hors personnalisation (0.12.0 : les engagements sont l'élément primordial des
+     * tâches, décision du 21/12/2026).
+     */
+    public const PINNED = ['commitments'];
 
     /** Disposition par défaut (les autres cartes restent dans la réserve). */
     public const DEFAULT = ['kpis', 'focus', 'agenda', 'upcoming', 'inbox', 'favorite_notes', 'time_clients', 'done', 'agents', 'requests'];
@@ -90,7 +97,7 @@ class DashboardCards
     /** @return list<string> */
     public static function visible(?User $user): array
     {
-        return array_values(array_filter(self::chosen($user), fn (string $key) => self::available($key)));
+        return [...self::PINNED, ...array_values(array_filter(self::chosen($user), fn (string $key) => self::available($key)))];
     }
 
     public static function hasPersonalLayout(?User $user): bool
@@ -107,6 +114,6 @@ class DashboardCards
     /** @return list<string> */
     public static function clean(array $keys): array
     {
-        return array_values(array_unique(array_filter($keys, fn ($key) => is_string($key) && isset(self::CARDS[$key]))));
+        return array_values(array_unique(array_filter($keys, fn ($key) => is_string($key) && isset(self::CARDS[$key]) && ! in_array($key, self::PINNED, true))));
     }
 }

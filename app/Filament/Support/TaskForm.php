@@ -12,6 +12,7 @@ use App\Models\HmOrder;
 use App\Models\Task;
 use App\Models\TaskOption;
 use App\Services\Calendar\CalendarSettings;
+use App\Services\Commitments\CommitmentPlanner;
 use App\Support\Duration;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
@@ -54,6 +55,7 @@ final class TaskForm
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
                 self::orderSelect(),
             ]),
+            self::commitmentSection(),
             self::timeSection(true),
             // Saisies de temps de la tâche (0.10.4) : liste, ajout, modification, suppression.
             Section::make('Saisies de temps')
@@ -91,6 +93,8 @@ final class TaskForm
                 ...($full ? [
                     Select::make('when_id')->label('Quand')->options(fn () => TaskOption::choices(TaskOptionField::When))->native(false),
                     TextInput::make('planned_minutes')->label('Temps prévu')->placeholder('ex. 1h30, 45 min')
+                        ->required(fn (Get $get) => filled($get('promised_on')))
+                        ->validationMessages(['required' => 'Un engagement demande un temps prévu : sans lui, impossible de savoir s\'il est tenable.'])
                         ->formatStateUsing(fn ($state) => $state ? Duration::format((int) $state) : null)
                         ->dehydrateStateUsing(fn ($state) => Duration::parse($state))
                         ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
@@ -111,6 +115,51 @@ final class TaskForm
                         ->columnSpanFull(),
                 ] : []),
             ]);
+    }
+
+    /**
+     * Engagement client (0.12.0) : date promise, distincte du jour prévu (l'échéance). Changer une date déjà promise
+     * demande un motif, gardé dans l'historique. Sur une tâche existante : niveau, compte à rebours, date de début au
+     * plus tard et nombre de reports.
+     */
+    private static function commitmentSection(): Section
+    {
+        $original = fn (Get $get) => filled($get('id')) ? Task::query()->whereKey($get('id'))->value('promised_on') : null;
+        $changed = fn (Get $get) => filled($original($get)) && substr((string) $original($get), 0, 10) !== substr((string) $get('promised_on'), 0, 10);
+
+        return Section::make('Engagement client')
+            ->icon(Heroicon::OutlinedFlag)
+            ->extraAttributes(['class' => 'gt-commit-section'])
+            ->columns(2)
+            ->schema([
+                DatePicker::make('promised_on')->label('Promis au client le')->native(false)->displayFormat('d/m/Y')->closeOnDateSelection()
+                    ->live()
+                    ->helperText('Engagement ferme. Il demande un temps prévu ; l\'échéance reste le jour où vous la faites.'),
+                TextInput::make('promise_reason')->label('Motif du changement')->maxLength(500)
+                    ->placeholder('ex. renégocié avec le client, attente du client')
+                    ->visible($changed)
+                    ->required($changed)
+                    ->dehydrated($changed),
+                Text::make(fn (Get $get) => self::commitmentLine($get('id')))
+                    ->visible(fn (Get $get) => filled(self::commitmentLine($get('id'))))
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    /** « Tenable · J-5 · à commencer au plus tard le 23/12 · reporté 2 fois » pour une tâche existante engagée. */
+    public static function commitmentLine(mixed $id): ?string
+    {
+        $task = filled($id) ? Task::query()->find($id) : null;
+        $item = $task?->commitment();
+        if (! $item) {
+            return null;
+        }
+        $reports = $task->commitmentChanges()->whereNotNull('old_promised_on')->count();
+
+        return $item['level']->getLabel().' · '.CommitmentPlanner::countdown($item['days_left'])
+            .' · reste à faire '.Duration::format($item['remaining'], '0 min')
+            .' · '.($item['start_late'] ? 'aurait déjà dû commencer' : 'à commencer au plus tard le '.$item['latest_start']->format('d/m/Y'))
+            .($reports ? ' · reporté '.$reports.' fois' : '');
     }
 
     /** « Temps réalisé : 1 h 45 · Lead time : 3 j · Créée le 12/12/2026 » pour une tâche existante. */

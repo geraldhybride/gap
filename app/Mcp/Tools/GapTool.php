@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Commitments\CommitmentPlanner;
 use App\Support\Duration;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -69,6 +70,8 @@ abstract class GapTool extends Tool
             'etat' => $task->state->getLabel(),
             'suivi' => $task->track->getLabel(),
             'echeance' => self::date($task->due_on),
+            'promis_au_client_le' => self::date($task->promised_on),
+            'engagement' => ($c = $task->commitment()) ? $c['level']->getLabel().', '.CommitmentPlanner::countdown($c['days_left']) : null,
             'heure' => $task->due_time ? substr((string) $task->due_time, 0, 5) : null,
             'en_retard' => $task->isLate() ?: null,
             'temps_passe' => ($tt = $task->touchMinutes()) ? Duration::format($tt) : null,

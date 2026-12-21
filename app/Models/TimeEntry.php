@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Commitments\CommitmentPlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,9 @@ class TimeEntry extends Model
                 $entry->client_id = Task::query()->whereKey($entry->task_id)->value('client_id');
             }
         });
+        // Engagements (0.12.0) : le temps saisi change le reste à faire.
+        static::saved(fn () => CommitmentPlanner::forget());
+        static::deleted(fn () => CommitmentPlanner::forget());
     }
 
     public function task(): BelongsTo

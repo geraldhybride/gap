@@ -1987,3 +1987,69 @@ html.dark .gn-slash-item.is-active { background: rgba(255, 255, 255, .08); }
 .gn-doc-btn.is-danger { color: var(--danger-600); }
 .gn-doc-btn .fi-icon { width: 1rem; height: 1rem; }
 @media (max-width: 639px) { .gn-doc { flex-wrap: wrap; } .gn-doc-actions { width: 100%; justify-content: flex-end; } }
+
+/* ---------- 0.12.0 : engagements clients (date promise, calcul de charge) ---------- */
+/* Fiche d'une tâche : section « Engagement client » (TaskForm::commitmentSection), avant « Dates et temps ». */
+.gt-commit-section .fi-section:not(.fi-section-not-contained) {
+    border: 2px solid var(--gray-900);
+    box-shadow: none;
+}
+html.dark .gt-commit-section .fi-section:not(.fi-section-not-contained) { border-color: var(--gray-200); }
+.gt-commit-section .fi-section-header-heading { font-weight: 700; }
+
+/* Badge de compte à rebours sur les cartes (filament.gap.tasks.card). */
+.gt-card-promise { display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .45rem; border-radius: 999px; font-weight: 700; white-space: nowrap; font-size: .72rem; }
+.gt-card-promise svg { width: .8rem; height: .8rem; }
+.gt-promise-ok { background: color-mix(in oklab, var(--success-500) 16%, transparent); color: var(--success-700); }
+.gt-promise-tight { background: color-mix(in oklab, var(--warning-500) 22%, transparent); color: var(--warning-800); }
+.gt-promise-impossible, .gt-promise-overdue { background: var(--danger-600); color: #fff; }
+html.dark .gt-promise-ok { color: var(--success-300); }
+html.dark .gt-promise-tight { color: var(--warning-300); }
+.gt-card-commit-alert { box-shadow: inset 4px 0 0 var(--danger-600), var(--lb-shadow, none); }
+.gt-card-commit-tight { box-shadow: inset 4px 0 0 var(--warning-500), var(--lb-shadow, none); }
+
+/* Bandeau des vues Tâches (filament.gap.tasks.commitments-banner), sous les onglets. */
+.gt-commit-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: .75rem 0 0; padding: .7rem 1rem; border-radius: 1rem; font-size: .9rem; }
+.gt-commit-banner strong { font-weight: 700; }
+.gt-commit-banner a { margin-left: auto; font-weight: 700; color: inherit; text-decoration: underline; white-space: nowrap; }
+.gt-commit-banner-danger { background: var(--danger-600); color: #fff; }
+.gt-commit-banner-warning { background: color-mix(in oklab, var(--warning-500) 25%, var(--lb-card, #fff)); color: var(--warning-900); }
+.gt-commit-banner-info { background: color-mix(in oklab, var(--primary-500) 10%, var(--lb-card, #fff)); color: var(--primary-800); }
+html.dark .gt-commit-banner-warning { background: color-mix(in oklab, var(--warning-500) 25%, var(--gray-900)); color: var(--warning-200); }
+html.dark .gt-commit-banner-info { background: color-mix(in oklab, var(--primary-500) 18%, var(--gray-900)); color: var(--primary-200); }
+
+/* Page Engagements et carte d'accueil. */
+.gc-figures { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.gc-figure { background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; }
+.gc-figure-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gc-figure-label { font-size: .8rem; color: var(--lb-muted, var(--gray-500)); }
+.gc-figure-danger { background: var(--danger-600); color: #fff; }
+.gc-figure-danger .gc-figure-label { color: #fff; opacity: .85; }
+.gc-weeks { display: grid; gap: .6rem; }
+.gc-week { display: grid; grid-template-columns: 6.5rem 1fr 8.5rem; gap: .75rem; align-items: center; font-size: .85rem; }
+.gc-week-bars { display: grid; gap: .2rem; }
+.gc-bar { height: .55rem; border-radius: 999px; background: var(--gray-100); overflow: hidden; }
+html.dark .gc-bar { background: var(--gray-800); }
+.gc-bar span { display: block; height: 100%; border-radius: inherit; }
+.gc-bar-due span { background: var(--primary-600); }
+.gc-bar-due.is-over span { background: var(--danger-600); }
+.gc-bar-cap span { background: var(--gray-400); }
+.gc-week-figures { text-align: right; font-variant-numeric: tabular-nums; color: var(--lb-muted, var(--gray-500)); }
+.gc-week-figures.is-over { color: var(--danger-600); font-weight: 700; }
+.gc-legend { display: flex; gap: 1rem; font-size: .78rem; color: var(--lb-muted, var(--gray-500)); margin-bottom: .6rem; }
+.gc-legend i { display: inline-block; width: .8rem; height: .5rem; border-radius: 999px; margin-right: .3rem; vertical-align: middle; }
+.gc-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.gc-table th { text-align: left; font-size: .75rem; font-weight: 600; color: var(--lb-muted, var(--gray-500)); padding: .4rem .5rem; border-bottom: 1px solid var(--lb-line, var(--gray-200)); white-space: nowrap; }
+.gc-table td { padding: .55rem .5rem; border-bottom: 1px solid var(--lb-line, var(--gray-200)); vertical-align: top; }
+.gc-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gc-table button.gc-task { all: unset; cursor: pointer; font-weight: 600; }
+.gc-table button.gc-task:hover { color: var(--primary-600); text-decoration: underline; }
+.gc-sub { display: block; font-size: .78rem; color: var(--lb-muted, var(--gray-500)); }
+.gc-late { color: var(--danger-600); font-weight: 700; }
+.gc-actions { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.gc-scroll { overflow-x: auto; }
+@media (max-width: 640px) { .gc-week { grid-template-columns: 4.5rem 1fr; } .gc-week-figures { grid-column: 2; text-align: left; } }
+/* Semaine : engagements promis ce jour-là (0.12.0), sous le temps du jour. */
+.gt-day-promised { display: flex; gap: .3rem; align-items: flex-start; margin: 0 .25rem .5rem; padding: .3rem .5rem; border-radius: .5rem; background: var(--gray-900); color: #fff; font-size: .72rem; font-weight: 600; line-height: 1.3; }
+.gt-day-promised svg { flex: none; width: .85rem; height: .85rem; margin-top: .05rem; }
+html.dark .gt-day-promised { background: var(--gray-100); color: var(--gray-900); }

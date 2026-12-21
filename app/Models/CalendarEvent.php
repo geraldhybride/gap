@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Commitments\CommitmentPlanner;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,6 +21,13 @@ class CalendarEvent extends Model
             'ends_at' => 'immutable_datetime',
             'all_day' => 'boolean',
         ];
+    }
+
+    /** Engagements (0.12.0) : les rendez-vous réduisent la capacité du jour. */
+    protected static function booted(): void
+    {
+        static::saved(fn () => CommitmentPlanner::forget());
+        static::deleted(fn () => CommitmentPlanner::forget());
     }
 
     public function task(): BelongsTo

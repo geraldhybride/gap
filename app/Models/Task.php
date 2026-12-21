@@ -7,6 +7,7 @@ use App\Enums\TaskTrack;
 use App\Jobs\PushTaskToCalendar;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Calendar\CalendarSync;
+use App\Services\Commitments\CommitmentPlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Tâche (champs repris de la base Notion « Tâches »). Passer à « Terminé » pose closed_at (fin du lead time) ; en
@@ -21,11 +23,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * Créneau (0.4.0) : calendar_wanted + échéance avec heure = événement dans Google Agenda (calendar_event_id,
  * durée calendar_minutes), tenu à jour par le job PushTaskToCalendar ; les changements venus de Google passent par
  * CalendarSync (drapeau $applying : ils ne repartent pas vers Google).
+ * Engagement (0.12.0) : promised_on = date promise au client, distincte du jour prévu (due_on) ; il exige un temps prévu
+ * (refusé sinon), chaque changement est noté dans commitment_changes avec son motif (promise_reason du formulaire).
  */
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'planned_minutes', 'note_ids',
+        'name', 'client_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'promised_on', 'promise_reason', 'planned_minutes', 'note_ids',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -43,6 +47,8 @@ class Task extends Model
             'state' => TaskState::class,
             'track' => TaskTrack::class,
             'due_on' => 'immutable_date',
+            'promised_on' => 'immutable_date',
+            'to_qualify' => 'boolean',
             'closed_at' => 'immutable_datetime',
             'calendar_wanted' => 'boolean',
             'calendar_minutes' => 'integer',
@@ -55,6 +61,14 @@ class Task extends Model
         static::saving(function (Task $task) {
             if ($task->isDirty('state')) {
                 $task->closed_at = $task->state === TaskState::Done ? ($task->closed_at ?? now()) : null;
+            }
+            $task->creatingNow = ! $task->exists;
+            // Engagement (0.12.0) : jamais sans temps prévu ; une date promise qualifie la tâche.
+            if ($task->promised_on !== null && $task->isDirty(['promised_on', 'planned_minutes']) && ! $task->planned_minutes) {
+                throw ValidationException::withMessages(['planned_minutes' => 'Un engagement demande un temps prévu.']);
+            }
+            if ($task->promised_on !== null && $task->isDirty('promised_on')) {
+                $task->to_qualify = false;
             }
             // Bon de commande (0.11.0) : seulement un de ceux du client de la tâche.
             if ($task->hm_order_id && $task->isDirty(['client_id', 'hm_order_id'])) {
@@ -81,6 +95,15 @@ class Task extends Model
                 $task->notes()->sync($task->pendingNoteIds);
                 $task->pendingNoteIds = null;
             }
+            if ($task->creatingNow ? $task->promised_on !== null : $task->wasChanged('promised_on')) {
+                $task->commitmentChanges()->create([
+                    'old_promised_on' => $task->creatingNow ? null : $task->getOriginal('promised_on'),
+                    'new_promised_on' => $task->promised_on,
+                    'reason' => $task->pendingPromiseReason,
+                ]);
+            }
+            $task->pendingPromiseReason = null;
+            CommitmentPlanner::forget();
             if (CalendarSync::$applying || ! ($task->calendar_wanted || $task->calendar_event_id)) {
                 return;
             }
@@ -90,6 +113,7 @@ class Task extends Model
         });
 
         static::deleted(function (Task $task) {
+            CommitmentPlanner::forget();
             if ($task->calendar_event_id && CalendarSettings::connected()) {
                 PushTaskToCalendar::dispatch($task->id, $task->calendar_event_id)->afterCommit();
             }
@@ -104,6 +128,7 @@ class Task extends Model
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
+            'promised_on' => $this->promised_on?->toDateString(),
             'id' => $this->id,
             'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
         ];
@@ -159,6 +184,29 @@ class Task extends Model
     public function timeEntries(): HasMany
     {
         return $this->hasMany(TimeEntry::class);
+    }
+
+    /** Enregistrement en cours = création (posé par l'événement saving ; wasRecentlyCreated reste vrai ensuite). */
+    private bool $creatingNow = false;
+
+    /** Motif du changement de date promise (champ du formulaire), noté avec le changement (événement saved). */
+    private ?string $pendingPromiseReason = null;
+
+    public function setPromiseReasonAttribute(mixed $reason): void
+    {
+        $this->pendingPromiseReason = filled($reason) ? mb_substr(trim((string) $reason), 0, 500) : null;
+    }
+
+    /** Historique de la date promise (0.12.0), le plus récent d'abord. */
+    public function commitmentChanges(): HasMany
+    {
+        return $this->hasMany(CommitmentChange::class)->latest('created_at')->latest('id');
+    }
+
+    /** Ligne du calcul de charge pour cette tâche (null : pas d'engagement ouvert). */
+    public function commitment(): ?array
+    {
+        return $this->promised_on && $this->state->isOpen() ? CommitmentPlanner::current()->item($this) : null;
     }
 
     /** Chrono ouvert (en marche ou en pause) de la tâche, affiché sur sa carte (0.10.2). Un seul par tâche (TimeTracker::start). */

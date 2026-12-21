@@ -8,6 +8,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationSettings;
 use App\Filament\Pages\Security;
 use App\Filament\Pages\TaskBoard;
+use App\Filament\Pages\TaskCommitments;
 use App\Filament\Pages\Tasks;
 use App\Filament\Pages\TasksDone;
 use App\Filament\Pages\TaskSettings;
@@ -43,7 +44,7 @@ final class GapNavigation
         return [
             ['key' => 'home', 'label' => 'Accueil', 'icon' => Heroicon::OutlinedHome, 'screens' => [Dashboard::class]],
             ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
-                'screens' => [TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
+                'screens' => [TaskCommitments::class, TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
             ['key' => 'notes', 'label' => 'Notes', 'icon' => Heroicon::OutlinedPencilSquare, 'screens' => [ClientNoteResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,

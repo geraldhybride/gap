@@ -4,10 +4,12 @@
      $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau).
      0.10.7 : nom sur toute la largeur, puis un pied avec les infos et la rangée de boutons ; le bouton du nom couvre
      toute la carte (::after), seuls les boutons passent au-dessus. 0.10.8 : $hideDay (jours de la Semaine) = heure seule,
-     la date étant celle de la colonne. 0.11.0 : « BC n° » = bon de commande lié. --}}
+     la date étant celle de la colonne. 0.11.0 : « BC n° » = bon de commande lié. 0.12.0 : drapeau = engagement (compte
+     à rebours, couleur du niveau, liseré rouge si intenable ou dépassé). --}}
 @php($timer = $task->openTimer)
+@php($commit = $task->commitment())
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
-         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused()])
+         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused(), 'gt-card-commit-alert' => $commit && $commit['level']->isAlert(), 'gt-card-commit-tight' => $commit && $commit['level'] === \App\Enums\CommitmentLevel::Tight])
          @if ($sortable ?? false) x-bind:class="{ 'gt-card-drop-before': over && before === {{ $task->id }} }" @endif
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
@@ -15,6 +17,12 @@
     </button>
     <div class="gt-card-foot">
         <span class="gt-card-meta">
+            @if ($commit)
+                <span class="gt-card-promise gt-promise-{{ $commit['level']->value }}"
+                      title="Promis au client le {{ $task->promised_on->format('d/m/Y') }} · {{ $commit['level']->getLabel() }} · reste à faire {{ \App\Support\Duration::format($commit['remaining'], '0 min') }} · {{ $commit['start_late'] ? 'aurait déjà dû commencer' : 'à commencer au plus tard le '.$commit['latest_start']->format('d/m') }}">
+                    <x-filament::icon icon="heroicon-m-flag" /> {{ \App\Services\Commitments\CommitmentPlanner::countdown($commit['days_left']) }}
+                </span>
+            @endif
             @if ($task->client)<span class="gt-card-client">{{ $task->client->name }}</span>@endif
             @php($due = ($hideDay ?? false) ? $task->dueTimeLabel() : $task->dueLabel())
             @if ($due)<span class="gt-card-due">{{ $due }}</span>@endif

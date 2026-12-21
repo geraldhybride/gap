@@ -2,6 +2,31 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.0 — 22 décembre 2026 à 0 h 30
+
+### Ajouts
+- **Engagements clients.** Une tâche peut porter une date « Promis au client le », distincte de son échéance (le jour
+  où vous la faites). Glisser une carte dans la Semaine ne déplace plus jamais une promesse. Un engagement est ferme : il
+  demande un temps prévu, et changer sa date demande un motif, gardé dans l'historique.
+- **Calcul de charge commun.** GAP compare le travail restant de tous les engagements (temps prévu − temps saisi) à
+  votre capacité réelle : 8 h par jour, 30 % de production client, 30 % de marge pour l'imprévu, soit environ 1 h 40 par
+  jour ouvré, moins les rendez-vous de Google Agenda et les jours fériés. Chaque engagement est Tenable, Serré, Intenable ou Dépassé, avec
+  la date à laquelle le commencer au plus tard, et GAP dit combien d'heures sont de trop.
+- **Nouvel onglet Tâches › Engagements** (le premier) : situation d'ensemble, charge des 6 semaines à venir face à la
+  capacité, engagements du plus grave au moins grave, et tâches « à qualifier ».
+- **Accueil** : carte « Engagements » toujours en tête, hors personnalisation. **Vues Tâches** : bandeau d'alerte (rouge
+  si un engagement est intenable ou dépassé). **Cartes** : drapeau avec compte à rebours (J-3, Dépassé de 2 j) et
+  liseré rouge en cas d'alerte. **Semaine** : capacité du jour et engagements promis ce jour-là.
+- Réglages › Tâches : heures par jour, part de production client et marge.
+
+### Modifications
+- Les tâches ouvertes qui avaient déjà une échéance sont « à qualifier » : à revoir une par une (« Prendre
+  l'engagement » ou « Pas un engagement ») ; leur échéance reste leur jour prévu.
+
+### Technique
+- `tasks.promised_on`, `tasks.to_qualify`, table `commitment_changes` ; `App\Services\Commitments\{Capacity,
+  CommitmentPlanner}`, `App\Enums\CommitmentLevel`, `App\Support\FrenchHolidays`, page `TaskCommitments`. `CommitmentsTest`.
+
 ## 0.11.0 — 21 décembre 2026 à 22 h 32
 
 ### Ajouts

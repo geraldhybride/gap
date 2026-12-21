@@ -66,10 +66,19 @@
                             <span class="gt-day-name">{{ $day['label'] }}</span>
                             <span class="gt-count">{{ $day['tasks']->count() ?: '' }}</span>
                         </header>
-                        @if ($day['planned'] || $day['logged'])
+                        @if ($day['planned'] || $day['logged'] || $day['capacity'] !== null)
                             <p class="gt-day-time">
-                                <span title="Temps prévu des tâches du jour">Prévu <strong>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>
+                                <span title="Temps prévu des tâches du jour">Prévu <strong @if ($day['capacity'] !== null && $day['planned'] > $day['capacity']) style="color: var(--danger-600)" @endif>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>
+                                @if ($day['capacity'] !== null)
+                                    <span title="Capacité de production du jour (Réglages › Tâches), moins les rendez-vous">Capacité <strong>{{ \App\Support\Duration::format($day['capacity'], '0') }}</strong></span>
+                                @endif
                                 <span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>
+                            </p>
+                        @endif
+                        @if ($day['promised']->isNotEmpty())
+                            <p class="gt-day-promised" title="Engagements promis au client ce jour-là">
+                                <x-filament::icon icon="heroicon-m-flag" />
+                                Promis : {{ $day['promised']->map(fn ($i) => $i['task']->name)->implode(', ') }}
                             </p>
                         @endif
                         <div class="gt-col-body">
