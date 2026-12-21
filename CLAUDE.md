@@ -65,7 +65,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   Réglages › Listes de valeurs). `closed_at` posé par le modèle quand l'État passe à Terminé, effacé sinon ;
   `created_at` peut être ancien (reprise Notion). Formulaire commun `App\Filament\Support\TaskForm`
   (0.8.9 : encart « Dates et temps » `timeSection()`, classe `gt-time-section` de theme.css posée sur l'enveloppe, la règle
-  vise donc `.gt-time-section .fi-section` ; notes liées `note_ids`).
+  vise donc `.gt-time-section .fi-section` ; notes liées `note_ids` ; 0.10.4 : section « Saisies de temps » d'une tâche
+  existante = composant `App\Livewire\TaskTimeEntries` (table Filament : ajout, Modifier avec `TimeEntryResource::form`,
+  Supprimer ; envoie `gap-task-saved`), inclus par `Filament\Schemas\Components\Livewire`).
 - Vues (rubrique Tâches, onglets `filament.gap.section-tabs` tirés de `GapNavigation::tabs()`) : Liste
   (`TaskResource`, groupée par Suivi, filtres retenus en session), Kanban (`TaskBoard`, `?par=suivi|etat`, glisser
   = `move()`), Semaine (`TaskWeek`, tâches En production par jour d'échéance, `?du=` ; depuis la 0.8.3 du lundi au vendredi,

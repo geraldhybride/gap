@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Enums\TaskOptionField;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
+use App\Livewire\TaskTimeEntries;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\Task;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -50,6 +52,14 @@ final class TaskForm
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
             ]),
             self::timeSection(true),
+            // Saisies de temps de la tâche (0.10.4) : liste, ajout, modification, suppression.
+            Section::make('Saisies de temps')
+                ->icon(Heroicon::OutlinedQueueList)
+                ->collapsible()
+                ->visible(fn (Get $get) => filled($get('id')))
+                ->schema(fn (Get $get) => filled($get('id'))
+                    ? [Livewire::make(TaskTimeEntries::class, ['taskId' => (int) $get('id')])->key('task-time-'.$get('id'))]
+                    : []),
             Grid::make(2)->schema([
                 Select::make('type_id')->label('Type')->options(fn () => TaskOption::choices(TaskOptionField::Type))->native(false),
                 Select::make('action_id')->label('Action')->options(fn () => TaskOption::choices(TaskOptionField::Action))->native(false),

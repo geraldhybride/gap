@@ -19,10 +19,12 @@ use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Filament\Support\TaskForm;
 use App\Livewire\QuickTask;
 use App\Livewire\RunningTimer;
+use App\Livewire\TaskTimeEntries;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmClient;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Services\Hm\HmSettings;
 use App\Services\Time\TimeTracker;
 use App\Support\WeekDays;
@@ -248,6 +250,38 @@ class TasksTest extends TestCase
         // Échéance changée par la fiche : le rang est perdu.
         $a->update(['due_on' => CarbonImmutable::parse($wednesday)->addDay()->toDateString()]);
         $this->assertNull($a->fresh()->week_order);
+    }
+
+    public function test_a_task_sheet_lists_edits_and_deletes_its_time_entries(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Refonte', 'track' => TaskTrack::Inbox]);
+        $other = Task::create(['name' => 'Autre', 'track' => TaskTrack::Inbox]);
+        $tracker = app(TimeTracker::class);
+        $first = $tracker->log($task, null, CarbonImmutable::today(), 30, note: 'Maquette');
+        $second = $tracker->log($task, null, CarbonImmutable::today()->subDay(), 45);
+        $foreign = $tracker->log($other, null, CarbonImmutable::today(), 20);
+
+        // La fiche de la tâche montre la section.
+        Livewire::test(TaskBoard::class)->mountAction('editTask', ['task' => $task->id])->assertMountedActionModalSee('Saisies de temps');
+
+        $list = Livewire::test(TaskTimeEntries::class, ['taskId' => $task->id])
+            ->assertCanSeeTableRecords([$first, $second])->assertCanNotSeeTableRecords([$foreign])
+            ->assertSee('Maquette')->assertSee('1 h 15');
+
+        $list->callTableAction('edit', $first, ['started_at' => $first->started_at->format('Y-m-d H:i:s'), 'duration' => '1h', 'billable' => false, 'note' => 'Maquette v2'])
+            ->assertHasNoTableActionErrors()->assertDispatched('gap-task-saved');
+        $first->refresh();
+        $this->assertSame(60, $first->minutes);
+        $this->assertSame('Maquette v2', $first->note);
+        $this->assertFalse($first->billable);
+
+        $list->callTableAction('delete', $second)->assertDispatched('gap-task-saved');
+        $this->assertNull(TimeEntry::find($second->id));
+
+        $list->callTableAction('add', data: ['day' => CarbonImmutable::today()->toDateString(), 'duration' => '15', 'billable' => true]);
+        $this->assertSame(75, (int) $task->timeEntries()->sum('minutes'));
+        $this->assertSame(20, $foreign->fresh()->minutes);
     }
 
     public function test_a_card_shows_its_open_timer_with_pause_and_stop(): void

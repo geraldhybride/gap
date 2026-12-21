@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.4 — 21 décembre 2026 à 10 h 54
+
+### Ajouts
+- Fiche d'une tâche (clic sur sa carte, ou Modifier dans la Liste) : section « Saisies de temps » avec toutes les
+  saisies de la tâche (date et heure, chrono ou à la main, durée, facturable, note) et leur total. Chaque saisie se
+  modifie (début, durée, facturable, note, ou rattachement à une autre tâche) ou se supprime (après confirmation) ;
+  « Ajouter du temps » en saisit une nouvelle. Le temps réalisé des cartes suit à la fermeture de la fiche.
+
 ## 0.10.3 — 21 décembre 2026 à 10 h 28
 
 ### Ajouts
