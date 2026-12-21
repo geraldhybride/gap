@@ -82,7 +82,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   = `copyTo()` ; 0.10.2 : chrono ouvert sur la carte par la relation `Task::openTimer` (chargée avec les cartes),
   `toggleTimer()`, arrêt par l'événement `gap-timer-stop` vers `RunningTimer` ; Kanban : ordre par glisser-déposer,
   `TaskBoard::move(id, valeur, ordre)`, rangs `board_order_track` / `board_order_state`, remis à vide par le modèle
-  quand la carte change de colonne autrement ; carte `$sortable` = trait d'insertion).
+  quand la carte change de colonne autrement ; carte `$sortable` = trait d'insertion ; 0.10.3 : même chose dans la
+  Semaine, `moveTo/copyTo(id, jour, ordre)` (0 = place de la copie), rang `week_order` remis à vide si échéance ou
+  suivi changent ; script commun `filament.gap.tasks.sortable` (`gapSortable()`), rangs par `Task::applyOrder()`).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

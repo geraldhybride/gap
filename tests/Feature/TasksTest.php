@@ -223,6 +223,33 @@ class TasksTest extends TestCase
         $this->assertNull($c->fresh()->board_order_state);
     }
 
+    public function test_week_cards_are_ordered_within_a_day_and_copies_land_in_place(): void
+    {
+        $this->signIn();
+        $wednesday = CarbonImmutable::today()->startOfWeek()->addDays(2)->toDateString();
+        $a = Task::create(['name' => 'Jour A', 'track' => TaskTrack::InProduction, 'due_on' => $wednesday, 'due_time' => '09:00:00']);
+        $b = Task::create(['name' => 'Jour B', 'track' => TaskTrack::InProduction, 'due_on' => $wednesday, 'due_time' => '10:00:00']);
+        $c = Task::create(['name' => 'Jour C', 'track' => TaskTrack::InProduction, 'due_on' => $wednesday, 'due_time' => '11:00:00']);
+        $p = Task::create(['name' => 'Plan P', 'track' => TaskTrack::ToPlan]);
+
+        $page = Livewire::test(TaskWeek::class)->assertSeeInOrder(['Jour A', 'Jour B', 'Jour C']);
+
+        // C remonte en tête du mercredi, P arrive entre A et B.
+        $page->call('moveTo', $c->id, $wednesday, [$c->id, $a->id, $b->id])->assertSeeInOrder(['Jour C', 'Jour A', 'Jour B']);
+        $page->call('moveTo', $p->id, $wednesday, [$c->id, $a->id, $p->id, $b->id])->assertSeeInOrder(['Jour C', 'Jour A', 'Plan P', 'Jour B']);
+        $this->assertSame(3, $p->fresh()->week_order);
+
+        // Copie (Ctrl) de B en tête : 0 marque sa place, B garde la sienne.
+        $page->call('copyTo', $b->id, $wednesday, [0, $c->id, $a->id, $p->id, $b->id]);
+        $copy = Task::where('name', 'Jour B')->where('id', '!=', $b->id)->sole();
+        $this->assertSame(1, $copy->week_order);
+        $this->assertSame(5, $b->fresh()->week_order);
+
+        // Échéance changée par la fiche : le rang est perdu.
+        $a->update(['due_on' => CarbonImmutable::parse($wednesday)->addDay()->toDateString()]);
+        $this->assertNull($a->fresh()->week_order);
+    }
+
     public function test_a_card_shows_its_open_timer_with_pause_and_stop(): void
     {
         $this->signIn();

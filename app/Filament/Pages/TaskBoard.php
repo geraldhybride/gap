@@ -83,16 +83,9 @@ class TaskBoard extends Page
             $record->track === $track || $record->update(['track' => $track]);
         }
 
-        $ids = array_values(array_unique(array_map('intval', $order)));
-        if (! in_array($record->id, $ids, true)) {
-            return;
-        }
-        $column = $this->by === 'etat' ? 'board_order_state' : 'board_order_track';
-        $field = $this->by === 'etat' ? 'state' : 'track';
-        // Seules les cartes de cette colonne prennent un rang ; mise à jour directe (pas d'envoi vers Google Agenda).
-        $inColumn = Task::query()->whereIn('id', $ids)->where($field, $value)->pluck('id')->all();
-        foreach (array_values(array_filter($ids, fn (int $id) => in_array($id, $inColumn, true))) as $rank => $id) {
-            Task::query()->whereKey($id)->update([$column => $rank + 1]);
+        if (in_array($record->id, array_map('intval', $order), true)) {
+            $field = $this->by === 'etat' ? 'state' : 'track';
+            Task::applyOrder($order, $this->by === 'etat' ? 'board_order_state' : 'board_order_track', fn ($q) => $q->where($field, $value));
         }
     }
 

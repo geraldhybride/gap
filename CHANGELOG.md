@@ -2,6 +2,18 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.3 — 21 décembre 2026 à 10 h 28
+
+### Ajouts
+- Semaine : l'ordre des cartes dans un jour et dans « À planifier » se choisit par glisser-déposer, comme dans le
+  Kanban (trait d'insertion). Une carte déposée depuis un autre jour ou depuis « À planifier » se place à l'endroit
+  visé ; avec Ctrl, la copie aussi, l'original gardant sa place. Les cartes jamais rangées suivent, par heure.
+  Une tâche dont l'échéance change depuis sa fiche va en fin de journée.
+
+### Technique
+- Colonne `tasks.week_order` (migration `ordre_semaine`). Glisser-déposer commun au Kanban et à la Semaine : vue
+  `filament.gap.tasks.sortable` (`gapSortable()`), rangs posés par `Task::applyOrder()`.
+
 ## 0.10.2 — 21 décembre 2026 à 09 h 52
 
 ### Ajouts

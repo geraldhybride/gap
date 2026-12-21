@@ -24,7 +24,8 @@ use Livewire\Attributes\Url;
  * ce jour-là (0.8.7), plus « En retard » et « Sans date » pour la semaine en cours.
  * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
  * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5). Avec Ctrl (ou Alt) enfoncé au dépôt, une
- * copie est déposée et l'original reste (0.10.1).
+ * copie est déposée et l'original reste (0.10.1). Ordre dans un jour et dans « À planifier » : glisser-déposer
+ * (0.10.3, week_order), puis heure ; une carte dont l'échéance change autrement perd son rang (modèle Task).
  */
 class TaskWeek extends Page
 {
@@ -69,21 +70,41 @@ class TaskWeek extends Page
         $this->from = $monday->equalTo(CarbonImmutable::today()->startOfWeek()) ? null : $monday->toDateString();
     }
 
-    /** Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, sans date. */
-    public function moveTo(int $task, string $day): void
+    /**
+     * Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, sans date.
+     * $order (0.10.3) : identifiants des cartes du jour dans l'ordre voulu, carte déposée comprise → rang week_order.
+     */
+    public function moveTo(int $task, string $day, array $order = []): void
     {
         if ($changes = self::dropChanges($day)) {
-            Task::findOrFail($task)->update($changes);
+            $record = Task::findOrFail($task);
+            $record->update($changes);
+            self::applyOrder($day, $order, $record->id);
         }
     }
 
-    /** Carte déposée avec Ctrl (ou Alt) enfoncé (0.10.1) : une copie va sur ce jour, l'original ne bouge pas. */
-    public function copyTo(int $task, string $day): void
+    /**
+     * Carte déposée avec Ctrl (ou Alt) enfoncé (0.10.1) : une copie va sur ce jour, l'original ne bouge pas. Dans
+     * $order (0.10.3), 0 marque la place de la copie.
+     */
+    public function copyTo(int $task, string $day, array $order = []): void
     {
         if ($changes = self::dropChanges($day)) {
-            Task::findOrFail($task)->duplicate($changes);
-            Notification::make()->title('Copiée : '.Task::find($task)?->name)->success()->send();
+            $copy = Task::findOrFail($task)->duplicate($changes);
+            self::applyOrder($day, array_map(fn ($id) => (int) $id === 0 ? $copy->id : $id, $order), $copy->id);
+            Notification::make()->title('Copiée : '.$copy->name)->success()->send();
         }
+    }
+
+    /** Rangs du jour (ou de « À planifier ») si la carte déposée figure dans l'ordre envoyé. */
+    private static function applyOrder(string $day, array $order, int $dropped): void
+    {
+        if (! in_array($dropped, array_map('intval', $order), true)) {
+            return;
+        }
+        Task::applyOrder($order, 'week_order', $day === 'plan'
+            ? fn ($q) => $q->where('track', TaskTrack::ToPlan)
+            : fn ($q) => $q->where('track', TaskTrack::InProduction)->whereDate('due_on', $day));
     }
 
     /** Champs donnés par la colonne de dépôt, ou null si le jour n'est pas valable. */
@@ -125,7 +146,7 @@ class TaskWeek extends Page
             ->where(fn ($q) => $q->whereIn('state', TaskState::open())->orWhere('state', TaskState::Done));
 
         $week = $base()->whereDate('due_on', '>=', $monday)->whereDate('due_on', '<=', $sunday)
-            ->orderBy('due_time')->orderBy('id')->get()->groupBy(fn (Task $t) => $t->due_on->toDateString());
+            ->orderByRaw('week_order IS NULL')->orderBy('week_order')->orderBy('due_time')->orderBy('id')->get()->groupBy(fn (Task $t) => $t->due_on->toDateString());
 
         $events = CalendarEvent::query()->whereNull('task_id')
             ->where('starts_at', '<', $monday->addDays(7))->where('ends_at', '>', $monday)
@@ -160,7 +181,7 @@ class TaskWeek extends Page
             'next' => self::rangeLabel($monday->addWeek(), $last->addWeek()),
             'toPlan' => Task::query()->with(['client', 'type', 'openTimer'])->withSum('timeEntries', 'minutes')->open()
                 ->where('track', TaskTrack::ToPlan)
-                ->orderByRaw("CASE state WHEN 'urgent' THEN 0 ELSE 1 END")->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->get(),
+                ->orderByRaw('week_order IS NULL')->orderBy('week_order')->orderByRaw("CASE state WHEN 'urgent' THEN 0 ELSE 1 END")->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('id')->get(),
             'calendar' => CalendarSettings::connected(),
             'current' => $current,
             'late' => $current ? $base()->open()->whereDate('due_on', '<', $monday)->orderBy('due_on')->get() : collect(),

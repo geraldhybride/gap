@@ -63,6 +63,10 @@ class Task extends Model
                     $task->{$order} = null;
                 }
             }
+            // Semaine (0.10.3) : même règle pour le rang dans le jour (ou dans « À planifier »).
+            if ($task->exists && $task->isDirty(['due_on', 'track']) && ! $task->isDirty('week_order')) {
+                $task->week_order = null;
+            }
         });
 
         static::saved(function (Task $task) {
@@ -115,6 +119,20 @@ class Task extends Model
         $copy->save();
 
         return $copy;
+    }
+
+    /**
+     * Range des cartes (glisser-déposer, 0.10.2) : $ids dans l'ordre voulu ; seules celles de la liste visée ($inList
+     * restreint la requête) prennent un rang 1, 2, 3… dans $column. Mise à jour directe : aucun événement du modèle,
+     * donc rien ne part vers Google Agenda.
+     */
+    public static function applyOrder(array $ids, string $column, \Closure $inList): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $kept = self::query()->whereIn('id', $ids)->where($inList)->pluck('id')->all();
+        foreach (array_values(array_intersect($ids, $kept)) as $rank => $id) {
+            self::query()->whereKey($id)->update([$column => $rank + 1]);
+        }
     }
 
     /** Notes d'intervention liées (0.8.9 : plusieurs, et une note peut concerner plusieurs tâches). */
