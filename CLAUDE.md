@@ -297,7 +297,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   « Nouvelle note » mènent aux pages de note (0.9.0). Favoris (0.10.5) : `favorited_at`, `ClientNote::toggleFavorite()`
   (écrit par `toBase()->update()` : un favori ne touche ni `updated_at` ni les événements), colonne étoile `favorite`
   de la table, action `favorite` de `EditClientNote` (classe `.gn-favorite.is-on`), onglets `toutes` / `favoris` de
-  `ManageClientNotes`. Styles `.gn-*` dans `theme.css` (partagés avec la fiche client).
+  `ManageClientNotes` ; carte d'accueil `favorite_notes` (0.10.6). Styles `.gn-*` dans `theme.css` (partagés avec la fiche client).
 - Documents : disque privé `local` (`storage/app/private/notes/{client}`), jamais servis directement ; route
   `notes.file` (`ClientNoteFileController`, compte autorisé, nom d'origine, PDF et images ouverts dans le navigateur).
   Fichier retiré ou note supprimée = fichier effacé (événements du modèle). Taille : `ClientNote::MAX_KB` (20 Mo),

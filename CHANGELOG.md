@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.6 — 21 décembre 2026 à 14 h 51
+
+### Ajouts
+- Accueil : carte « Notes favorites » (dans la disposition par défaut, à côté de « Inbox à trier ») avec les notes
+  mises en favori, de la plus récemment ajoutée à la plus ancienne ; un clic ouvre la page de la note, « Favoris → »
+  l'onglet Favoris de la rubrique Notes.
+
+### Modifications
+- Cartes de tâches terminées (Semaine, Kanban, Terminées, fiche client) : fond vert léger, en plus du nom barré.
+
 ## 0.10.5 — 21 décembre 2026 à 13 h 56
 
 ### Ajouts

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\ClientNotes\Pages\CreateClientNote;
 use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
@@ -347,5 +348,16 @@ class ClientNotesTest extends TestCase
 
         Livewire::test(EditClientNote::class, ['record' => $other->id])->callAction('favorite');
         $this->assertTrue($other->fresh()->isFavorite());
+    }
+
+    public function test_favorite_notes_are_on_the_home_page(): void
+    {
+        ClientNote::create(['client_id' => $this->client->id, 'occurred_on' => '2026-12-01', 'title' => 'Procédure de sauvegarde', 'body' => '<p>Texte</p>'])->toggleFavorite();
+        ClientNote::create(['client_id' => $this->client->id, 'occurred_on' => '2026-12-02', 'title' => 'Note ordinaire', 'body' => '<p>Texte</p>']);
+
+        $this->get(Dashboard::getUrl())->assertOk()
+            ->assertSee('Notes favorites')
+            ->assertSee('Procédure de sauvegarde')
+            ->assertDontSee('Note ordinaire');
     }
 }

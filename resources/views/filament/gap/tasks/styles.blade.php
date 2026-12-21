@@ -15,6 +15,7 @@
     .gt-card { position: relative; display: flex; align-items: flex-start; gap: .25rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
     .gt-card[draggable="true"] { cursor: grab; }
     .gt-card-late { border-left-color: var(--danger-500); }
+    .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
     .gt-card-done .gt-card-name { text-decoration: line-through; color: var(--lb-muted); }
     .gt-card-main { flex: 1; min-width: 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: .65rem .75rem; display: grid; gap: .35rem; }
     .gt-card-name { font-size: .9rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }

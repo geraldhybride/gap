@@ -7,11 +7,13 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Filament\Resources\Agents\AgentResource;
+use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
 use App\Filament\Resources\Tasks\TaskResource;
 use App\Models\Agent;
 use App\Models\AgentReport;
 use App\Models\CalendarEvent;
+use App\Models\ClientNote;
 use App\Models\FeatureRequest;
 use App\Models\Task;
 use App\Models\User;
@@ -198,6 +200,9 @@ class Dashboard extends BaseDashboard
             'ideasCount' => FeatureRequest::query()->where('status', RequestStatus::Requested)->count(),
             'ideasActive' => FeatureRequest::query()->whereIn('status', [RequestStatus::Accepted, RequestStatus::InProgress])->count(),
             'ideasUrl' => FeatureRequestResource::getUrl().'?tab=a-trier',
+            'favoriteNotes' => ClientNote::query()->favorites()->with('client')->orderByDesc('favorited_at')->limit(self::LIST_LIMIT)->get(),
+            'favoriteNotesCount' => ClientNote::query()->favorites()->count(),
+            'favoriteNotesUrl' => ClientNoteResource::getUrl().'?tab=favoris',
             'ideasActiveUrl' => FeatureRequestResource::getUrl().'?tab=ouvertes',
         ];
     }
