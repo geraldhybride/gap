@@ -197,6 +197,41 @@ class TasksTest extends TestCase
         $this->assertSame(TaskTrack::ToPlan, $task->fresh()->track);
     }
 
+    public function test_a_task_card_is_duplicated_without_its_time(): void
+    {
+        $this->signIn();
+        $client = Client::create(['name' => 'Canet']);
+        $note = ClientNote::create(['client_id' => $client->id, 'title' => 'Réunion', 'body' => '<p>x</p>', 'occurred_on' => CarbonImmutable::today()]);
+        $wednesday = CarbonImmutable::today()->startOfWeek()->addDays(2);
+        $task = Task::create(['name' => 'Rapport mensuel', 'client_id' => $client->id, 'track' => TaskTrack::InProduction,
+            'state' => TaskState::InProgress, 'due_on' => $wednesday->toDateString(), 'due_time' => '09:30:00', 'planned_minutes' => 45, 'note_ids' => [$note->id]]);
+        app(TimeTracker::class)->log($task, null, CarbonImmutable::today(), 30);
+
+        $page = Livewire::test(TaskWeek::class)->assertSee('Dupliquer « Rapport mensuel »');
+        $page->call('duplicateTask', $task->id);
+
+        $copy = Task::where('id', '!=', $task->id)->sole();
+        $this->assertSame('Rapport mensuel', $copy->name);
+        $this->assertSame($client->id, $copy->client_id);
+        $this->assertSame(TaskState::NotStarted, $copy->state);
+        $this->assertSame(TaskTrack::InProduction, $copy->track);
+        $this->assertSame($wednesday->toDateString(), $copy->due_on->toDateString());
+        $this->assertSame(45, $copy->planned_minutes);
+        $this->assertSame([$note->id], $copy->notes()->pluck('client_notes.id')->all());
+        $this->assertSame(0, $copy->touchMinutes());
+        $this->assertNull($copy->closed_at);
+
+        // Ctrl + glisser : copie sur un autre jour, l'original reste.
+        $friday = $wednesday->addDays(2);
+        $page->call('copyTo', $task->id, $friday->toDateString());
+        $this->assertSame(3, Task::count());
+        $this->assertSame($wednesday->toDateString(), $task->fresh()->due_on->toDateString());
+        $this->assertTrue(Task::whereDate('due_on', $friday)->exists());
+
+        $page->call('copyTo', $task->id, 'pas-une-date');
+        $this->assertSame(3, Task::count());
+    }
+
     public function test_a_task_card_is_deleted_after_confirmation_and_its_time_stays(): void
     {
         $this->signIn();

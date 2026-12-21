@@ -14,7 +14,8 @@ use Livewire\Attributes\On;
 
 /**
  * Pages de tâches hors du tableau (kanban, semaine, terminées) : une carte ouvre la fiche dans une fenêtre
- * (mountAction('editTask', { task: id })), son bouton ✓ la termine, la corbeille la supprime (deleteTask), et la page se redessine après une saisie rapide.
+ * (mountAction('editTask', { task: id })), son bouton ✓ la termine, ⧉ la duplique (duplicateTask), la corbeille la
+ * supprime (deleteTask), et la page se redessine après une saisie rapide.
  */
 trait EditsTasks
 {
@@ -29,6 +30,13 @@ trait EditsTasks
         $record = Task::findOrFail($task);
         $record->update(['state' => TaskState::Done]);
         Notification::make()->title('Terminée : '.$record->name)->success()->send();
+    }
+
+    /** Bouton « Dupliquer » de la carte : la copie se place à côté (même jour, même colonne). */
+    public function duplicateTask(int $task): void
+    {
+        $copy = Task::findOrFail($task)->duplicate();
+        Notification::make()->title('Dupliquée : '.$copy->name)->success()->send();
     }
 
     public function startTimer(int $task): void

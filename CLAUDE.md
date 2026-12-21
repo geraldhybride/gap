@@ -78,7 +78,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   (`users.preferences` `tasks.view` + `tasks.query`, réglages permis par `Tasks::QUERY`, notés par `dehydrate()` de
   chaque vue, 0.8.8). Cartes : vue `filament.gap.tasks.card`, édition par le trait
   `App\Filament\Pages\Concerns\EditsTasks` (`mountAction('editTask', { task })`, `finishTask()`, suppression confirmée
-  `deleteTask`, 0.8.6).
+  `deleteTask`, 0.8.6 ; Dupliquer = `duplicateTask()` → `Task::duplicate()`, 0.10.1 ; Semaine : Ctrl ou Alt au dépôt
+  = `copyTo()`).
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]

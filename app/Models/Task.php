@@ -90,6 +90,25 @@ class Task extends Model
         ];
     }
 
+    /**
+     * Copie de la tâche (0.10.1) : mêmes champs et notes liées, sans temps passé ni créneau déjà créé (un nouveau
+     * créneau est demandé si l'original en voulait un). Urgente reste urgente, sinon « Pas commencé ».
+     * $changes remplace des champs (ex. due_on et track quand la copie est déposée sur un autre jour).
+     */
+    public function duplicate(array $changes = []): self
+    {
+        $copy = new self([
+            ...$this->only(['name', 'client_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            'state' => $this->state === TaskState::Urgent ? TaskState::Urgent : TaskState::NotStarted,
+            'due_on' => $this->due_on?->toDateString(),
+            'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
+            ...$changes,
+        ]);
+        $copy->save();
+
+        return $copy;
+    }
+
     /** Notes d'intervention liées (0.8.9 : plusieurs, et une note peut concerner plusieurs tâches). */
     public function notes(): BelongsToMany
     {

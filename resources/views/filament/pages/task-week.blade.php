@@ -18,15 +18,15 @@
 
     <div class="gt-week" x-data="{ dragging: null, over: null }">
         <section class="gt-col gt-week-plan"
-                 x-on:dragover.prevent="$event.dataTransfer.dropEffect = 'move'; over = 'plan'"
+                 x-on:dragover.prevent="$event.dataTransfer.dropEffect = ($event.ctrlKey || $event.altKey) ? 'copy' : 'move'; over = 'plan'"
                  x-on:dragleave="over = (over === 'plan' ? null : over)"
-                 x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire.moveTo(id, 'plan') } dragging = null; over = null"
+                 x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire[($event.ctrlKey || $event.altKey) ? 'copyTo' : 'moveTo'](id, 'plan') } dragging = null; over = null"
                  x-bind:class="{ 'gt-col-over': over === 'plan' }">
             <header class="gt-day-head">
                 <span class="gt-day-name">À planifier</span>
                 <span class="gt-count">{{ $toPlan->count() ?: '' }}</span>
             </header>
-            <p class="gt-hint">Glissez une tâche sur un jour pour la planifier.</p>
+            <p class="gt-hint">Glissez une tâche sur un jour pour la planifier ; avec Ctrl enfoncé, une copie y est déposée.</p>
             <div class="gt-col-body">
                 @forelse ($toPlan as $task)
                     @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true])
@@ -57,9 +57,9 @@
             <div class="gt-days gt-days-week" style="--gt-day-count: {{ count($days) }}">
                 @foreach ($days as $day)
                     <section @class(['gt-col', 'gt-day-today' => $day['today']]) wire:key="day-{{ $day['date'] }}"
-                             x-on:dragover.prevent="$event.dataTransfer.dropEffect = 'move'; over = '{{ $day['date'] }}'"
+                             x-on:dragover.prevent="$event.dataTransfer.dropEffect = ($event.ctrlKey || $event.altKey) ? 'copy' : 'move'; over = '{{ $day['date'] }}'"
                              x-on:dragleave="over = (over === '{{ $day['date'] }}' ? null : over)"
-                             x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire.moveTo(id, '{{ $day['date'] }}') } dragging = null; over = null"
+                             x-on:drop.prevent="let id = dragging || parseInt($event.dataTransfer.getData('text/plain')); if (id) { $wire[($event.ctrlKey || $event.altKey) ? 'copyTo' : 'moveTo'](id, '{{ $day['date'] }}') } dragging = null; over = null"
                              x-bind:class="{ 'gt-col-over': over === '{{ $day['date'] }}' }">
                         <header class="gt-day-head">
                             <span class="gt-day-name">{{ $day['label'] }}</span>

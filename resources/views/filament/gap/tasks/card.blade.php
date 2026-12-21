@@ -1,7 +1,8 @@
 {{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
-     ⏱ saisit du temps, ✓ termine, 🗑 supprime (après confirmation) ; glisser la déplace (kanban). --}}
+     ⏱ saisit du temps, ✓ termine, ⧉ duplique, 🗑 supprime (après confirmation) ; glisser la déplace (kanban, semaine ;
+     dans la semaine, Ctrl ou Alt au dépôt = copie). --}}
 <article wire:key="task-{{ $task->id }}" @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen()])
-         @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
+         @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
         <span class="gt-card-name">{{ $task->name }}</span>
         <span class="gt-card-meta">
@@ -36,6 +37,10 @@
                 <x-filament::icon icon="heroicon-m-check" />
             </button>
         @endif
+        <button type="button" class="gt-card-btn" title="Dupliquer" aria-label="Dupliquer « {{ $task->name }} »"
+                wire:click="duplicateTask({{ $task->id }})" wire:loading.attr="disabled" wire:target="duplicateTask({{ $task->id }})">
+            <x-filament::icon icon="heroicon-m-document-duplicate" />
+        </button>
         <button type="button" class="gt-card-btn gt-card-delete-btn" title="Supprimer" aria-label="Supprimer « {{ $task->name }} »"
                 wire:click="mountAction('deleteTask', { task: {{ $task->id }} })">
             <x-filament::icon icon="heroicon-m-trash" />

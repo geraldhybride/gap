@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.1 — 21 décembre 2026 à 09 h 12
+
+### Ajouts
+- Tâches : bouton « Dupliquer » sur chaque carte (Semaine, Kanban, Terminées, fiche client). La copie garde le nom,
+  le client, l'échéance, le temps prévu, les listes de valeurs, les notes liées et la demande de créneau ; elle repart
+  « Pas commencé » (une tâche urgente reste urgente), sans temps passé.
+- Semaine : glisser une carte avec Ctrl (ou Alt) enfoncé dépose une copie sur le jour visé ; l'original ne bouge pas.
+
 ## 0.10.0 — 20 décembre 2026 à 20 h 02
 
 ### Ajouts

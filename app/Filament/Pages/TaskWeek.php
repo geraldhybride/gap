@@ -12,6 +12,7 @@ use App\Services\Calendar\CalendarSettings;
 use App\Support\WeekDays;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\Url;
@@ -22,7 +23,8 @@ use Livewire\Attributes\Url;
  * même), avec les rendez-vous de Google Agenda, et en tête de chaque jour le temps prévu de ses tâches et le temps saisi
  * ce jour-là (0.8.7), plus « En retard » et « Sans date » pour la semaine en cours.
  * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
- * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5).
+ * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5). Avec Ctrl (ou Alt) enfoncé au dépôt, une
+ * copie est déposée et l'original reste (0.10.1).
  */
 class TaskWeek extends Page
 {
@@ -70,21 +72,34 @@ class TaskWeek extends Page
     /** Carte déposée sur un jour (AAAA-MM-JJ) : échéance de ce jour, En production ; « plan » : À planifier, sans date. */
     public function moveTo(int $task, string $day): void
     {
-        $record = Task::findOrFail($task);
+        if ($changes = self::dropChanges($day)) {
+            Task::findOrFail($task)->update($changes);
+        }
+    }
 
+    /** Carte déposée avec Ctrl (ou Alt) enfoncé (0.10.1) : une copie va sur ce jour, l'original ne bouge pas. */
+    public function copyTo(int $task, string $day): void
+    {
+        if ($changes = self::dropChanges($day)) {
+            Task::findOrFail($task)->duplicate($changes);
+            Notification::make()->title('Copiée : '.Task::find($task)?->name)->success()->send();
+        }
+    }
+
+    /** Champs donnés par la colonne de dépôt, ou null si le jour n'est pas valable. */
+    private static function dropChanges(string $day): ?array
+    {
         if ($day === 'plan') {
-            $record->update(['track' => TaskTrack::ToPlan, 'due_on' => null]);
-
-            return;
+            return ['track' => TaskTrack::ToPlan, 'due_on' => null];
         }
 
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $day);
         } catch (\Throwable) {
-            return;
+            return null;
         }
 
-        $record->update(['track' => TaskTrack::InProduction, 'due_on' => $date->toDateString()]);
+        return ['track' => TaskTrack::InProduction, 'due_on' => $date->toDateString()];
     }
 
     /** « 21 – 25 décembre 2026 », « 28 décembre 2026 – 1er janvier 2027 » : du premier au dernier jour affiché. */
