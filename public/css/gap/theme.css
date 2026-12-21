@@ -1892,6 +1892,7 @@ html.dark .gr-meta a { color: var(--primary-400); }
 .gn-page-title .fi-input-wrp:focus-within { box-shadow: none; }
 .gn-page-meta { font-size: .85rem; color: var(--lb-muted); }
 .gn-page-meta a { color: var(--primary-600); }
+.gn-favorite.is-on, .gn-favorite.is-on .fi-icon { color: #f59e0b; }
 html.dark .gn-page-meta a { color: var(--primary-400); }
 .gn-save { font-variant-numeric: tabular-nums; }
 .gn-save.is-error { color: var(--danger-600); font-weight: 600; }

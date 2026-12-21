@@ -2,6 +2,17 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.5 — 21 décembre 2026 à 13 h 56
+
+### Ajouts
+- Notes : une note se met en favori par l'étoile, au début de sa ligne dans la liste ou en haut de sa page (clic à
+  nouveau = retirée). Onglet « Favoris » de la rubrique Notes, avec leur nombre : les notes en favori, de la plus
+  récemment ajoutée à la plus ancienne. Mettre en favori ne change pas la date « modifiée le » de la note.
+
+### Technique
+- Colonne `client_notes.favorited_at` (migration `notes_favorites`), `ClientNote::toggleFavorite()` (écriture directe,
+  sans événement du modèle ni `updated_at`), portée `favorites()`.
+
 ## 0.10.4 — 21 décembre 2026 à 10 h 54
 
 ### Ajouts

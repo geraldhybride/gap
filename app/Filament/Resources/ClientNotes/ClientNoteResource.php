@@ -17,6 +17,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -32,6 +33,7 @@ use Illuminate\Support\Str;
  * ancienne. Recherche dans le titre, le contenu et le nom du client ; filtres client, période, avec documents ;
  * regroupement par mois ou par client. Lire, ouvrir, supprimer, et « Nouvelle note » avec le choix du client.
  * 0.9.0 : une note s'écrit sur sa propre page (CreateClientNote, EditClientNote), plus dans une fenêtre.
+ * 0.10.5 : favoris (étoile de la liste et de la page de note, onglet « Favoris » de ManageClientNotes).
  */
 class ClientNoteResource extends Resource
 {
@@ -59,6 +61,13 @@ class ClientNoteResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'tasks']))
             ->columns([
+                // 0.10.5 : étoile cliquable, met la note en favori ou l'en retire.
+                IconColumn::make('favorite')->label('')->width('2.5rem')->alignCenter()
+                    ->state(fn (ClientNote $record) => $record->isFavorite())
+                    ->icon(fn (bool $state) => $state ? Heroicon::Star : Heroicon::OutlinedStar)
+                    ->color(fn (bool $state) => $state ? 'warning' : 'gray')
+                    ->tooltip(fn (bool $state) => $state ? 'Retirer des favoris' : 'Mettre en favori')
+                    ->action(fn (ClientNote $record) => $record->toggleFavorite()),
                 TextColumn::make('occurred_on')->label('Date')->date('d/m/Y')->sortable()->width('7rem'),
                 TextColumn::make('client.name')->label('Client')->searchable()->sortable()->wrap()
                     ->url(fn (ClientNote $record) => ClientResource::getUrl('view', ['record' => $record->client_id]).'#notes')

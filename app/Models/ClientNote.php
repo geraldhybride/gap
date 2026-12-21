@@ -73,6 +73,7 @@ class ClientNote extends Model
     {
         return [
             'occurred_on' => 'date',
+            'favorited_at' => 'datetime',
             'attachments' => 'array',
             'attachment_names' => 'array',
         ];
@@ -119,6 +120,30 @@ class ClientNote extends Model
     public function setTaskIdsAttribute(mixed $ids): void
     {
         $this->pendingTaskIds = array_values(array_unique(array_map('intval', array_filter((array) $ids))));
+    }
+
+    /** Notes en favori (0.10.5). */
+    public function scopeFavorites(Builder $query): Builder
+    {
+        return $query->whereNotNull('favorited_at');
+    }
+
+    public function isFavorite(): bool
+    {
+        return $this->favorited_at !== null;
+    }
+
+    /**
+     * Met la note en favori ou l'en retire (0.10.5). Écrit sans toucher à « modifiée le » ni déclencher les événements
+     * du modèle : un favori n'est pas une modification de la note.
+     */
+    public function toggleFavorite(): bool
+    {
+        $this->favorited_at = $this->isFavorite() ? null : now();
+        static::query()->whereKey($this->getKey())->toBase()->update(['favorited_at' => $this->favorited_at]);
+        $this->syncOriginalAttribute('favorited_at');
+
+        return $this->isFavorite();
     }
 
     public function scopeLatestFirst(Builder $query): Builder

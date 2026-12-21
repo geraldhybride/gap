@@ -322,4 +322,30 @@ class ClientNotesTest extends TestCase
             ->call('create')
             ->assertHasFormErrors(['client_id' => 'required']);
     }
+
+    public function test_notes_are_put_in_favorites_from_the_list_and_their_page(): void
+    {
+        $old = ClientNote::create(['client_id' => $this->client->id, 'occurred_on' => '2026-12-01', 'title' => 'Procédure de sauvegarde', 'body' => '<p>Texte</p>']);
+        $other = ClientNote::create(['client_id' => $this->client->id, 'occurred_on' => '2026-12-10', 'title' => 'Réunion de chantier', 'body' => '<p>Texte</p>']);
+        $updatedAt = $old->updated_at->toDateTimeString();
+
+        $this->travel(1)->hours();
+        Livewire::test(ManageClientNotes::class)
+            ->callTableColumnAction('favorite', $old)
+            ->set('activeTab', 'favoris')
+            ->assertCanSeeTableRecords([$old])
+            ->assertCanNotSeeTableRecords([$other]);
+
+        $old->refresh();
+        $this->assertTrue($old->isFavorite());
+        $this->assertSame($updatedAt, $old->updated_at->toDateTimeString(), 'Un favori ne change pas « modifiée le ».');
+
+        Livewire::test(EditClientNote::class, ['record' => $old->id])
+            ->callAction('favorite')
+            ->assertNotified('Retirée des favoris');
+        $this->assertFalse($old->fresh()->isFavorite());
+
+        Livewire::test(EditClientNote::class, ['record' => $other->id])->callAction('favorite');
+        $this->assertTrue($other->fresh()->isFavorite());
+    }
 }

@@ -147,6 +147,16 @@ class EditClientNote extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            // 0.10.5 : favori, sans enregistrer la note ni changer « modifiée le ».
+            Action::make('favorite')->hiddenLabel()->color('gray')
+                ->icon(fn () => $this->getRecord()->isFavorite() ? Heroicon::Star : Heroicon::OutlinedStar)
+                ->iconSize('lg')
+                ->extraAttributes(fn () => ['class' => $this->getRecord()->isFavorite() ? 'gn-favorite is-on' : 'gn-favorite'])
+                ->tooltip(fn () => $this->getRecord()->isFavorite() ? 'Retirer des favoris' : 'Mettre en favori')
+                ->action(function () {
+                    $on = $this->getRecord()->toggleFavorite();
+                    Notification::make()->title($on ? 'Ajoutée aux favoris' : 'Retirée des favoris')->success()->send();
+                }),
             Action::make('read')->label('Lire')->icon(Heroicon::OutlinedEye)->color('gray')
                 ->modalHeading(fn () => $this->getRecord()->title)->modalWidth('3xl')
                 ->modalContent(fn () => view('filament.notes.read', ['note' => $this->getRecord()->fresh(['client', 'tasks'])]))
