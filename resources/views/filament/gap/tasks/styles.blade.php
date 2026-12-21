@@ -10,30 +10,35 @@
     .gt-col-over { box-shadow: inset 0 0 0 2px var(--primary-400); }
     .gt-col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
     .gt-count { font-size: .8rem; color: var(--lb-muted); font-variant-numeric: tabular-nums; }
-    .gt-col-body { display: grid; gap: .5rem; }
+    .gt-col-body { display: grid; gap: .4rem; }
     .gt-empty { font-size: .8rem; color: var(--lb-muted); text-align: center; padding: 1rem 0; margin: 0; }
-    .gt-card { position: relative; display: flex; align-items: flex-start; gap: .25rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
+    .gt-card { position: relative; display: grid; gap: .15rem; padding: .45rem .3rem .3rem .6rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
     .gt-card[draggable="true"] { cursor: grab; }
     .gt-card-late { border-left-color: var(--danger-500); }
     .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
     .gt-card-done .gt-card-name { text-decoration: line-through; color: var(--lb-muted); }
-    .gt-card-main { flex: 1; min-width: 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: .65rem .75rem; display: grid; gap: .35rem; }
-    .gt-card-name { font-size: .9rem; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
-    .gt-card-meta { display: flex; flex-wrap: wrap; gap: .25rem .6rem; font-size: .75rem; color: var(--lb-muted); align-items: center; }
+    /* 0.10.7 : cartes compactes. Le bouton du nom couvre toute la carte (clic n'importe où = fiche) ; pied = infos + boutons, sur une ligne quand la place suffit. */
+    .gt-card-main { min-width: 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; padding: 0 .3rem 0 0; }
+    .gt-card-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .gt-card-main:focus-visible { outline: none; }
+    .gt-card-main:focus-visible::after { box-shadow: inset 0 0 0 2px var(--primary-500); }
+    .gt-card-name { display: block; font-size: .875rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+    .gt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4rem; }
+    .gt-card-meta { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: .05rem .5rem; font-size: .75rem; line-height: 1.3; color: var(--lb-muted); align-items: center; }
     .gt-card-client { font-weight: 600; color: var(--primary-700); }
     html.dark .gt-card-client { color: var(--primary-300); }
     .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
-    .gt-card-tools { display: grid; grid-template-columns: repeat(2, auto); align-content: start; padding: .25rem .2rem; }
-    .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .3rem; color: var(--lb-muted); border-radius: .6rem; display: inline-flex; }
+    .gt-card-tools { position: relative; z-index: 1; display: flex; margin-left: auto; }
+    .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .2rem; color: var(--lb-muted); border-radius: .5rem; display: inline-flex; }
     .gt-card-btn:hover { color: var(--primary-600); background: color-mix(in oklab, var(--primary-500) 10%, transparent); }
     .gt-card-done-btn:hover { color: var(--success-600); }
     .gt-card-delete-btn:hover { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 10%, transparent); }
-    .gt-card-btn svg { width: 1rem; height: 1rem; }
+    .gt-card-btn svg { width: .9rem; height: .9rem; }
     .gt-card-tt { font-variant-numeric: tabular-nums; }
     /* Chrono ouvert sur la tâche (0.10.2) : bord et pastille qui pulse (en marche), orange en pause. */
     .gt-card-timer { border-left-color: var(--success-500); box-shadow: var(--lb-shadow), 0 0 0 1px color-mix(in oklab, var(--success-500) 35%, transparent); }
     .gt-card-timer-paused { border-left-color: var(--warning-500); box-shadow: var(--lb-shadow), 0 0 0 1px color-mix(in oklab, var(--warning-500) 35%, transparent); }
-    .gt-card-chrono { display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .5rem; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;
+    .gt-card-chrono { display: inline-flex; align-items: center; gap: .3rem; padding: 0 .45rem; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;
         color: var(--success-700); background: color-mix(in oklab, var(--success-500) 14%, transparent); }
     .gt-card-timer-paused .gt-card-chrono { color: var(--warning-700); background: color-mix(in oklab, var(--warning-500) 16%, transparent); }
     html.dark .gt-card-chrono { color: var(--success-300); }

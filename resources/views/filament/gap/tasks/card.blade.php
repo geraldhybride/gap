@@ -1,7 +1,9 @@
 {{-- Carte d'une tâche (kanban, semaine, terminées, fiche client) : un clic ouvre la fiche ; ▶ démarre le chrono,
      ⏱ saisit du temps, ✓ termine, ⧉ duplique, 🗑 supprime (après confirmation) ; glisser la déplace (kanban, semaine ;
      dans la semaine, Ctrl ou Alt au dépôt = copie). Chrono ouvert (0.10.2) : carte marquée, durée qui avance, ⏸ / ▶ et ⏹.
-     $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau). --}}
+     $sortable (kanban) : trait d'insertion avant la carte pendant un glisser (variables Alpine before / over du tableau).
+     0.10.7 : nom sur toute la largeur, puis un pied avec les infos et la rangée de boutons ; le bouton du nom couvre
+     toute la carte (::after), seuls les boutons passent au-dessus. --}}
 @php($timer = $task->openTimer)
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
          @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused()])
@@ -9,6 +11,8 @@
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">
         <span class="gt-card-name">{{ $task->name }}</span>
+    </button>
+    <div class="gt-card-foot">
         <span class="gt-card-meta">
             @if ($task->client)<span class="gt-card-client">{{ $task->client->name }}</span>@endif
             @if ($task->dueLabel())<span class="gt-card-due">{{ $task->dueLabel() }}</span>@endif
@@ -37,7 +41,6 @@
                 <span class="gt-card-tt" title="Temps réalisé">⏱ {{ \App\Support\Duration::format((int) $task->time_entries_sum_minutes) }}</span>
             @endif
         </span>
-    </button>
     <span class="gt-card-tools">
         @if ($timer)
             <button type="button" class="gt-card-btn gt-card-timer-btn" title="{{ $timer->isPaused() ? 'Reprendre le chrono' : 'Mettre le chrono en pause' }}"
@@ -75,4 +78,5 @@
             <x-filament::icon icon="heroicon-m-trash" />
         </button>
     </span>
+    </div>
 </article>

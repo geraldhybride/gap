@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.10.7 — 21 décembre 2026 à 15 h 38
+
+### Modifications
+- Cartes de tâches plus compactes (Kanban, Semaine, Terminées, fiche client) : le nom prend toute la largeur de la
+  carte, les infos (client, échéance, temps, chrono) et une rangée de petits boutons se partagent la ligne du dessous,
+  interlignes et marges resserrés. Une carte prend environ 40 % de hauteur en moins dans la Semaine, jusqu'à 38 % dans le
+  Kanban. Un clic n'importe où sur la carte, hors des boutons, ouvre toujours sa fiche.
+
 ## 0.10.6 — 21 décembre 2026 à 14 h 51
 
 ### Ajouts
