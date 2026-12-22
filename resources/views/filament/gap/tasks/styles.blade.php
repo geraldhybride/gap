@@ -14,6 +14,8 @@
     .gt-empty { font-size: .8rem; color: var(--lb-muted); text-align: center; padding: 1rem 0; margin: 0; }
     .gt-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; padding: .45rem .3rem .3rem .6rem; background: var(--lb-card, #fff); border-radius: .9rem; box-shadow: var(--lb-shadow); border-left: 3px solid transparent; }
     .gt-card[draggable="true"] { cursor: grab; }
+    /* 0.12.4 : liseré bleu des tâches « En cours », avant les règles retard et chrono, qui restent prioritaires. */
+    .gt-card-active { border-left-color: var(--info-500); }
     .gt-card-late { border-left-color: var(--danger-500); }
     .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
     /* 0.12.2 : tâche « En cours » : fond bleu léger (couleur de son badge d'état). */

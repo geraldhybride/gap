@@ -2,6 +2,12 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.4 — 22 décembre 2026 à 10 h 56
+
+### Modifications
+- Les cartes « En cours » ont aussi un liseré bleu à gauche. Une tâche en retard garde son liseré rouge, et un chrono
+  ouvert son liseré vert (orange en pause).
+
 ## 0.12.3 — 22 décembre 2026 à 10 h 54
 
 ### Modifications
