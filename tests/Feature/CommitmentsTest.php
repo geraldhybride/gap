@@ -231,6 +231,19 @@ class CommitmentsTest extends TestCase
         $this->get(TaskCommitments::getUrl())->assertOk()->assertDontSee('Ouvrir la page Engagements');
     }
 
+    public function test_the_week_names_the_client_of_each_promise(): void
+    {
+        $this->signIn();
+        $client = Client::create(['name' => 'Camping Al Sol']);
+        Task::create(['name' => 'Point sur les demandes', 'client_id' => $client->id, 'promised_on' => today()->addWeekday()->toDateString(), 'planned_minutes' => 30]);
+        Task::create(['name' => 'Sans client', 'promised_on' => today()->addWeekday()->toDateString(), 'planned_minutes' => 30]);
+
+        $this->get(TaskWeek::getUrl(['du' => today()->addWeekday()->startOfWeek()->toDateString()]))->assertOk()
+            ->assertSee('Point sur les demandes (Camping Al Sol)')
+            ->assertSee('Sans client')
+            ->assertDontSee('Sans client (');
+    }
+
     public function test_capacity_settings_are_saved(): void
     {
         $this->signIn();

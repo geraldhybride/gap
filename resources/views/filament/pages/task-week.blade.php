@@ -78,7 +78,7 @@
                         @if ($day['promised']->isNotEmpty())
                             <p class="gt-day-promised" title="Engagements promis au client ce jour-là">
                                 <x-filament::icon icon="heroicon-m-flag" />
-                                Promis : {{ $day['promised']->map(fn ($i) => $i['task']->name)->implode(', ') }}
+                                Promis : {{ $day['promised']->map(fn ($i) => $i['task']->name.($i['task']->client ? ' ('.$i['task']->client->name.')' : ''))->implode(', ') }}
                             </p>
                         @endif
                         <div class="gt-col-body">
