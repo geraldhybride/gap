@@ -2,6 +2,17 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.5 — 22 décembre 2026 à 14 h 31
+
+### Modifications
+- **« Voir les engagements » ouvre une fenêtre** au lieu de quitter la page (Kanban, Semaine, Terminées, Liste) : le
+  tableau des engagements, du plus grave au moins grave. Sur le Kanban, la Semaine et les Terminées, un clic sur le
+  nom d'une tâche ouvre sa fiche. Un lien en bas mène à la page Engagements complète (charge des 6 semaines, bilan).
+
+### Technique
+- Tableau commun `tasks/commitments-table.blade.php` (page Engagements et fenêtre `gap-commitments` du bandeau).
+  Test dans `CommitmentsTest`.
+
 ## 0.12.4 — 22 décembre 2026 à 10 h 56
 
 ### Modifications

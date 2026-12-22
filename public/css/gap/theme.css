@@ -2011,7 +2011,8 @@ html.dark .gt-promise-tight { color: var(--warning-300); }
 /* Bandeau des vues Tâches (filament.gap.tasks.commitments-banner), sous les onglets. */
 .gt-commit-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: .75rem 0 0; padding: .7rem 1rem; border-radius: 1rem; font-size: .9rem; }
 .gt-commit-banner strong { font-weight: 700; }
-.gt-commit-banner a { margin-left: auto; font-weight: 700; color: inherit; text-decoration: underline; white-space: nowrap; }
+.gt-commit-banner a, .gt-commit-banner-link { margin-left: auto; font-weight: 700; color: inherit; text-decoration: underline; white-space: nowrap; }
+.gt-commit-banner-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .gt-commit-banner-danger { background: var(--danger-600); color: #fff; }
 .gt-commit-banner-warning { background: color-mix(in oklab, var(--warning-500) 25%, var(--lb-card, #fff)); color: var(--warning-900); }
 .gt-commit-banner-info { background: color-mix(in oklab, var(--primary-500) 10%, var(--lb-card, #fff)); color: var(--primary-800); }

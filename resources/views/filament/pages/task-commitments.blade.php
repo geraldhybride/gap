@@ -59,34 +59,7 @@
         @if ($items->isEmpty())
             <p class="gc-sub">Aucun engagement. Pour en prendre un, ouvrez une tâche et remplissez « Promis au client le » (avec son temps prévu).</p>
         @else
-            <div class="gc-scroll">
-                <table class="gc-table">
-                    <thead>
-                        <tr><th>Tâche</th><th>Promis le</th><th>Reste à faire</th><th>À commencer au plus tard</th><th>Marge</th><th>Niveau</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($items as $item)
-                            <tr wire:key="commit-{{ $item['task']->id }}">
-                                <td>
-                                    <button type="button" class="gc-task" wire:click="mountAction('editTask', { task: {{ $item['task']->id }} })">{{ $item['task']->name }}</button>
-                                    @if ($item['task']->client)<span class="gc-sub">{{ $item['task']->client->name }}</span>@endif
-                                </td>
-                                <td class="num">{{ $item['task']->promised_on->format('d/m/Y') }}<span @class(['gc-sub', 'gc-late' => $item['days_left'] < 0])>{{ CommitmentPlanner::countdown($item['days_left']) }}</span></td>
-                                <td class="num">{{ Duration::format($item['remaining'], '0 min') }}</td>
-                                <td class="num">
-                                    @if ($item['start_late'])
-                                        <span class="gc-late">Aurait déjà dû commencer</span>
-                                    @else
-                                        {{ $item['latest_start']->isToday() ? 'Aujourd\'hui' : $item['latest_start']->translatedFormat('D d/m') }}
-                                    @endif
-                                </td>
-                                <td @class(['num', 'gc-late' => $item['slack'] < 0 && $item['level'] !== CommitmentLevel::Overdue])>{{ $item['level'] === CommitmentLevel::Overdue ? '—' : ($item['slack'] < 0 ? '− '.Duration::format(-$item['slack']) : Duration::format($item['slack'], '0 min')) }}</td>
-                                <td><x-filament::badge :color="$item['level']->getColor()">{{ $item['level']->getLabel() }}</x-filament::badge></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            @include('filament.gap.tasks.commitments-table', ['items' => $items, 'editable' => true])
         @endif
     </x-filament::section>
 

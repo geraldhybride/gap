@@ -215,6 +215,22 @@ class CommitmentsTest extends TestCase
         $this->get(Dashboard::getUrl())->assertOk()->assertSee('Engagements')->assertSee('Trop gros');
     }
 
+    public function test_see_the_commitments_opens_a_window_on_the_task_views(): void
+    {
+        $this->signIn();
+        Task::create(['name' => 'Trop gros', 'promised_on' => '2027-01-08', 'planned_minutes' => 600]);
+
+        // Semaine : fenêtre avec le tableau, le nom ouvre la fiche, et un lien vers la page complète.
+        $this->get(TaskWeek::getUrl())->assertOk()
+            ->assertSee("\$dispatch('open-modal', { id: 'gap-commitments' })", false)
+            ->assertSee("mountAction('editTask'", false)
+            ->assertSee('Ouvrir la page Engagements')
+            ->assertDontSee('href="'.TaskCommitments::getUrl().'">Voir les engagements', false);
+
+        // Page Engagements : pas de bandeau-lien ni de fenêtre.
+        $this->get(TaskCommitments::getUrl())->assertOk()->assertDontSee('Ouvrir la page Engagements');
+    }
+
     public function test_capacity_settings_are_saved(): void
     {
         $this->signIn();
