@@ -16,6 +16,8 @@
     .gt-card[draggable="true"] { cursor: grab; }
     .gt-card-late { border-left-color: var(--danger-500); }
     .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
+    /* 0.12.2 : tâche « En cours » : fond bleu léger (couleur de son badge d'état). */
+    .gt-card-active { background: color-mix(in srgb, var(--info-500) 12%, var(--lb-card, #fff)); }
     /* 0.10.8 : tâche terminée sur 3 lignes : nom ; client + temps ; boutons. */
     .gt-card-done .gt-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal, .gt-card-done .gt-card-order { display: none; }

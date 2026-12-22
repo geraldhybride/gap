@@ -73,6 +73,18 @@ class TasksTest extends TestCase
         $this->get('/clients/'.$client->id)->assertSee('Tâche visible')->assertSee('Mairie de Test');
     }
 
+    public function test_a_task_in_progress_has_a_highlighted_card(): void
+    {
+        $this->signIn();
+        Task::create(['name' => 'Active', 'state' => TaskState::InProgress, 'track' => TaskTrack::InProduction, 'due_on' => today()]);
+        Task::create(['name' => 'Pas commencée', 'state' => TaskState::NotStarted, 'track' => TaskTrack::InProduction, 'due_on' => today()]);
+
+        foreach (['/taches/kanban', '/taches/semaine'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, preg_match_all('/class="gt-card [^"]*gt-card-active/', $html), $url);
+        }
+    }
+
     public function test_tasks_hub_opens_the_last_chosen_view(): void
     {
         $user = $this->signIn();

@@ -9,7 +9,7 @@
 @php($timer = $task->openTimer)
 @php($commit = $task->commitment())
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
-         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused(), 'gt-card-commit-alert' => $commit && $commit['level']->isAlert(), 'gt-card-commit-tight' => $commit && $commit['level'] === \App\Enums\CommitmentLevel::Tight])
+         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-active' => $task->state === \App\Enums\TaskState::InProgress, 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused(), 'gt-card-commit-alert' => $commit && $commit['level']->isAlert(), 'gt-card-commit-tight' => $commit && $commit['level'] === \App\Enums\CommitmentLevel::Tight])
          @if ($sortable ?? false) x-bind:class="{ 'gt-card-drop-before': over && before === {{ $task->id }} }" @endif
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })">

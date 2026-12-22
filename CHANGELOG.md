@@ -2,6 +2,15 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.2 — 22 décembre 2026
+
+### Modifications
+- **Tâches « En cours » repérables d'un coup d'œil** : leur carte prend un fond bleu léger (la couleur de leur badge
+  d'état), dans le Kanban, la Semaine et partout où les cartes de tâches s'affichent.
+
+### Technique
+- Classe `gt-card-active` sur la carte (`tasks/card.blade.php`), style dans `tasks/styles.blade.php`. Test dans `TasksTest`.
+
 ## 0.12.1 — 22 décembre 2026 à 0 h 18
 
 ### Ajouts
