@@ -2,6 +2,36 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.12.8 — 22 décembre 2026 à 18 h 18
+
+### Modifications
+- **Semaine plus lisible.**
+  - Les tâches terminées d'un jour sont repliées en une ligne en bas de la colonne (« ✓ 4 terminées · 1 h 20 ») ; un
+    clic les déplie. Le nombre en tête du jour compte les tâches à faire.
+  - Les engagements du jour tiennent dans une pastille « 2 promis » (rouge si l'un est intenable ou dépassé) ; un clic
+    donne la liste, avec le client.
+  - En-tête des jours : « Saisi » seulement pour aujourd'hui et les jours passés ; « Férié » écrit à côté du jour ;
+    barre de production client face à la capacité du jour (aujourd'hui : capacité restante), avec « +50 min de trop »
+    en rouge en cas de dépassement.
+  - L'aide de la colonne « À planifier » passe dans une icône « ? ».
+- **Cartes (Semaine, Kanban, Terminées).**
+  - Les boutons n'apparaissent qu'au survol de la souris (toujours visibles au toucher, et sur une carte dont le chrono
+    est ouvert).
+  - Le préfixe « Client > » du nom est masqué quand il répète le client de la tâche (« HC > mises à jour » du client
+    HC) ; le nom complet reste en infobulle et en base.
+  - « ⏱ 20 min » au lieu de « 0 min / 20 min » tant que rien n'est saisi.
+- **Couleurs simplifiées** : la couleur est réservée à ce qui demande une action. Tâches terminées en gris discret (au
+  lieu du vert), nom du client en gris foncé (au lieu de framboise), drapeau d'un engagement tenable en gris ; orange
+  pour un engagement serré et rouge pour une alerte, comme avant.
+
+### Corrections
+- La couleur rouge du « Prévu » comparait toutes les tâches du jour (HC comprises) à la capacité de production client :
+  la barre compare désormais la seule production client à cette capacité.
+
+### Technique
+- `Task::cardName()`, données `clientPlanned`, `holiday`, `future` des jours (`TaskWeek`), replis `<details>` en
+  `wire:ignore.self` (restent ouverts après une action). Tests dans `TasksTest`.
+
 ## 0.12.7 — 22 décembre 2026 à 16 h 55
 
 ### Modifications

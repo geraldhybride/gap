@@ -90,7 +90,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   suivi changent ; script commun `filament.gap.tasks.sortable` (`gapSortable()`), rangs par `Task::applyOrder()` ;
   0.10.7 : carte compacte, nom seul dans `.gt-card-main` (son `::after` couvre la carte : clic = fiche), pied
   `.gt-card-foot` = `.gt-card-meta` + `.gt-card-tools` (z-index 1) ; 0.10.8 : `$hideDay` des jours de la Semaine =
-  heure seule, `Task::dueTimeLabel()`).
+  heure seule, `Task::dueTimeLabel()` ; 0.12.8 : nom affiché `Task::cardName()` (préfixe « Client > » retiré), boutons `.gt-card-tools` en
+  surimpression au survol (`@media (hover: hover)`, sauf chrono ouvert), Semaine : terminées repliées `.gt-done-fold`,
+  pastille `.gt-day-promised`, barre `.gt-day-load` = `clientPlanned` (tâches ouvertes de clients externes) / capacité).
 - Bons de commande (0.11.0) : copie `hm_orders` (`App\Models\HmOrder`, id = id du projet Frontiva, `hm_client_id`,
   `missing_since` quand il n'est plus actif : jamais supprimé, des tâches peuvent y être liées), remplie par `HmSyncer`
   depuis `bons_de_commande` de chaque client de l'API de HM (1.181.0 : projets Frontiva aux statuts 2, 3 et 4, sans

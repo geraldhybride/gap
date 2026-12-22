@@ -17,7 +17,7 @@
     /* 0.12.4 : liseré bleu des tâches « En cours », avant les règles retard et chrono, qui restent prioritaires. */
     .gt-card-active { border-left-color: var(--info-500); }
     .gt-card-late { border-left-color: var(--danger-500); }
-    .gt-card-done { background: color-mix(in srgb, var(--success-500) 10%, var(--lb-card, #fff)); }
+    .gt-card-done { background: color-mix(in srgb, var(--gray-500) 7%, var(--lb-card, #fff)); } /* 0.12.8 : gris discret au lieu du vert */
     /* 0.12.2 : tâche « En cours » : fond bleu léger (couleur de son badge d'état). */
     .gt-card-active { background: color-mix(in srgb, var(--info-500) 22%, var(--lb-card, #fff)); }
     /* 0.10.8 : tâche terminée sur 3 lignes : nom ; client + temps ; boutons. */
@@ -36,8 +36,8 @@
     .gt-card-name { display: block; font-size: .875rem; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
     .gt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4rem; }
     .gt-card-meta { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: .05rem .5rem; font-size: .75rem; line-height: 1.3; color: var(--lb-muted); align-items: center; }
-    .gt-card-client { font-weight: 600; color: var(--primary-700); }
-    html.dark .gt-card-client { color: var(--primary-300); }
+    .gt-card-client { font-weight: 600; color: var(--gray-700); } /* 0.12.8 : gris foncé au lieu de framboise */
+    html.dark .gt-card-client { color: var(--gray-300); }
     .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
     .gt-card-tools { position: relative; z-index: 1; display: flex; margin-left: auto; }
     .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .2rem; color: var(--lb-muted); border-radius: .5rem; display: inline-flex; }
@@ -98,4 +98,41 @@
     .gt-list h3 { font-size: .95rem; font-weight: 600; margin: 0 0 .5rem; text-transform: capitalize; }
     .gt-list-items { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
     .gt-lead { font-size: .75rem; color: var(--lb-muted); }
+    /* 0.12.8 : lisibilité de la Semaine. */
+    /* Boutons des cartes au survol seulement (souris) ; toujours visibles au toucher et sur une carte dont le chrono est ouvert. */
+    @media (hover: hover) {
+        .gt-card:not(.gt-card-timer) .gt-card-tools { position: absolute; right: .3rem; bottom: .25rem; padding: .05rem .1rem; border-radius: .6rem;
+            background: var(--lb-card, #fff); box-shadow: var(--lb-shadow); opacity: 0; pointer-events: none; transition: opacity .12s; }
+        .gt-card:not(.gt-card-timer):hover .gt-card-tools, .gt-card:not(.gt-card-timer):focus-within .gt-card-tools { opacity: 1; pointer-events: auto; }
+        html.dark .gt-card:not(.gt-card-timer) .gt-card-tools { background: var(--gray-800); }
+    }
+    .gt-help { display: inline-flex; vertical-align: middle; color: var(--lb-muted); cursor: help; }
+    .gt-help svg { width: .95rem; height: .95rem; }
+    .gt-day-holiday { margin-left: .3rem; padding: 0 .4rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--gray-200); color: var(--gray-700); vertical-align: middle; }
+    html.dark .gt-day-holiday { background: var(--gray-700); color: var(--gray-200); }
+    .gt-day-load { display: flex; align-items: center; gap: .45rem; margin: -.3rem 0 .6rem; font-size: .72rem; color: var(--lb-muted); font-variant-numeric: tabular-nums; }
+    .gt-day-load-bar { flex: 1 1 auto; height: .35rem; border-radius: 999px; background: var(--gray-200); overflow: hidden; }
+    html.dark .gt-day-load-bar { background: var(--gray-700); }
+    .gt-day-load-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gray-500); }
+    .gt-day-load.is-over .gt-day-load-bar span { background: var(--danger-600); }
+    .gt-day-load.is-over .gt-day-load-text { color: var(--danger-600); font-weight: 700; }
+    .gt-day-load-text { flex: none; white-space: nowrap; }
+    .gt-day-promised { margin: -.2rem 0 .6rem; font-size: .75rem; }
+    .gt-day-promised summary { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 999px; cursor: pointer; list-style: none;
+        background: var(--gray-900); color: #fff; font-weight: 600; }
+    .gt-day-promised summary::-webkit-details-marker { display: none; }
+    .gt-day-promised.is-alert summary { background: var(--danger-600); }
+    html.dark .gt-day-promised summary { background: var(--gray-100); color: var(--gray-900); }
+    html.dark .gt-day-promised.is-alert summary { background: var(--danger-600); color: #fff; }
+    .gt-day-promised svg { width: .8rem; height: .8rem; }
+    .gt-day-promised ul { margin: .35rem 0 0; padding: .4rem .6rem; border-radius: .6rem; background: var(--lb-card, #fff); box-shadow: var(--lb-shadow); display: grid; gap: .2rem; line-height: 1.3; }
+    .gt-day-promised li { font-weight: 600; }
+    .gt-day-promised-client { color: var(--lb-muted); font-weight: 400; }
+    .gt-done-fold { margin-top: .2rem; }
+    .gt-done-fold > summary { display: flex; align-items: center; gap: .3rem; padding: .35rem .6rem; border-radius: .9rem; cursor: pointer; list-style: none;
+        font-size: .78rem; color: var(--lb-muted); background: color-mix(in oklab, var(--gray-500) 8%, transparent); }
+    .gt-done-fold > summary::-webkit-details-marker { display: none; }
+    .gt-done-fold > summary:hover { color: var(--lb-ink); }
+    .gt-done-fold > summary svg { width: .85rem; height: .85rem; }
+    .gt-done-fold[open] > summary { margin-bottom: .4rem; }
 </style>

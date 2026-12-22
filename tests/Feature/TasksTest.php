@@ -85,6 +85,33 @@ class TasksTest extends TestCase
         }
     }
 
+    public function test_card_names_drop_a_prefix_that_repeats_the_client(): void
+    {
+        $hc = Client::query()->where('name', 'HC')->first();
+        $fntr = Client::create(['name' => 'FNTR 66 - Fédération Nationale']);
+
+        $this->assertSame('mises à jour Wordpress', Task::create(['name' => 'HC > mises à jour Wordpress', 'client_id' => $hc->id])->cardName());
+        $this->assertSame('changer propriétaire', Task::create(['name' => 'FNTR > changer propriétaire', 'client_id' => $fntr->id])->cardName());
+        $this->assertSame('Matomo > stats', Task::create(['name' => 'Matomo > stats', 'client_id' => $hc->id])->cardName());
+        $this->assertSame('HC > sans client', Task::create(['name' => 'HC > sans client'])->cardName());
+    }
+
+    public function test_the_week_folds_done_tasks_and_marks_holidays(): void
+    {
+        $this->signIn();
+        $client = Client::create(['name' => 'Mairie de Test']);
+        $friday = CarbonImmutable::parse('2026-12-25');
+        Task::create(['name' => 'À faire', 'client_id' => $client->id, 'track' => TaskTrack::InProduction, 'due_on' => $friday, 'planned_minutes' => 20]);
+        Task::create(['name' => 'Déjà faite', 'client_id' => $client->id, 'track' => TaskTrack::InProduction, 'due_on' => $friday, 'state' => TaskState::Done]);
+
+        $this->get(TaskWeek::getUrl(['du' => '2026-12-21']))->assertOk()
+            ->assertSeeHtml('class="gt-day-holiday">Férié</span>')
+            ->assertSeeHtml('class="gt-done-fold"')
+            ->assertSee('1 terminée')
+            ->assertSee('⏱ 20 min')
+            ->assertDontSee('0 min / 20 min');
+    }
+
     public function test_tasks_hub_opens_the_last_chosen_view(): void
     {
         $user = $this->signIn();

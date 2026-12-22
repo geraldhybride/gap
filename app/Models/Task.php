@@ -267,6 +267,21 @@ class Task extends Model
         return $query->whereIn('state', TaskState::open());
     }
 
+    /**
+     * Nom affiché sur les cartes (0.12.8) : le préfixe « Client > » est retiré quand il répète le client de la tâche
+     * (« HC > mises à jour » du client HC, « FNTR > … » du client « FNTR 66 - … »). Le nom enregistré ne change pas.
+     */
+    public function cardName(): string
+    {
+        $client = $this->client?->name;
+        if ($client === null || ! preg_match('/^\s*(.+?)\s*>\s*(.+)$/u', $this->name, $m)) {
+            return $this->name;
+        }
+        $fold = fn (string $t): string => mb_strtolower(\Illuminate\Support\Str::ascii(trim($t)));
+
+        return str_starts_with($fold($client), $fold($m[1])) ? $m[2] : $this->name;
+    }
+
     /** Échéance passée (avant aujourd'hui) d'une tâche encore à faire. */
     public function isLate(): bool
     {

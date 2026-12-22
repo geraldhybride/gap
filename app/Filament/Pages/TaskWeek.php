@@ -10,6 +10,7 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Services\Calendar\CalendarSettings;
 use App\Services\Commitments\CommitmentPlanner;
+use App\Support\FrenchHolidays;
 use App\Support\WeekDays;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -175,6 +176,12 @@ class TaskWeek extends Page
                 'planned' => (int) $week->get($day->toDateString(), collect())->sum('planned_minutes'),
                 'logged' => $logged->get($day->toDateString(), 0),
                 'capacity' => $plan->capacity[$day->toDateString()] ?? null,
+                // 0.12.8 : en-tête plus clair. Prévu client = tâches ouvertes d'un client externe, comparées à la
+                // capacité de production client (aujourd'hui : capacité restante, donc reste à faire).
+                'clientPlanned' => (int) $week->get($day->toDateString(), collect())
+                    ->filter(fn (Task $t) => $t->state->isOpen() && $t->client && ! $t->client->is_internal)->sum('planned_minutes'),
+                'holiday' => FrenchHolidays::isHoliday($day),
+                'future' => $day->greaterThan($today),
                 'promised' => $promised->get($day->toDateString(), collect()),
                 'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),
             ]);

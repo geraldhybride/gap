@@ -24,10 +24,13 @@
                  x-on:drop.prevent="drop($event, $el, 'plan', 'moveTo', 'copyTo')"
                  x-bind:class="{ 'gt-col-over': over === 'plan', 'gt-col-drop-end': over === 'plan' && before === 0 }">
             <header class="gt-day-head">
-                <span class="gt-day-name">À planifier</span>
+                <span class="gt-day-name">À planifier
+                    <span class="gt-help" tabindex="0" title="Glissez une tâche sur un jour pour la planifier, ou plus haut ou plus bas pour la ranger ; avec Ctrl enfoncé, une copie y est déposée.">
+                        <x-filament::icon icon="heroicon-m-question-mark-circle" />
+                    </span>
+                </span>
                 <span class="gt-count">{{ $toPlan->count() ?: '' }}</span>
             </header>
-            <p class="gt-hint">Glissez une tâche sur un jour pour la planifier, ou plus haut ou plus bas pour la ranger ; avec Ctrl enfoncé, une copie y est déposée.</p>
             <div class="gt-col-body">
                 @forelse ($toPlan as $task)
                     @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true, 'sortable' => true])
@@ -62,24 +65,48 @@
                              x-on:dragleave="if (! $el.contains($event.relatedTarget)) { over = (over === '{{ $day['date'] }}' ? null : over) }"
                              x-on:drop.prevent="drop($event, $el, '{{ $day['date'] }}', 'moveTo', 'copyTo')"
                              x-bind:class="{ 'gt-col-over': over === '{{ $day['date'] }}', 'gt-col-drop-end': over === '{{ $day['date'] }}' && before === 0 }">
+                        @php
+                            $open = $day['tasks']->filter(fn ($t) => $t->state->isOpen());
+                            $done = $day['tasks']->reject(fn ($t) => $t->state->isOpen());
+                            $over = $day['capacity'] !== null ? $day['clientPlanned'] - $day['capacity'] : 0;
+                        @endphp
                         <header class="gt-day-head">
-                            <span class="gt-day-name">{{ $day['label'] }}</span>
-                            <span class="gt-count">{{ $day['tasks']->count() ?: '' }}</span>
+                            <span class="gt-day-name">{{ $day['label'] }}@if ($day['holiday']) <span class="gt-day-holiday">Férié</span>@endif</span>
+                            <span class="gt-count" title="Tâches à faire">{{ $open->count() ?: '' }}</span>
                         </header>
-                        @if ($day['planned'] || $day['logged'] || $day['capacity'] !== null)
+                        {{-- 0.12.8 : Prévu (toutes les tâches), Saisi (aujourd'hui et avant), barre production client / capacité. --}}
+                        @if ($day['planned'] || ($day['logged'] && ! $day['future']))
                             <p class="gt-day-time">
-                                <span title="Temps prévu des tâches du jour">Prévu <strong @if ($day['capacity'] !== null && $day['planned'] > $day['capacity']) style="color: var(--danger-600)" @endif>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>
-                                @if ($day['capacity'] !== null)
-                                    <span title="Capacité de production du jour (Réglages › Tâches), moins les rendez-vous">Capacité <strong>{{ \App\Support\Duration::format($day['capacity'], '0') }}</strong></span>
-                                @endif
-                                <span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>
+                                @if ($day['planned'])<span title="Temps prévu des tâches du jour">Prévu <strong>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>@endif
+                                @unless ($day['future'])<span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>@endunless
                             </p>
                         @endif
+                        @if ($day['capacity'] !== null && ! $day['holiday'])
+                            <div @class(['gt-day-load', 'is-over' => $over > 0])
+                                 title="Production client prévue ({{ \App\Support\Duration::format($day['clientPlanned'], '0 min') }}) face à la capacité {{ $day['today'] ? 'restante ' : '' }}du jour ({{ \App\Support\Duration::format($day['capacity'], '0 min') }}, Réglages › Tâches, moins les rendez-vous{{ $day['today'] ? ' et le temps déjà saisi' : '' }})">
+                                <span class="gt-day-load-bar"><span style="width: {{ $day['capacity'] > 0 ? min(100, round($day['clientPlanned'] / $day['capacity'] * 100)) : ($day['clientPlanned'] > 0 ? 100 : 0) }}%"></span></span>
+                                <span class="gt-day-load-text">
+                                    @if ($over > 0)
+                                        +{{ \App\Support\Duration::format($over) }} de trop
+                                    @else
+                                        Client {{ \App\Support\Duration::format($day['clientPlanned'], '0') }} / {{ \App\Support\Duration::format($day['capacity'], '0') }}
+                                    @endif
+                                </span>
+                            </div>
+                        @endif
                         @if ($day['promised']->isNotEmpty())
-                            <p class="gt-day-promised" title="Engagements promis au client ce jour-là">
-                                <x-filament::icon icon="heroicon-m-flag" />
-                                <span>Promis : @foreach ($day['promised'] as $i){{ $i['task']->name }}@if ($i['task']->client) <span class="gt-day-promised-client">({{ $i['task']->client->name }})</span>@endif{{ $loop->last ? '' : ', ' }}@endforeach</span>
-                            </p>
+                            @php($alert = $day['promised']->contains(fn ($i) => $i['level']->isAlert()))
+                            <details @class(['gt-day-promised', 'is-alert' => $alert]) wire:ignore.self>
+                                <summary title="Engagements promis au client ce jour-là">
+                                    <x-filament::icon icon="heroicon-m-flag" />
+                                    {{ $day['promised']->count() }} promis
+                                </summary>
+                                <ul>
+                                    @foreach ($day['promised'] as $i)
+                                        <li>{{ $i['task']->cardName() }}@if ($i['task']->client) <span class="gt-day-promised-client">({{ $i['task']->client->name }})</span>@endif</li>
+                                    @endforeach
+                                </ul>
+                            </details>
                         @endif
                         <div class="gt-col-body">
                             @foreach ($day['events'] as $event)
@@ -88,11 +115,24 @@
                                     <span class="gt-event-name">{{ $event->summary }}</span>
                                 </a>
                             @endforeach
-                            @forelse ($day['tasks'] as $task)
+                            @foreach ($open as $task)
                                 @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true, 'sortable' => true, 'hideDay' => true])
-                            @empty
-                                @if ($day['events']->isEmpty())<p class="gt-empty">—</p>@endif
-                            @endforelse
+                            @endforeach
+                            @if ($open->isEmpty() && $done->isEmpty() && $day['events']->isEmpty())<p class="gt-empty">—</p>@endif
+                            {{-- 0.12.8 : tâches terminées repliées en une ligne, dépliées au clic. --}}
+                            @if ($done->isNotEmpty())
+                                <details class="gt-done-fold" wire:ignore.self>
+                                    <summary>
+                                        <x-filament::icon icon="heroicon-m-check" />
+                                        {{ $done->count() }} terminée{{ $done->count() > 1 ? 's' : '' }}@if ($doneMinutes = (int) $done->sum('time_entries_sum_minutes')) · {{ \App\Support\Duration::format($doneMinutes) }}@endif
+                                    </summary>
+                                    <div class="gt-col-body">
+                                        @foreach ($done as $task)
+                                            @include('filament.gap.tasks.card', ['task' => $task, 'draggable' => true, 'sortable' => true, 'hideDay' => true])
+                                        @endforeach
+                                    </div>
+                                </details>
+                            @endif
                         </div>
                     </section>
                 @endforeach
