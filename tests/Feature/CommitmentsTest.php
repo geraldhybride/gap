@@ -239,7 +239,7 @@ class CommitmentsTest extends TestCase
         Task::create(['name' => 'Sans client', 'promised_on' => today()->addWeekday()->toDateString(), 'planned_minutes' => 30]);
 
         $this->get(TaskWeek::getUrl(['du' => today()->addWeekday()->startOfWeek()->toDateString()]))->assertOk()
-            ->assertSee('Point sur les demandes (Camping Al Sol)')
+            ->assertSeeHtml('<span class="gt-day-promised-client">(Camping Al Sol)</span>')
             ->assertSee('Sans client')
             ->assertDontSee('Sans client (');
     }
