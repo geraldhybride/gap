@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\ObjectiveStatus;
 use App\Enums\RequestStatus;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
@@ -9,12 +10,14 @@ use App\Filament\Resources\AgentReports\AgentReportResource;
 use App\Filament\Resources\Agents\AgentResource;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
+use App\Filament\Resources\Objectives\ObjectiveResource;
 use App\Filament\Resources\Tasks\TaskResource;
 use App\Models\Agent;
 use App\Models\AgentReport;
 use App\Models\CalendarEvent;
 use App\Models\ClientNote;
 use App\Models\FeatureRequest;
+use App\Models\Objective;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\Calendar\CalendarSettings;
@@ -159,6 +162,9 @@ class Dashboard extends BaseDashboard
 
         return [
             'cards' => DashboardCards::visible($this->user()),
+            'objectives' => Objective::query()->where('status', ObjectiveStatus::Active)
+                ->orderByRaw('target_on IS NULL')->orderBy('target_on')->orderBy('name')->limit(self::LIST_LIMIT)->get(),
+            'objectivesUrl' => ObjectiveResource::getUrl(),
             'commitments' => CommitmentPlanner::current(),
             'commitmentsUrl' => TaskCommitments::getUrl(),
             'toQualify' => CommitmentPlanner::toQualify(),

@@ -32,7 +32,7 @@ class Tasks extends Page
 
     /** Réglages de l'adresse gardés pour chaque vue (les autres sont ignorés). */
     public const QUERY = [
-        'kanban' => ['client', 'projet'], // par état / par suivi : déjà retenu à part (« tasks.board_by »)
+        'kanban' => ['client', 'projet', 'objectif'], // par état / par suivi : déjà retenu à part (« tasks.board_by »)
         'semaine' => ['du'],
         'terminees' => ['jours'],
     ];

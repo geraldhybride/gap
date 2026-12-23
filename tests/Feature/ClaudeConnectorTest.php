@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\AgentReport;
 use App\Models\Client;
 use App\Models\FeatureRequest;
+use App\Models\Objective;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -118,7 +119,7 @@ class ClaudeConnectorTest extends TestCase
             ->assertOk()->assertJsonPath('result.serverInfo.name', 'GAP')->assertJsonPath('result.serverInfo.version', AppVersion::number());
 
         $tools = collect($this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all();
-        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_projets', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
+        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_objectifs', 'lister_projets', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
 
         $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Rappeler Carole']]], $bearer)->assertOk();
         $log = ActivityLog::query()->sole();
@@ -172,7 +173,7 @@ class ClaudeConnectorTest extends TestCase
         ])->assertOk()->json('access_token');
         $this->app['auth']->forgetGuards();
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->assertCount(13, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->assertCount(14, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
         $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
         $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
 
@@ -284,6 +285,32 @@ class ClaudeConnectorTest extends TestCase
         $this->assertSame($project->id, $task->fresh()->project_id);
         $this->tool('modifier_tache', ['tache_id' => $task->id, 'projet_id' => 0]);
         $this->assertNull($task->fresh()->project_id);
+    }
+
+    public function test_claude_lists_objectives_and_links_tasks_to_them(): void
+    {
+        $this->actAsClaude();
+        $client = Client::create(['name' => 'Camping Al Sol']);
+        $objective = Objective::create(['name' => 'Migration serveur', 'outcome' => 'Tout est déplacé', 'target_on' => '2027-03-31']);
+        $other = Objective::create(['name' => 'Ancien', 'status' => 'achieved']);
+        $project = Project::create(['name' => 'Bascule', 'client_id' => $client->id, 'objective_id' => $objective->id]);
+
+        $task = $this->tool('creer_tache', ['nom' => 'Prévenir', 'objectif_id' => $objective->id])['data'];
+        $this->assertSame('Migration serveur', $task['objectif']);
+        $inProject = $this->tool('creer_tache', ['nom' => 'Copier', 'projet_id' => $project->id])['data'];
+        $this->assertSame($objective->id, $inProject['objectif_id'], 'Objectif du projet.');
+
+        $list = $this->tool('lister_objectifs')['data'];
+        $this->assertSame(1, $list['nombre']);
+        $this->assertSame([2, '31/03/2027', 'Bascule'], [$list['objectifs'][0]['taches'], $list['objectifs'][0]['date_visee'], $list['objectifs'][0]['projets'][0]['nom']]);
+        $this->assertSame(2, $this->tool('lister_objectifs', ['statut' => 'tous'])['data']['nombre']);
+        $this->assertSame(2, $this->tool('lister_taches', ['objectif_id' => $objective->id])['data']['nombre']);
+
+        $this->assertStringContainsString('Aucun objectif', $this->tool('modifier_tache', ['tache_id' => $task['tache_id'], 'objectif_id' => 999])['text']);
+        $this->assertStringContainsString('suit l\'objectif de son projet', $this->tool('modifier_tache', ['tache_id' => $inProject['tache_id'], 'objectif_id' => $other->id])['text']);
+        $after = $this->tool('modifier_tache', ['tache_id' => $task['tache_id'], 'objectif_id' => 0])['data'];
+        $this->assertArrayNotHasKey('objectif', $after);
+        $this->assertNull(Task::find($task['tache_id'])->objective_id);
     }
 
     public function test_write_errors_are_explained_and_nothing_is_written(): void

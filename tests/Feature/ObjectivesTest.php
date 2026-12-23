@@ -5,12 +5,15 @@ namespace Tests\Feature;
 use App\Enums\ObjectiveStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskState;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\TaskBoard;
+use App\Filament\Pages\Tasks;
 use App\Filament\Resources\Objectives\ObjectiveResource;
 use App\Filament\Resources\Objectives\Pages\ManageObjectives;
 use App\Filament\Resources\Objectives\Pages\ViewObjective;
 use App\Filament\Resources\Projects\Pages\ManageProjects;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Models\Client;
 use App\Models\Objective;
 use App\Models\Project;
@@ -174,5 +177,58 @@ class ObjectivesTest extends TestCase
         $inside = Task::create(['name' => 'Dedans', 'project_id' => $project->id]);
         Livewire::test(TaskBoard::class)->mountAction('editTask', ['task' => $inside->id])
             ->assertMountedActionModalSee('Objectif : Migration serveur (celui du projet)');
+    }
+
+    // ---- 0.16.1 : Liste, Kanban, accueil ----
+
+    public function test_the_list_filters_and_groups_by_objective(): void
+    {
+        $this->project->update(['objective_id' => $this->objective->id]);
+        $viaProject = Task::create(['name' => 'Via projet', 'project_id' => $this->project->id]);
+        $direct = Task::create(['name' => 'Directe', 'objective_id' => $this->objective->id]);
+        $none = Task::create(['name' => 'Sans']);
+
+        Livewire::test(ManageTasks::class)
+            ->filterTable('objective', [$this->objective->id])
+            ->assertCanSeeTableRecords([$viaProject, $direct])->assertCanNotSeeTableRecords([$none])
+            ->resetTableFilters()
+            ->set('tableGrouping', 'effective_objective:asc')
+            ->assertCanSeeTableRecords([$viaProject, $direct, $none])
+            ->assertSeeInOrder(['Migration serveur', 'Sans objectif']);
+    }
+
+    public function test_the_board_filters_by_objective_and_remembers_it(): void
+    {
+        Task::create(['name' => 'Copier la base', 'objective_id' => $this->objective->id]);
+        Task::create(['name' => 'Sans rapport']);
+
+        Livewire::test(TaskBoard::class)->assertSee('Sans rapport')
+            ->set('objectiveId', $this->objective->id)->assertSee('Copier la base')->assertDontSee('Sans rapport');
+        $this->get(Tasks::getUrl())->assertRedirect(TaskBoard::getUrl(['objectif' => $this->objective->id]));
+
+        $id = $this->objective->id;
+        $this->objective->delete();
+        Livewire::withQueryParams(['objectif' => $id])->test(TaskBoard::class)->assertSet('objectiveId', null)->assertSee('Sans rapport');
+    }
+
+    public function test_the_dashboard_card_shows_the_week_and_idle_objectives(): void
+    {
+        $this->travelTo('2027-01-06 10:00');
+        $busy = Objective::create(['name' => 'Développement outil']);
+        Objective::create(['name' => 'En pause', 'status' => 'paused']);
+        $this->travelTo('2027-02-03 10:00'); // mercredi, quatre semaines plus tard
+        $task = Task::create(['name' => 'Coder', 'client_id' => $this->bakery->id, 'objective_id' => $busy->id]);
+        foreach ([1 => 90, 6 => 45] as $daysAgo => $minutes) { // mardi (cette semaine), jeudi dernier
+            TimeEntry::create(['task_id' => $task->id, 'client_id' => $this->bakery->id, 'started_at' => now()->subDays($daysAgo), 'ended_at' => now()->subDays($daysAgo)->addMinutes($minutes), 'minutes' => $minutes]);
+        }
+
+        $this->assertSame(90, $busy->weekMinutes());
+        $this->assertFalse($busy->isIdle());
+        $idle = Objective::create(['name' => 'Oublié']);
+        $idle->forceFill(['created_at' => now()->subDays(28)])->save();
+        $this->assertTrue($idle->isIdle());
+
+        $this->get(Dashboard::getUrl())->assertOk()->assertSee('Objectifs en cours')->assertSee('1 h 30 cette semaine')
+            ->assertSee('sans activité depuis 28 jours')->assertDontSee('En pause');
     }
 }

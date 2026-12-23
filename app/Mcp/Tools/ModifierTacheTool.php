@@ -10,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Modifier une tâche')]
-#[Description('Modifie une tâche de GAP : seuls les paramètres donnés changent (nom, client, projet, échéance, heure, suivi, état, résumé, créneau). Pour terminer une tâche : etat = done. L\'écriture est notée au journal de GAP avec l\'agent.')]
+#[Description('Modifie une tâche de GAP : seuls les paramètres donnés changent (nom, client, projet, objectif, échéance, heure, suivi, état, résumé, créneau). Pour terminer une tâche : etat = done. L\'écriture est notée au journal de GAP avec l\'agent.')]
 class ModifierTacheTool extends GapTool
 {
     use WritesTask;
@@ -37,7 +37,7 @@ class ModifierTacheTool extends GapTool
             return $changes;
         }
         if ($changes === []) {
-            return Response::error('Rien à modifier : donnez au moins un champ (nom, client, projet_id, echeance, heure, suivi, etat, resume, creneau).');
+            return Response::error('Rien à modifier : donnez au moins un champ (nom, client, projet_id, objectif_id, echeance, heure, suivi, etat, resume, creneau).');
         }
 
         $after = $changes + [
@@ -51,7 +51,7 @@ class ModifierTacheTool extends GapTool
 
         $before = $task->name;
         $task->update($changes);
-        $task->load(['client', 'project', 'type'])->loadSum('timeEntries', 'minutes');
+        $task->load(['client', 'project.objective', 'objective', 'type'])->loadSum('timeEntries', 'minutes');
 
         $what = ($changes['state'] ?? null) === TaskState::Done ? 'Tâche terminée : ' : 'Tâche modifiée : ';
         $this->record($request, 'task_updated', $task, $what.$before, self::loggedArguments($request));

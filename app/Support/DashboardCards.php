@@ -23,6 +23,7 @@ class DashboardCards
         'inbox' => ['Inbox à trier', 'Dernières tâches arrivées, sans suivi décidé', 2, 'Tâches'],
         'urgent' => ['Urgentes', 'Tâches à l\'état « Urgent »', 2, 'Tâches'],
         'waiting' => ['En attente', 'Tâches en attente d\'un retour (état ou suivi)', 2, 'Tâches'],
+        'objectives' => ['Objectifs en cours', 'Avancement, temps de la semaine, objectifs sans activité depuis 14 jours', 2, 'Tâches'],
         'time_clients' => ['Temps de la semaine par client', 'Les 5 clients les plus suivis, part facturable', 2, 'Temps'],
         'time_month' => ['Temps du mois et de l\'année', 'Totaux et part facturable', 2, 'Temps'],
         'done' => ['Terminées cette semaine', 'Nombre, lead time moyen, ratio touch time / lead time', 2, 'Temps'],
@@ -39,7 +40,7 @@ class DashboardCards
     public const PINNED = ['commitments'];
 
     /** Disposition par défaut (les autres cartes restent dans la réserve). */
-    public const DEFAULT = ['kpis', 'focus', 'agenda', 'upcoming', 'inbox', 'favorite_notes', 'time_clients', 'done', 'agents', 'requests'];
+    public const DEFAULT = ['kpis', 'focus', 'agenda', 'upcoming', 'inbox', 'objectives', 'favorite_notes', 'time_clients', 'done', 'agents', 'requests'];
 
     public static function label(string $key): string
     {

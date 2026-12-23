@@ -34,6 +34,9 @@ class Task extends Model
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
+    /** Numéro de l'objectif qui compte pour la tâche, en SQL (tri, groupe et filtre de la Liste). */
+    public const OBJECTIVE_SQL = 'COALESCE((SELECT projects.objective_id FROM projects WHERE projects.id = tasks.project_id), tasks.objective_id)';
+
     /** Champs dont le changement met à jour le créneau dans Google Agenda. */
     public const CALENDAR_FIELDS = ['calendar_wanted', 'calendar_minutes', 'due_on', 'due_time', 'name', 'client_id'];
 
@@ -256,6 +259,12 @@ class Task extends Model
     public function objective(): BelongsTo
     {
         return $this->belongsTo(Objective::class);
+    }
+
+    /** Objectif qui compte pour la tâche : celui de son projet, sinon le sien (même règle que OBJECTIVE_SQL). */
+    public function effectiveObjective(): ?Objective
+    {
+        return $this->project?->objective ?? $this->objective;
     }
 
     /** Tâches d'un objectif : celles de ses projets, et celles qui le portent sans qu'un projet en impose un autre. */

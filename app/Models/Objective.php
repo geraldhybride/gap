@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ObjectiveStatus;
 use App\Enums\TaskState;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Objective extends Model
 {
+    public const IDLE_DAYS = 14;
+
     protected $fillable = ['name', 'outcome', 'status', 'target_on', 'description'];
 
     protected $attributes = ['status' => 'active'];
@@ -70,6 +73,33 @@ class Objective extends Model
         ['total' => $total, 'done' => $done] = $this->figures();
 
         return $total ? $done.' / '.$total.' ('.round(100 * $done / $total).' %)' : null;
+    }
+
+    /** Minutes saisies cette semaine sur ses tâches. */
+    public function weekMinutes(): int
+    {
+        $monday = CarbonImmutable::today()->startOfWeek();
+
+        return (int) $this->timeEntries()->finished()->between($monday, $monday->addWeek())->sum('minutes');
+    }
+
+    /** Dernière activité : temps saisi, tâche créée ou terminée ; à défaut, création de l'objectif. */
+    public function lastActivity(): CarbonImmutable
+    {
+        $dates = [$this->created_at, $this->timeEntries()->max('started_at'), $this->allTasks()->max('created_at'), $this->allTasks()->max('closed_at')];
+
+        return collect($dates)->filter()->map(fn ($date) => CarbonImmutable::parse($date))->max();
+    }
+
+    /** En cours, sans activité depuis IDLE_DAYS jours. */
+    public function isIdle(): bool
+    {
+        return $this->status === ObjectiveStatus::Active && $this->lastActivity()->lt(today()->subDays(self::IDLE_DAYS));
+    }
+
+    private function timeEntries(): Builder
+    {
+        return TimeEntry::query()->whereIn('task_id', $this->allTasks()->select('tasks.id'));
     }
 
     /** Date visée passée d'un objectif encore ouvert. */

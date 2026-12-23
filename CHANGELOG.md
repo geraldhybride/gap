@@ -2,6 +2,18 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.1 — 23 décembre 2026 à 15 h 19
+
+### Ajouts
+- **Accueil** : carte « Objectifs en cours » (avancement, temps de la semaine, date visée, alerte sans activité depuis
+  14 jours). Avec un accueil personnalisé, l'ajouter par « Personnaliser ».
+- **Liste des tâches** : colonne, regroupement et filtre « Objectif ». **Kanban** : filtre par objectif, retenu.
+- **Connecteur Claude** : outil `lister_objectifs` ; `objectif_id` dans `lister_taches`, `creer_tache` et
+  `modifier_tache` (0 = retirer).
+
+### Technique
+- `Task::effectiveObjective()` et `Task::OBJECTIVE_SQL` : l'objectif du projet, sinon celui de la tâche.
+
 ## 0.16.0 — 23 décembre 2026 à 15 h 07
 
 ### Ajouts

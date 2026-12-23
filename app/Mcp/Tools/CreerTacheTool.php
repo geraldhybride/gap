@@ -39,7 +39,7 @@ class CreerTacheTool extends GapTool
         }
 
         $task = Task::create($changes);
-        $task->load(['client', 'project', 'type']);
+        $task->load(['client', 'project.objective', 'objective', 'type']);
 
         $this->record($request, 'task_created', $task, 'Tâche créée : '.$task->name, self::loggedArguments($request));
 

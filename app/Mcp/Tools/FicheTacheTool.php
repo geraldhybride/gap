@@ -32,7 +32,7 @@ class FicheTacheTool extends GapTool
             return $task;
         }
 
-        $task->load(['client', 'project', 'type'])->loadSum('timeEntries', 'minutes');
+        $task->load(['client', 'project.objective', 'objective', 'type'])->loadSum('timeEntries', 'minutes');
         $entries = $task->timeEntries()->finished()->latest('started_at')->limit(10)->get();
 
         return self::json(self::task($task, full: true) + [

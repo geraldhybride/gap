@@ -69,6 +69,8 @@ abstract class GapTool extends Tool
             'client_id' => $task->client_id,
             'projet' => $task->project?->name,
             'projet_id' => $task->project_id,
+            'objectif' => $task->effectiveObjective()?->name,
+            'objectif_id' => $task->effectiveObjective()?->id,
             'etat' => $task->state->getLabel(),
             'suivi' => $task->track->getLabel(),
             'echeance' => self::date($task->due_on),

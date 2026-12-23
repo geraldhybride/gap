@@ -386,6 +386,10 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Rubrique Objectifs (avant Projets) : `ObjectiveResource` (`/objectifs`), page `ViewObjective` (vue
   `filament.pages.objective-view` ; actions `newTask`, `attach`, `achieve`, `reopen`, `detachTask()`, `detachProject()`).
   Champ « Objectif » des fiches projet et tâche : `Objective::choices()`. Tests `ObjectivesTest`.
+- 0.16.1 : `Task::effectiveObjective()` / `Task::OBJECTIVE_SQL` (colonne, groupe et filtre de la Liste), `?objectif=` du
+  Kanban, carte d'accueil `objectives` (temps de la semaine, `isIdle()` = en cours sans activité depuis 14 jours : temps
+  saisi, tâche créée ou terminée). Connecteur Claude : `lister_objectifs`, `objectif_id` dans `lister_taches`,
+  `creer_tache`, `modifier_tache` (0 = retirer ; erreur si le projet de la tâche a déjà un objectif).
 
 ## Demandes de fonctionnalités (0.8.11)
 

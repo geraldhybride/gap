@@ -41,7 +41,7 @@ class ListerProjetsTool extends GapTool
         $status = (string) ($request->get('statut') ?: 'ouverts');
         $needle = self::normalize((string) $request->get('texte', ''));
 
-        $projects = Project::query()->with(['client', 'hmOrder'])->withProgress()
+        $projects = Project::query()->with(['client', 'hmOrder', 'objective'])->withProgress()
             ->when($client instanceof Client, fn ($q) => $q->where('client_id', $client->id))
             ->when($status === 'ouverts', fn ($q) => $q->open())
             ->when($status === 'termines', fn ($q) => $q->where('status', ProjectStatus::Done))
@@ -56,6 +56,7 @@ class ListerProjetsTool extends GapTool
                 'client' => $p->client->name,
                 'client_id' => $p->client_id,
                 'statut' => $p->status->getLabel(),
+                'objectif' => $p->objective?->name,
                 'debut' => self::date($p->starts_on),
                 'fin_prevue' => self::date($p->ends_on),
                 'fin_depassee' => $p->isLate() ?: null,

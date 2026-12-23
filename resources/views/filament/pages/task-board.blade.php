@@ -20,6 +20,14 @@
                 @endforeach
             </select>
         @endif
+        @if ($objectives)
+            <select wire:model.live="objectiveId" class="gt-select" aria-label="Objectif">
+                <option value="">Tous les objectifs</option>
+                @foreach ($objectives as $id => $name)
+                    <option value="{{ $id }}">{{ $name }}</option>
+                @endforeach
+            </select>
+        @endif
     </div>
 
     @include('filament.gap.tasks.sortable')

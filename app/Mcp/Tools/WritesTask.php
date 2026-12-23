@@ -5,6 +5,7 @@ namespace App\Mcp\Tools;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Models\Client;
+use App\Models\Objective;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\Calendar\CalendarSettings;
@@ -21,6 +22,7 @@ trait WritesTask
             'client' => $schema->string()->description('Nom du client (HC ou Nematis pour l\'interne).'),
             'client_id' => $schema->integer()->description('Numéro du client (prioritaire sur « client »).'),
             'projet_id' => $schema->integer()->description('Numéro du projet (donné par « lister_projets »), du même client que la tâche. 0 = retirer la tâche de son projet. Changer de client retire aussi la tâche de son projet.'),
+            'objectif_id' => $schema->integer()->description('Numéro de l\'objectif (donné par « lister_objectifs »). 0 = retirer. Inutile si le projet de la tâche a déjà un objectif : elle le suit.'),
             'echeance' => $schema->string()->description('Échéance : AAAA-MM-JJ, JJ/MM/AAAA, « aujourd\'hui » ou « demain ». Chaîne vide = retirer l\'échéance.'),
             'heure' => $schema->string()->description('Heure de l\'échéance, HH:MM. Chaîne vide = retirer l\'heure.'),
             'suivi' => $schema->string()->enum(self::tracks())->description('inbox (à trier), to_plan (à planifier), waiting (en attente), in_production (en production).'),
@@ -69,6 +71,20 @@ trait WritesTask
                 return Response::error('Le projet « '.$project->name.' » est celui du client « '.$project->client->name.' », pas du client de la tâche.');
             }
             $changes['project_id'] = $project?->id;
+        }
+
+        // Objectif (0.16.1) : celui du projet l'emporte, en poser un autre sur la tâche n'aurait aucun effet.
+        if (array_key_exists('objectif_id', $all)) {
+            $objective = (int) $all['objectif_id'] ? Objective::query()->find((int) $all['objectif_id']) : null;
+            if ((int) $all['objectif_id'] && ! $objective) {
+                return Response::error('Aucun objectif n° '.$all['objectif_id'].'. Utilisez « lister_objectifs » pour les voir.');
+            }
+            $projectId = array_key_exists('project_id', $changes) ? $changes['project_id'] : $task?->project_id;
+            $ofProject = $projectId ? Project::query()->with('objective')->find($projectId)?->objective : null;
+            if ($ofProject && $ofProject->id !== $objective?->id) {
+                return Response::error('La tâche suit l\'objectif de son projet (« '.$ofProject->name.' ») : changez celui du projet dans GAP, ou retirez la tâche du projet.');
+            }
+            $changes['objective_id'] = $ofProject ? null : $objective?->id;
         }
 
         if (array_key_exists('echeance', $all)) {

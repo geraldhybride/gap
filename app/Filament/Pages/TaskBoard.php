@@ -6,6 +6,7 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Models\Client;
+use App\Models\Objective;
 use App\Models\Project;
 use App\Models\Task;
 use BackedEnum;
@@ -16,7 +17,7 @@ use Livewire\Attributes\Url;
 /**
  * Tâches, vue Kanban : colonnes par État ou par Suivi (choix retenu, « tasks.board_by ») ; glisser une carte dans
  * une autre colonne change sa valeur. Par État : Terminé ne montre que les 7 derniers jours, Archivé n'est pas affiché.
- * Par Suivi : tâches encore à faire seulement. Filtres facultatifs par client et par projet (0.13.1).
+ * Par Suivi : tâches encore à faire seulement. Filtres facultatifs par client, par projet (0.13.1) et par objectif (0.16.1).
  */
 class TaskBoard extends Page
 {
@@ -43,6 +44,9 @@ class TaskBoard extends Page
     #[Url(as: 'projet')]
     public ?int $projectId = null;
 
+    #[Url(as: 'objectif')]
+    public ?int $objectiveId = null;
+
     public function mount(): void
     {
         $user = auth()->user();
@@ -55,7 +59,7 @@ class TaskBoard extends Page
     /** À chaque requête (client changé compris) : /taches ramènera ici. */
     public function dehydrate(): void
     {
-        Tasks::remember('kanban', ['client' => $this->clientId, 'projet' => $this->projectId]);
+        Tasks::remember('kanban', ['client' => $this->clientId, 'projet' => $this->projectId, 'objectif' => $this->objectiveId]);
     }
 
     public function updatedBy(): void
@@ -115,9 +119,14 @@ class TaskBoard extends Page
     protected function getViewData(): array
     {
         $projects = $this->projectChoices();
+        $objectives = Objective::choices($this->objectiveId);
+        if ($this->objectiveId && ! isset($objectives[$this->objectiveId])) {
+            $this->objectiveId = null; // objectif supprimé
+        }
         $query = Task::query()->with(['client', 'type', 'openTimer', 'hmOrder', 'project'])->withSum('timeEntries', 'minutes')
             ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId))
-            ->when($this->projectId, fn ($q) => $q->where('project_id', $this->projectId));
+            ->when($this->projectId, fn ($q) => $q->where('project_id', $this->projectId))
+            ->when($this->objectiveId, fn ($q) => $q->forObjective($this->objectiveId));
         // Ordre choisi par glisser-déposer d'abord (0.10.2), puis par échéance.
         $rank = $this->by === 'etat' ? 'board_order_state' : 'board_order_track';
         $query->orderByRaw($rank.' IS NULL')->orderBy($rank)
@@ -142,6 +151,7 @@ class TaskBoard extends Page
                 'tasks' => $grouped->get($c->value, collect()),
             ])->all(),
             'projects' => $projects,
+            'objectives' => $objectives,
             'clients' => Client::query()->ordered()->whereHas('tasks', fn ($q) => $q->open())->pluck('name', 'id')->all(),
         ];
     }

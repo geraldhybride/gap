@@ -8,6 +8,7 @@ use App\Enums\TaskTrack;
 use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Filament\Support\TaskForm;
 use App\Filament\Support\TimeActions;
+use App\Models\Objective;
 use App\Models\Task;
 use App\Models\TaskOption;
 use App\Support\Duration;
@@ -61,12 +62,14 @@ class TaskResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'project', 'type', 'action', 'channel', 'when'])->withSum('timeEntries', 'minutes'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'project.objective', 'objective', 'type', 'action', 'channel', 'when'])->withSum('timeEntries', 'minutes'))
             ->columns([
                 TextColumn::make('name')->label('Tâche')->searchable()->wrap()->weight('medium')
                     ->description(fn (Task $record) => $record->summary ? str($record->summary)->limit(90) : null),
                 TextColumn::make('client.name')->label('Client')->searchable()->sortable()->placeholder('—'),
                 TextColumn::make('project.name')->label('Projet')->searchable()->wrap()->placeholder('—')->toggleable(),
+                TextColumn::make('effective_objective')->label('Objectif')->wrap()->placeholder('—')->toggleable()
+                    ->state(fn (Task $record) => $record->effectiveObjective()?->name),
                 TextColumn::make('state')->label('État')->badge()->sortable(),
                 TextColumn::make('due_on')->label('Échéance')->sortable()
                     ->formatStateUsing(fn (Task $record) => $record->dueLabel())
@@ -88,6 +91,14 @@ class TaskResource extends Resource
                     ->orderQueryUsing(fn (Builder $query, string $direction) => $query->orderByRaw(TaskTrack::orderSql('tasks.track').' '.$direction)),
                 Group::make('client.name')->label('Client')->collapsible(),
                 Group::make('project.name')->label('Projet')->collapsible(),
+                Group::make('effective_objective')->label('Objectif')->collapsible()
+                    ->getKeyFromRecordUsing(fn (Task $record) => (string) ($record->effectiveObjective()?->id ?? 0))
+                    ->getTitleFromRecordUsing(fn (Task $record) => $record->effectiveObjective()?->name ?? 'Sans objectif')
+                    ->orderQueryUsing(fn (Builder $query, string $direction) => $query
+                        ->orderByRaw(Task::OBJECTIVE_SQL.' IS NULL')
+                        ->orderByRaw('(SELECT objectives.name FROM objectives WHERE objectives.id = '.Task::OBJECTIVE_SQL.') '.($direction === 'desc' ? 'desc' : 'asc'))
+                        ->orderByRaw(Task::OBJECTIVE_SQL))
+                    ->scopeQueryByKeyUsing(fn (Builder $query, string $key) => $query->whereRaw('COALESCE('.Task::OBJECTIVE_SQL.', 0) = ?', [(int) $key])),
                 Group::make('state')->label('État')->collapsible(),
             ])
             ->defaultGroup('track')
@@ -95,6 +106,14 @@ class TaskResource extends Resource
             ->filters([
                 SelectFilter::make('client_id')->label('Client')->relationship('client', 'name')->searchable()->preload()->multiple(),
                 SelectFilter::make('project_id')->label('Projet')->relationship('project', 'name')->searchable()->preload()->multiple(),
+                SelectFilter::make('objective')->label('Objectif')->multiple()->searchable()
+                    ->options(fn () => Objective::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn (Builder $q, array $ids) => $q
+                        ->where(function (Builder $any) use ($ids) {
+                            foreach ($ids as $id) {
+                                $any->orWhere(fn (Builder $one) => $one->forObjective((int) $id));
+                            }
+                        }))),
                 SelectFilter::make('state')->label('État')->options(TaskState::class)->multiple()
                     ->default(array_map(fn (TaskState $s) => $s->value, TaskState::open())),
                 SelectFilter::make('track')->label('Suivi')->options(TaskTrack::class)->multiple(),

@@ -10,6 +10,7 @@ use App\Mcp\Tools\DeposerCompteRenduTool;
 use App\Mcp\Tools\FicheTacheTool;
 use App\Mcp\Tools\ListerClientsTool;
 use App\Mcp\Tools\ListerDemandesTool;
+use App\Mcp\Tools\ListerObjectifsTool;
 use App\Mcp\Tools\ListerProjetsTool;
 use App\Mcp\Tools\ListerTachesTool;
 use App\Mcp\Tools\ModifierTacheTool;
@@ -35,7 +36,7 @@ class GapServer extends Server
 
         Lecture : « lister_taches » (vues aujourdhui, retard, semaine, ouvertes, terminees ; filtre client), puis
         « fiche_tache » avec son tache_id ; « lister_clients » ; « lister_projets » (un projet
-        regroupe des tâches et des notes d'un client) ; « temps_passe » (semaine, mois, année, par client) ;
+        regroupe des tâches et des notes d'un client) ; « lister_objectifs » (un objectif regroupe des projets et des tâches de plusieurs clients) ; « temps_passe » (semaine, mois, année, par client) ;
         « agenda » (rendez-vous de Google Agenda) ; « charge_engagements » (dates promises aux clients : tenables ou
         non, heures de trop, et, avec un temps prévu, quelle date promettre).
         Écriture : « creer_tache » (Inbox par défaut), « modifier_tache » (etat = done pour terminer), « saisir_temps »
@@ -54,6 +55,7 @@ class GapServer extends Server
         FicheTacheTool::class,
         ListerClientsTool::class,
         ListerProjetsTool::class,
+        ListerObjectifsTool::class,
         TempsPasseTool::class,
         AgendaTool::class,
         ChargeEngagementsTool::class,
