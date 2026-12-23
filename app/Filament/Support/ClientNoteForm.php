@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Enums\TaskState;
 use App\Models\Client;
 use App\Models\ClientNote;
+use App\Models\Project;
 use App\Models\Task;
 use App\Support\NoteEditor\NoteEditorPlugin;
 use Filament\Forms\Components\DatePicker;
@@ -48,11 +49,14 @@ final class ClientNoteForm
                 ->schema([
                     Select::make('client_id')->label('Client')->required()
                         ->options(fn () => Client::query()->ordered()->pluck('name', 'id'))
-                        ->default(fn () => request()->integer('client') ?: null)
+                        ->default(fn () => request()->integer('client') ?: Project::query()->whereKey(request()->integer('projet'))->value('client_id'))
                         ->searchable()->preload()
                         ->live()
-                        // Les tâches liées appartiennent au client : changer de client les efface.
-                        ->afterStateUpdated(fn (Set $set) => $set('task_ids', [])),
+                        // Les tâches liées et le projet appartiennent au client : changer de client les efface.
+                        ->afterStateUpdated(function (Set $set) {
+                            $set('task_ids', []);
+                            $set('project_id', null);
+                        }),
                     // 0.9.1 : le client d'abord, puis ses tâches actives (les tâches déjà liées restent proposées).
                     Select::make('task_ids')->label('Tâches liées')->multiple()
                         ->placeholder(fn (Get $get) => $clientId($get) ? 'Aucune' : 'Choisissez d\'abord un client')
@@ -66,6 +70,13 @@ final class ClientNoteForm
                         ->searchable(),
                     DatePicker::make('occurred_on')->label("Date de l'intervention")->native(false)->displayFormat('d/m/Y')
                         ->default(now())->required(),
+                    // 0.13.0 : projet du client ; « ?projet= » (page du projet) le choisit d'avance.
+                    Select::make('project_id')->label('Projet')
+                        ->options(fn (Get $get) => Project::choices($clientId($get), $get('project_id')))
+                        ->default(fn () => Project::query()->whereKey(request()->integer('projet'))->value('id'))
+                        ->placeholder('Aucun')->searchable()
+                        ->visible(fn (Get $get) => Project::choices($clientId($get), $get('project_id')) !== [])
+                        ->dehydratedWhenHidden(),
                 ]),
             RichEditor::make('body')->hiddenLabel()
                 ->placeholder('Écrivez ici, ou tapez « / » pour insérer un titre, une liste, des cases à cocher, un tableau…')

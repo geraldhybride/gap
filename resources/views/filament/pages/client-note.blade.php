@@ -1,4 +1,5 @@
-{{-- Une note d'intervention sur la fiche client (0.7.8). Variable : $note (App\Models\ClientNote). --}}
+{{-- Une note d'intervention sur la fiche client (0.7.8) ou la page d'un projet (0.13.0 : $detachable = bouton « Retirer
+     du projet »). Variable : $note (App\Models\ClientNote). --}}
 @php use Filament\Support\Icons\Heroicon; @endphp
 <article class="gn-note" wire:key="note-{{ $note->id }}">
     <div class="gn-date">{{ $note->occurred_on->format('d/m/Y') }}</div>
@@ -12,6 +13,11 @@
                 <a href="{{ \App\Filament\Resources\ClientNotes\ClientNoteResource::getUrl('edit', ['record' => $note]) }}" title="Ouvrir la note">
                     <x-filament::icon :icon="Heroicon::OutlinedPencil" />
                 </a>
+                @if ($detachable ?? false)
+                    <button type="button" title="Retirer du projet" aria-label="Retirer « {{ $note->title }} » du projet" wire:click="detachNote({{ $note->id }})">
+                        <x-filament::icon :icon="Heroicon::OutlinedLinkSlash" />
+                    </button>
+                @endif
                 <button type="button" title="Supprimer" wire:click="mountAction('deleteNote', { note: {{ $note->id }} })">
                     <x-filament::icon :icon="Heroicon::OutlinedTrash" />
                 </button>

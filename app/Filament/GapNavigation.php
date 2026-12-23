@@ -22,6 +22,7 @@ use App\Filament\Resources\Agents\AgentResource;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\FeatureRequests\FeatureRequestResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\TaskOptions\TaskOptionResource;
 use App\Filament\Resources\Tasks\TaskResource;
 use App\Filament\Resources\TimeEntries\TimeEntryResource;
@@ -46,6 +47,7 @@ final class GapNavigation
             ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
                 'screens' => [TaskCommitments::class, TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
+            ['key' => 'projects', 'label' => 'Projets', 'icon' => Heroicon::OutlinedFolder, 'screens' => [ProjectResource::class]],
             ['key' => 'notes', 'label' => 'Notes', 'icon' => Heroicon::OutlinedPencilSquare, 'screens' => [ClientNoteResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],

@@ -347,6 +347,22 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   temporaires 20 Mo) suit. Limites PHP : `.user.ini` IGNORÉ par o2switch (retiré en 0.8.0) ; réglées pour tout le compte
   par `selectorctl --version=8.3 --add-options=upload_max_filesize:32M,post_max_size:64M` (14/12/2026, GAP + HM).
 
+## Projets (0.13.0)
+
+- Décisions de Gérald (23/12/2026) : un projet = TOUJOURS un seul client ; créé à la main, bon de commande facultatif ;
+  on peut le terminer avec des tâches ouvertes (avertissement, tâches inchangées).
+- `App\Models\Project` (table `projects` : client, `hm_order_id`, nom, statut `App\Enums\ProjectStatus` (À venir, En
+  cours, En pause, Terminé), `starts_on`, `ends_on` = fin prévue, repère interne, JAMAIS une date promise, description).
+  `tasks.project_id` et `client_notes.project_id` : un seul projet, facultatif. Au `saving`, tâche et note perdent un
+  projet qui n'est pas de leur client (une tâche sans client prend celui du projet). Client du projet verrouillé dès
+  qu'une tâche ou une note est liée (`hasLinks()`). Projet supprimé = tâches et notes détachées (clé étrangère).
+- Rubrique Projets (entre Clients et Notes) : `App\Filament\Resources\Projects\ProjectResource` (`/projets`, onglets
+  Ouverts / Terminés / Tous) et page `ViewProject` (vue `filament.pages.project-view` : avancement, temps, engagements,
+  tâches, notes ; actions `newTask`, `attach`, `finish`, `reopen`, `detachTask()`, `detachNote()` ; « Nouvelle note » =
+  `/notes/nouvelle?projet=`). Champ « Projet » des fiches tâche et note : `Project::choices()` (projets ouverts du
+  client + celui déjà lié ; caché s'il n'y en a pas). Corbeille d'une note : trait `DeletesNotes`, partagé avec la fiche
+  client. `$detachable` des vues de carte et de note = bouton « Retirer du projet ». Tests `ProjectsTest`.
+
 ## Demandes de fonctionnalités (0.8.11)
 
 - Idées d'évolution de GAP LUI-MÊME (décision de Gérald du 20/12/2026 : ni demandes de clients, ni lien avec les tâches),

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'promised_on', 'promise_reason', 'planned_minutes', 'note_ids',
+        'name', 'client_id', 'project_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'promised_on', 'promise_reason', 'planned_minutes', 'note_ids',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -75,6 +76,15 @@ class Task extends Model
                 $hmClientId = $task->client_id ? Client::query()->whereKey($task->client_id)->value('hm_client_id') : null;
                 if (! $hmClientId || HmOrder::query()->whereKey($task->hm_order_id)->value('hm_client_id') !== (int) $hmClientId) {
                     $task->hm_order_id = null;
+                }
+            }
+            // Projet (0.13.0) : seulement un projet du client de la tâche ; sans client, la tâche prend celui du projet.
+            if ($task->project_id && $task->isDirty(['client_id', 'project_id'])) {
+                if (! $task->client_id && $task->isDirty('project_id')) {
+                    $task->client_id = Project::query()->whereKey($task->project_id)->value('client_id');
+                }
+                if (! Project::belongsToClient($task->project_id, $task->client_id)) {
+                    $task->project_id = null;
                 }
             }
             // Kanban (0.10.2) : une carte qui change de colonne perd son rang dans l'ancienne ; le glisser-déposer
@@ -124,7 +134,7 @@ class Task extends Model
     public function formData(): array
     {
         return [
-            ...$this->only(['name', 'client_id', 'hm_order_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'project_id', 'hm_order_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
@@ -142,7 +152,7 @@ class Task extends Model
     public function duplicate(array $changes = []): self
     {
         $copy = new self([
-            ...$this->only(['name', 'client_id', 'hm_order_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'project_id', 'hm_order_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state === TaskState::Urgent ? TaskState::Urgent : TaskState::NotStarted,
             'due_on' => $this->due_on?->toDateString(),
             'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
@@ -236,6 +246,12 @@ class Task extends Model
         return $this->belongsTo(Client::class);
     }
 
+    /** Projet du client (0.13.0), facultatif. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     /** Bon de commande du client (0.11.0), copie de HM. */
     public function hmOrder(): BelongsTo
     {
@@ -277,7 +293,7 @@ class Task extends Model
         if ($client === null || ! preg_match('/^\s*(.+?)\s*>\s*(.+)$/u', $this->name, $m)) {
             return $this->name;
         }
-        $fold = fn (string $t): string => mb_strtolower(\Illuminate\Support\Str::ascii(trim($t)));
+        $fold = fn (string $t): string => mb_strtolower(Str::ascii(trim($t)));
 
         return str_starts_with($fold($client), $fold($m[1])) ? $m[2] : $this->name;
     }

@@ -2,6 +2,22 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.13.0 — 23 décembre 2026 à 10 h 14
+
+### Ajouts
+- **Rubrique « Projets »**, entre Clients et Notes : un projet appartient à un client et regroupe ses tâches et ses
+  notes. Il est créé à la main ; statut, début, fin prévue, description et bon de commande (facultatif).
+  - Liste avec onglets Ouverts, Terminés et Tous, recherche, filtres client et statut, avancement, temps passé et prévu.
+  - Page d'un projet : avancement, temps, prochains engagements, tâches ouvertes, tâches terminées repliées, notes. On y
+    crée une tâche ou une note déjà rattachée, on y rattache l'existant, on l'en retire sans le supprimer.
+  - Terminer un projet qui a des tâches ouvertes est possible : un avertissement les compte, elles ne changent pas.
+- **Champ « Projet »** sur les fiches tâche et note, parmi les projets ouverts du client. Une tâche dupliquée garde son
+  projet ; une tâche ou une note qui change de client en sort.
+
+### Technique
+- Table `projects`, colonnes `project_id` de `tasks` et `client_notes` (projet supprimé = tâches et notes détachées).
+  `ProjectResource`, `ViewProject`, trait `DeletesNotes` partagé avec la fiche client. Tests `ProjectsTest`.
+
 ## 0.12.8 — 22 décembre 2026 à 18 h 18
 
 ### Modifications

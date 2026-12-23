@@ -6,7 +6,8 @@
      toute la carte (::after), seuls les boutons passent au-dessus. 0.10.8 : $hideDay (jours de la Semaine) = heure seule,
      la date étant celle de la colonne. 0.11.0 : « BC n° » = bon de commande lié. 0.12.0 : drapeau = engagement (compte
      à rebours, couleur du niveau, liseré rouge si intenable ou dépassé). 0.12.8 : nom sans le préfixe « Client > »
-     (Task::cardName), temps prévu seul tant que rien n'est saisi, boutons au survol (styles.blade.php). --}}
+     (Task::cardName), temps prévu seul tant que rien n'est saisi, boutons au survol (styles.blade.php).
+     0.13.0 : $detachable (page d'un projet) = bouton « Retirer du projet ». --}}
 @php($timer = $task->openTimer)
 @php($commit = $task->commitment())
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
@@ -87,6 +88,12 @@
                 wire:click="duplicateTask({{ $task->id }})" wire:loading.attr="disabled" wire:target="duplicateTask({{ $task->id }})">
             <x-filament::icon icon="heroicon-m-document-duplicate" />
         </button>
+        @if ($detachable ?? false)
+            <button type="button" class="gt-card-btn" title="Retirer du projet" aria-label="Retirer « {{ $task->name }} » du projet"
+                    wire:click="detachTask({{ $task->id }})">
+                <x-filament::icon icon="heroicon-m-link-slash" />
+            </button>
+        @endif
         <button type="button" class="gt-card-btn gt-card-delete-btn" title="Supprimer" aria-label="Supprimer « {{ $task->name }} »"
                 wire:click="mountAction('deleteTask', { task: {{ $task->id }} })">
             <x-filament::icon icon="heroicon-m-trash" />

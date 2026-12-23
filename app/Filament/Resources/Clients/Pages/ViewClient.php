@@ -3,18 +3,18 @@
 namespace App\Filament\Resources\Clients\Pages;
 
 use App\Enums\TaskTrack;
+use App\Filament\Pages\Concerns\DeletesNotes;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
-use App\Models\ClientNote;
 use App\Models\Task;
 use App\Services\Time\TimeStats;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Fiche d'un client : lien vers Hybride Manager et sites connus de HM, temps passé du mois et de l'année (part
@@ -22,6 +22,7 @@ use Illuminate\Contracts\Support\Htmlable;
  */
 class ViewClient extends ViewRecord
 {
+    use DeletesNotes;
     use EditsTasks;
 
     protected static string $resource = ClientResource::class;
@@ -51,24 +52,10 @@ class ViewClient extends ViewRecord
         ];
     }
 
-    /** Supprimer une note et ses documents : mountAction('deleteNote', { note: id }). */
-    public function deleteNoteAction(): Action
+    /** Notes que cette page peut supprimer : celles de CE client seulement. */
+    protected function notesQuery(): HasMany
     {
-        return Action::make('deleteNote')
-            ->requiresConfirmation()->color('danger')
-            ->modalHeading(fn (array $arguments) => 'Supprimer la note « '.$this->note($arguments)->title.' » ?')
-            ->modalDescription('La note et ses documents seront effacés définitivement.')
-            ->modalSubmitActionLabel('Supprimer')
-            ->action(function (array $arguments) {
-                $this->note($arguments)->delete();
-                Notification::make()->title('Note supprimée')->success()->send();
-            });
-    }
-
-    /** Note de CE client seulement. */
-    private function note(array $arguments): ClientNote
-    {
-        return $this->record->clientNotes()->findOrFail($arguments['note'] ?? 0);
+        return $this->record->clientNotes();
     }
 
     protected function getViewData(): array

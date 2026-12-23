@@ -10,6 +10,7 @@ use App\Livewire\TaskTimeEntries;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmOrder;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskOption;
 use App\Models\TimeEntry;
@@ -57,6 +58,7 @@ final class TaskForm
             Grid::make(2)->schema([
                 ...$main,
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
+                self::projectSelect(),
                 self::orderSelect(),
             ]),
             self::commitmentSection(),
@@ -277,12 +279,28 @@ final class TaskForm
             ->preload()
             ->native(false)
             ->live()
-            // Un bon de commande d'un autre client ne reste pas sur la tâche.
+            // Un bon de commande ou un projet d'un autre client ne reste pas sur la tâche.
             ->afterStateUpdated(function (Get $get, Set $set, $state) {
                 if (filled($get('hm_order_id')) && ! array_key_exists((int) $get('hm_order_id'), self::orderChoices($state))) {
                     $set('hm_order_id', null);
                 }
+                if (filled($get('project_id')) && ! array_key_exists((int) $get('project_id'), Project::choices($state))) {
+                    $set('project_id', null);
+                }
             });
+    }
+
+    /** Projet (0.13.0) : les projets ouverts du client, plus celui déjà lié. Caché quand le client n'en a pas. */
+    private static function projectSelect(): Select
+    {
+        return Select::make('project_id')
+            ->label('Projet')
+            ->options(fn (Get $get) => Project::choices($get('client_id'), $get('project_id')))
+            ->searchable()
+            ->native(false)
+            ->placeholder('Aucun')
+            ->visible(fn (Get $get) => Project::choices($get('client_id'), $get('project_id')) !== [])
+            ->dehydratedWhenHidden();
     }
 
     /**

@@ -67,7 +67,7 @@ class ClientNote extends Model
         };
     }
 
-    protected $fillable = ['client_id', 'task_ids', 'occurred_on', 'title', 'body', 'attachments', 'attachment_names'];
+    protected $fillable = ['client_id', 'project_id', 'task_ids', 'occurred_on', 'title', 'body', 'attachments', 'attachment_names'];
 
     protected function casts(): array
     {
@@ -81,6 +81,13 @@ class ClientNote extends Model
 
     protected static function booted(): void
     {
+        // Projet (0.13.0) : seulement un projet du client de la note.
+        static::saving(function (ClientNote $note) {
+            if ($note->project_id && $note->isDirty(['client_id', 'project_id']) && ! Project::belongsToClient($note->project_id, $note->client_id)) {
+                $note->project_id = null;
+            }
+        });
+
         // Fichiers retirés de la note : effacés du disque après l'enregistrement.
         static::updated(function (ClientNote $note) {
             if ($note->wasChanged('attachments')) {
@@ -106,6 +113,12 @@ class ClientNote extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /** Projet du client (0.13.0), facultatif. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
     }
 
     /** Tâches liées (0.8.9 : plusieurs, et une tâche peut avoir plusieurs notes). */
