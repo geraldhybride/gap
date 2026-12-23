@@ -359,7 +359,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `tasks.project_id` et `client_notes.project_id` : un seul projet, facultatif. Au `saving`, tâche et note perdent un
   projet qui n'est pas de leur client (une tâche sans client prend celui du projet). Client du projet verrouillé dès
   qu'une tâche ou une note est liée (`hasLinks()`). Projet supprimé = tâches et notes détachées (clé étrangère).
-- Rubrique Projets (entre Clients et Notes) : `App\Filament\Resources\Projects\ProjectResource` (`/projets`, onglets
+- Rubrique Projets : `App\Filament\Resources\Projects\ProjectResource` (`/projets`, onglets
   Ouverts / Terminés / Tous) et page `ViewProject` (vue `filament.pages.project-view` : avancement, temps, engagements,
   tâches, notes ; actions `newTask`, `attach`, `finish`, `reopen`, `detachTask()`, `detachNote()` ; « Nouvelle note » =
   `/notes/nouvelle?projet=`). Champ « Projet » des fiches tâche et note : `Project::choices()` (projets ouverts du
@@ -383,7 +383,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `projects.objective_id` et `tasks.objective_id`, facultatifs. Une tâche suit l'objectif de SON PROJET ; le sien ne compte
   que si le projet n'en a pas : toujours passer par `Task::forObjective($id)` / `Objective::allTasks()`, jamais par la
   seule colonne. Objectif supprimé = projets et tâches détachés (clé étrangère).
-- Rubrique Objectifs (avant Projets) : `ObjectiveResource` (`/objectifs`), page `ViewObjective` (vue
+- Rubrique Objectifs : `ObjectiveResource` (`/objectifs`), page `ViewObjective` (vue
   `filament.pages.objective-view` ; actions `newTask`, `attach`, `achieve`, `reopen`, `detachTask()`, `detachProject()`).
   Champ « Objectif » des fiches projet et tâche : `Objective::choices()`. Tests `ObjectivesTest`.
 - 0.16.1 : `Task::effectiveObjective()` / `Task::OBJECTIVE_SQL` (colonne, groupe et filtre de la Liste), `?objectif=` du

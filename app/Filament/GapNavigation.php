@@ -47,14 +47,14 @@ final class GapNavigation
             ['key' => 'home', 'label' => 'Accueil', 'icon' => Heroicon::OutlinedHome, 'screens' => [Dashboard::class]],
             ['key' => 'tasks', 'label' => 'Tâches', 'icon' => Heroicon::OutlinedClipboardDocumentCheck, 'hub' => Tasks::class,
                 'screens' => [TaskCommitments::class, TaskResource::class, TaskBoard::class, TaskWeek::class, TasksDone::class]],
-            ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
+            ['key' => 'notes', 'label' => 'Notes', 'icon' => Heroicon::OutlinedPencilSquare, 'screens' => [ClientNoteResource::class]],
             ['key' => 'objectives', 'label' => 'Objectifs', 'icon' => Heroicon::OutlinedTrophy, 'screens' => [ObjectiveResource::class]],
             ['key' => 'projects', 'label' => 'Projets', 'icon' => Heroicon::OutlinedFolder, 'screens' => [ProjectResource::class]],
-            ['key' => 'notes', 'label' => 'Notes', 'icon' => Heroicon::OutlinedPencilSquare, 'screens' => [ClientNoteResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles,
                 'screens' => [AgentResource::class, AgentRunResource::class, AgentReportResource::class, ActivityLogResource::class]],
+            ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
         ];
     }
 
