@@ -83,7 +83,7 @@
                         @endif
                         @if ($day['capacity'] !== null && ! $day['holiday'])
                             <div @class(['gt-day-load', 'is-over' => $over > 0])
-                                 title="Production client prévue ({{ \App\Support\Duration::format($day['clientPlanned'], '0 min') }}) face à la capacité {{ $day['today'] ? 'restante ' : '' }}du jour ({{ \App\Support\Duration::format($day['capacity'], '0 min') }}, Réglages › Tâches, moins les rendez-vous{{ $day['today'] ? ' et le temps déjà saisi' : '' }})">
+                                 title="Production client prévue ({{ \App\Support\Duration::format($day['clientPlanned'], '0 min') }}) face à la capacité {{ $day['today'] ? 'restante ' : '' }}du jour ({{ \App\Support\Duration::format($day['capacity'], '0 min') }}, Réglages › Tâches, moins le temps réservé et les rendez-vous{{ $day['today'] ? ' et le temps déjà saisi' : '' }})">
                                 <span class="gt-day-load-bar"><span style="width: {{ $day['capacity'] > 0 ? min(100, round($day['clientPlanned'] / $day['capacity'] * 100)) : ($day['clientPlanned'] > 0 ? 100 : 0) }}%"></span></span>
                                 <span class="gt-day-load-text">
                                     @if ($over > 0)

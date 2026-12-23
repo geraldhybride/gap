@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.15.0 — 23 décembre 2026 à 13 h 39
+
+### Modifications
+- **Temps disponible pour les engagements** : une journée de 8 h moins 2 h réservées (lire et classer les demandes, gérer
+  la production, échanger avec les collègues), soit 6 h, moins les rendez-vous. Remplace la part de production (30 %) et
+  la marge (30 %), qui donnaient 1 h 40.
+- **Réunion de production** (« Point Kanban HC ») comprise dans les 2 h : elle n'est pas déduite en plus.
+- **Réglages › Tâches** : heures de travail, temps réservé et titres des rendez-vous compris dans ce temps.
+- « Serré » : moins de 2 h de marge, ou moins d'un quart du reste à faire.
+- Le temps saisi aujourd'hui en interne, ou sans client, compte d'abord dans le temps réservé.
+
+### Technique
+- `Capacity` : réglages `reserved_hours` et `reserved_meetings` ; `production_share` et `margin` ne sont plus lus.
+
 ## 0.14.0 — 23 décembre 2026 à 10 h 34
 
 ### Ajouts

@@ -11,23 +11,23 @@
         .gts-note { font-size: .85rem; color: var(--lb-muted, var(--gray-500)); margin: 0 0 1rem; }
     </style>
 
-    <x-filament::section heading="Capacité des engagements" icon="heroicon-o-flag">
-        <p class="gts-note">Capacité d'un jour ouvré = heures de travail × part de production client × (1 − marge). Un jour chargé en rendez-vous de Google Agenda en garde moins. Aujourd'hui : <strong>{{ $daily }}</strong> par jour ouvré.</p>
+    <x-filament::section heading="Temps disponible pour les engagements" icon="heroicon-o-flag">
+        <p class="gts-note">Temps disponible d'un jour ouvré = heures de travail − temps réservé − rendez-vous de Google Agenda. Le temps réservé couvre la lecture et le classement des demandes, la gestion de la production et les échanges avec les collègues. Sans rendez-vous : <strong>{{ $daily }}</strong> par jour ouvré.</p>
         <form wire:submit="saveCapacity" class="gts-capacity">
             <label>Heures de travail par jour
                 <input type="number" step="0.5" min="1" max="14" wire:model="hoursPerDay" class="gts-input">
             </label>
-            <label>Part de production client (%)
-                <input type="number" min="5" max="100" wire:model="productionShare" class="gts-input">
+            <label>Temps réservé par jour (heures)
+                <input type="number" step="0.25" min="0" max="13" wire:model="reservedHours" class="gts-input">
             </label>
-            <label>Marge pour l'imprévu et le support (%)
-                <input type="number" min="0" max="80" wire:model="margin" class="gts-input">
+            <label>Rendez-vous compris dans le temps réservé (un titre par ligne)
+                <textarea rows="2" wire:model="reservedMeetings" class="gts-input"></textarea>
             </label>
             <div><x-filament::button type="submit">Enregistrer</x-filament::button></div>
         </form>
         @error('hoursPerDay')<p class="gts-error">{{ $message }}</p>@enderror
-        @error('productionShare')<p class="gts-error">{{ $message }}</p>@enderror
-        @error('margin')<p class="gts-error">{{ $message }}</p>@enderror
+        @error('reservedHours')<p class="gts-error">{{ $message }}</p>@enderror
+        @error('reservedMeetings')<p class="gts-error">{{ $message }}</p>@enderror
 
         <label class="gts-row" style="margin-top: 1rem">
             <input type="checkbox" @checked($calibrate) wire:click="toggleCalibration">

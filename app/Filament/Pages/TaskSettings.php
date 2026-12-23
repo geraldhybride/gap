@@ -13,7 +13,7 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * Réglages › Tâches (0.8.3) : jours de la vue Semaine (lundi à vendredi, samedi et dimanche ajoutés au choix).
- * 0.12.0 : capacité des engagements (heures par jour, part de production client, marge pour l'imprévu). Les jours
+ * 0.12.0 : temps disponible pour les engagements (heures par jour moins temps réservé). Les jours
  * ouvrés des engagements sont ceux de la vue Semaine.
  */
 class TaskSettings extends Page
@@ -32,28 +32,30 @@ class TaskSettings extends Page
 
     public float|string $hoursPerDay = 8;
 
-    public int|string $productionShare = 30;
+    public float|string $reservedHours = 2;
 
-    public int|string $margin = 30;
+    /** Un titre de rendez-vous par ligne. */
+    public string $reservedMeetings = '';
 
     public function mount(): void
     {
         $s = Capacity::settings();
         $this->hoursPerDay = $s['hours_per_day'];
-        $this->productionShare = $s['production_share'];
-        $this->margin = $s['margin'];
+        $this->reservedHours = $s['reserved_hours'];
+        $this->reservedMeetings = implode("\n", $s['reserved_meetings']);
     }
 
     public function saveCapacity(): void
     {
         $this->validate([
             'hoursPerDay' => ['required', 'numeric', 'min:1', 'max:14'],
-            'productionShare' => ['required', 'integer', 'min:5', 'max:100'],
-            'margin' => ['required', 'integer', 'min:0', 'max:80'],
-        ], [], ['hoursPerDay' => 'heures par jour', 'productionShare' => 'part de production client', 'margin' => 'marge']);
+            'reservedHours' => ['required', 'numeric', 'min:0', 'lt:hoursPerDay'],
+            'reservedMeetings' => ['nullable', 'string', 'max:2000'],
+        ], ['reservedHours.lt' => 'Le temps réservé doit être plus court que la journée de travail.'],
+            ['hoursPerDay' => 'heures par jour', 'reservedHours' => 'temps réservé', 'reservedMeetings' => 'rendez-vous compris']);
 
-        Capacity::save((float) $this->hoursPerDay, (int) $this->productionShare, (int) $this->margin);
-        Notification::make()->success()->title('Capacité enregistrée : '.Duration::format(Capacity::dailyMinutes(), '0 min').' de production par jour ouvré')->send();
+        Capacity::save((float) $this->hoursPerDay, (float) $this->reservedHours, preg_split('/\R/u', $this->reservedMeetings) ?: []);
+        Notification::make()->success()->title('Temps disponible enregistré : '.Duration::format(Capacity::dailyMinutes(), '0 min').' par jour ouvré')->send();
     }
 
     /** Correction des estimations (0.12.1) : le rapport temps réel / temps prévu corrige le reste à faire. */

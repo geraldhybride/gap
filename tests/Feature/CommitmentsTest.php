@@ -12,6 +12,7 @@ use App\Filament\Pages\TaskWeek;
 use App\Filament\Support\TaskForm;
 use App\Mcp\Servers\GapServer;
 use App\Mcp\Tools\ChargeEngagementsTool;
+use App\Models\AppSetting;
 use App\Models\CalendarEvent;
 use App\Models\Client;
 use App\Models\PushSubscription;
@@ -42,6 +43,12 @@ class CommitmentsTest extends TestCase
         parent::setUp();
         $this->monday = CarbonImmutable::parse('2027-01-04 09:00'); // un lundi
         $this->travelTo($this->monday);
+        Capacity::save(220 / 60, 2); // scénarios à 1 h 40 disponible par jour ; les valeurs par défaut ont leurs tests
+    }
+
+    private function useDefaultCapacity(): void
+    {
+        AppSetting::query()->where('key', Capacity::SETTING)->delete();
         CommitmentPlanner::forget();
     }
 
@@ -50,11 +57,42 @@ class CommitmentsTest extends TestCase
         return Task::create(['name' => $name, 'promised_on' => $this->monday->addDays($daysFromMonday)->toDateString(), 'planned_minutes' => $plannedMinutes]);
     }
 
-    public function test_default_capacity_is_eight_hours_thirty_percent_and_thirty_percent_margin(): void
+    public function test_default_capacity_is_eight_hours_minus_two_reserved_hours_and_the_meetings(): void
     {
-        $this->assertSame(100, Capacity::dailyMinutes()); // 8 h × 0,30 × 0,70 = 1 h 40
-        $this->assertSame(84, Capacity::dayMinutes(360)); // 6 h de rendez-vous : (8 h − 6 h) × 0,70
-        $this->assertSame(100, Capacity::dayMinutes(60));
+        $this->useDefaultCapacity();
+        $this->assertSame(360, Capacity::dailyMinutes()); // 8 h − 2 h
+        $this->assertSame(300, Capacity::dayMinutes(60));
+        $this->assertSame(0, Capacity::dayMinutes(400), 'Jamais négatif.');
+
+        // Les anciens réglages (part de production, marge) sont ignorés.
+        AppSetting::put(Capacity::SETTING, ['hours_per_day' => 8, 'production_share' => 30, 'margin' => 30]);
+        $this->assertSame(360, Capacity::dailyMinutes());
+    }
+
+    public function test_internal_time_of_today_uses_the_reserved_time_first(): void
+    {
+        $this->useDefaultCapacity();
+        $internal = Client::create(['name' => 'HC', 'is_internal' => true]);
+        $external = Client::create(['name' => 'Camping']);
+        $log = fn (Client $client, int $minutes) => TimeEntry::create(['client_id' => $client->id, 'started_at' => $this->monday->subHour(),
+            'ended_at' => $this->monday->subHour()->addMinutes($minutes), 'minutes' => $minutes]);
+        $today = fn () => CommitmentPlanner::current()->capacity['2027-01-04'];
+
+        $log($internal, 90);
+        $this->assertSame(360, $today(), '1 h 30 en interne : dans les 2 h réservées.');
+        $log($internal, 60);
+        $this->assertSame(330, $today(), '2 h 30 en interne : 30 min de trop.');
+        $log($external, 60);
+        $this->assertSame(270, $today());
+    }
+
+    public function test_less_than_two_hours_of_slack_is_tight(): void
+    {
+        $this->useDefaultCapacity();
+        $task = $this->commit('Aujourd\'hui', 0, 240);
+        $this->assertSame(CommitmentLevel::Ok, CommitmentPlanner::current()->item($task)['level']); // 2 h de marge
+        $task->update(['planned_minutes' => 250]);
+        $this->assertSame(CommitmentLevel::Tight, CommitmentPlanner::current()->item($task)['level']);
     }
 
     public function test_levels_overload_and_latest_start(): void
@@ -114,10 +152,29 @@ class CommitmentsTest extends TestCase
 
     public function test_meetings_reduce_the_capacity_of_their_day(): void
     {
-        CalendarEvent::create(['google_id' => 'rdv', 'summary' => 'Atelier client', 'starts_at' => $this->monday->addDay()->setTime(9, 0), 'ends_at' => $this->monday->addDay()->setTime(15, 0), 'all_day' => false]);
+        $this->useDefaultCapacity();
+        CalendarEvent::create(['google_id' => 'rdv', 'summary' => 'Atelier client', 'starts_at' => $this->monday->addDay()->setTime(9, 0), 'ends_at' => $this->monday->addDay()->setTime(11, 0), 'all_day' => false]);
 
-        $this->assertSame(84, CommitmentPlanner::current()->capacity['2027-01-05']);
+        $this->assertSame(240, CommitmentPlanner::current()->capacity['2027-01-05']);
         $this->assertSame(0, CommitmentPlanner::current()->capacity['2027-01-09']); // samedi
+    }
+
+    public function test_the_production_meeting_is_part_of_the_reserved_time(): void
+    {
+        $this->useDefaultCapacity();
+        $tuesday = $this->monday->addDay();
+        CalendarEvent::create(['google_id' => 'kanban', 'summary' => 'Point kanban HC ', 'starts_at' => $tuesday->setTime(8, 30), 'ends_at' => $tuesday->setTime(8, 50), 'all_day' => false]);
+        $this->assertSame(360, CommitmentPlanner::current()->capacity['2027-01-05']);
+
+        CalendarEvent::create(['google_id' => 'autre', 'summary' => 'Point client', 'starts_at' => $tuesday->setTime(10, 0), 'ends_at' => $tuesday->setTime(11, 0), 'all_day' => false]);
+        $this->assertSame(300, CommitmentPlanner::current()->capacity['2027-01-05']);
+
+        // La liste se change dans les réglages.
+        $this->signIn();
+        Livewire::test(TaskSettings::class)->assertSet('reservedMeetings', 'Point Kanban HC')
+            ->set('reservedMeetings', "Point client\n\n")->call('saveCapacity')->assertHasNoErrors();
+        $this->assertSame(['Point client'], Capacity::settings()['reserved_meetings']);
+        $this->assertSame(340, CommitmentPlanner::current()->capacity['2027-01-05']);
     }
 
     public function test_an_engagement_without_planned_time_is_refused(): void
@@ -249,11 +306,14 @@ class CommitmentsTest extends TestCase
         $this->signIn();
 
         Livewire::test(TaskSettings::class)
-            ->set('productionShare', 50)
+            ->set('hoursPerDay', 7)->set('reservedHours', 7)
+            ->call('saveCapacity')
+            ->assertHasErrors(['reservedHours' => 'lt'])
+            ->set('reservedHours', 1.5)
             ->call('saveCapacity')
             ->assertHasNoErrors();
 
-        $this->assertSame(168, Capacity::dailyMinutes()); // 8 h × 0,50 × 0,70
+        $this->assertSame(330, Capacity::dailyMinutes()); // 7 h − 1 h 30
     }
 
     // ---- 0.12.1 : date réaliste, correction des estimations, bilan, notifications, outil Claude ----

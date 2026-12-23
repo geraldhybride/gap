@@ -17,11 +17,12 @@ use Illuminate\Support\Collection;
  * 0.12.1) − temps déjà saisi.
  *
  * - Capacité : chaque jour ouvré (lundi-vendredi, plus le week-end s'il est affiché dans la Semaine, hors jours fériés) à partir
- *   d'aujourd'hui donne Capacity::dayMinutes() selon ses rendez-vous de Google Agenda (hors créneaux des tâches et
- *   journées entières) ; aujourd'hui, moins le temps déjà saisi ce jour.
+ *   d'aujourd'hui donne Capacity::dayMinutes() selon ses rendez-vous de Google Agenda (hors créneaux des tâches,
+ *   journées entières et rendez-vous compris dans le temps réservé, Capacity::isReservedMeeting()) ; aujourd'hui, moins le temps déjà saisi ce jour. Le temps saisi en interne ou sans client
+ *   puise d'abord dans le temps réservé de la journée : seul ce qui le dépasse est retiré.
  * - Faisabilité (ordre des dates promises) : pour chaque engagement, le reste à faire de tous ceux dus jusqu'à sa date
- *   (les dépassés d'abord) est comparé à la capacité d'ici là. Marge négative = Intenable ; marge de moins d'un jour
- *   de capacité ou de moins d'un quart de son reste à faire = Serré ; sinon Tenable. Date passée = Dépassé.
+ *   (les dépassés d'abord) est comparé à la capacité d'ici là. Marge négative = Intenable ; marge de moins
+ *   de 2 h (TIGHT_MINUTES) ou de moins d'un quart de son reste à faire = Serré ; sinon Tenable. Date passée = Dépassé.
  * - « À commencer au plus tard » : la capacité des engagements dépassés est réservée d'abord (dès aujourd'hui), puis
  *   les engagements tenables ou serrés sont placés à rebours, du plus lointain au plus proche, chacun prenant la
  *   capacité restante des jours qui précèdent sa date. Un engagement dépassé ou intenable « aurait déjà dû commencer »
@@ -35,6 +36,9 @@ final class CommitmentPlanner
 
     /** Jours explorés pour trouver la première date tenable. */
     public const ADVICE_DAYS = 180;
+
+    /** Marge en dessous de laquelle un engagement est « Serré » (au plus un jour de capacité). */
+    public const TIGHT_MINUTES = 120;
 
     /** @var array<int, array{task: Task, remaining: int, level: CommitmentLevel, slack: int, days_left: int, latest_start: ?CarbonImmutable, start_late: bool}> */
     public array $items = [];
@@ -149,8 +153,13 @@ final class CommitmentPlanner
     {
         $workdays = array_map(fn (int $offset) => $offset + 1, WeekDays::offsets()); // 1 = lundi … 7 = dimanche
         $events = CalendarEvent::query()->whereNull('task_id')->where('all_day', false)
-            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->get(['starts_at', 'ends_at']);
-        $loggedToday = (int) TimeEntry::query()->finished()->where('started_at', '>=', $from)->where('started_at', '<', $from->addDay())->sum('minutes');
+            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->get(['summary', 'starts_at', 'ends_at'])
+            ->reject(fn (CalendarEvent $e) => Capacity::isReservedMeeting($e->summary));
+        [$external, $internal] = TimeEntry::query()->finished()->with('client')
+            ->where('started_at', '>=', $from)->where('started_at', '<', $from->addDay())->get()
+            ->partition(fn (TimeEntry $e) => $e->client && ! $e->client->is_internal)
+            ->map(fn (Collection $entries) => (int) $entries->sum('minutes'))->all();
+        $loggedToday = $external + max(0, $internal - Capacity::reservedMinutes());
 
         $days = [];
         for ($day = $from; $day->lessThanOrEqualTo($to); $day = $day->addDay()) {
@@ -196,7 +205,7 @@ final class CommitmentPlanner
     private function assess(Collection $tasks): void
     {
         $cumulative = 0;
-        $daily = Capacity::dailyMinutes();
+        $tight = min(self::TIGHT_MINUTES, Capacity::dailyMinutes());
 
         foreach ($tasks as $task) {
             $remaining = self::remaining($task);
@@ -207,7 +216,7 @@ final class CommitmentPlanner
             $level = match (true) {
                 $overdue => CommitmentLevel::Overdue,
                 $slack < 0 => CommitmentLevel::Impossible,
-                $slack < $daily || $slack < $remaining / 4 => CommitmentLevel::Tight,
+                $slack < $tight || $slack < $remaining / 4 => CommitmentLevel::Tight,
                 default => CommitmentLevel::Ok,
             };
             $this->overloadMinutes = max($this->overloadMinutes, -$slack);

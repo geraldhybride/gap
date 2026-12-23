@@ -106,9 +106,11 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   (`promise_reason`, champ du formulaire non stocké) ; historique `commitment_changes` (`CommitmentChange::label()`).
   L'échéance d'un bon de commande n'est JAMAIS une date promise (décision de Gérald). Calcul commun
   `App\Services\Commitments\CommitmentPlanner` (`current()`, oublié par `forget()` aux changements de tâche, saisie,
-  rendez-vous, réglage) : capacité par jour ouvré `Capacity` (réglage `commitments.capacity` : 8 h, 30 % de production
-  client, 30 % de marge ≈ 1 h 40 ; jour chargé en rendez-vous non liés à une tâche = heures libres × (1 − marge) au plus ;
-  aujourd'hui moins le temps déjà saisi ; jours ouvrés = ceux de la Semaine, hors fériés `App\\Support\\FrenchHolidays`), faisabilité dans l'ordre des dates
+  rendez-vous, réglage) : capacité par jour ouvré `Capacity` (réglage `commitments.capacity` : 8 h − 2 h réservées
+  (demandes, production, collègues) = 6 h, moins les rendez-vous non liés à une tâche, sauf ceux compris dans les 2 h
+  (`reserved_meetings`, par titre : « Point Kanban HC », réunion de production) ; décision de Gérald du 23/12/2026, remplace
+  les 30 % de production et 30 % de marge ; aujourd'hui moins le temps déjà saisi, l'interne puisant d'abord dans le temps
+  réservé ; Serré = moins de 2 h de marge ou d'un quart du reste à faire ; jours ouvrés = ceux de la Semaine, hors fériés `App\\Support\\FrenchHolidays`), faisabilité dans l'ordre des dates
   promises (niveaux `App\Enums\CommitmentLevel` : Dépassé, Intenable, Serré, Tenable ; `overloadMinutes`), « à
   commencer au plus tard » par placement à rebours (dépassés réservés d'abord ; dépassés et intenables exclus,
   « aurait déjà dû commencer », pour ne pas prendre la place des tenables). Écrans : onglet Tâches › Engagements (`TaskCommitments`, premier
