@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Title('Fiche d\'une tâche')]
-#[Description('Détail d\'une tâche de GAP : résumé, type, dates, lead time, créneau dans l\'agenda et dernières saisies de temps.')]
+#[Description('Détail d\'une tâche de GAP : projet, résumé, type, dates, lead time, créneau dans l\'agenda et dernières saisies de temps.')]
 #[IsReadOnly]
 #[IsIdempotent]
 class FicheTacheTool extends GapTool
@@ -32,7 +32,7 @@ class FicheTacheTool extends GapTool
             return $task;
         }
 
-        $task->load(['client', 'type'])->loadSum('timeEntries', 'minutes');
+        $task->load(['client', 'project', 'type'])->loadSum('timeEntries', 'minutes');
         $entries = $task->timeEntries()->finished()->latest('started_at')->limit(10)->get();
 
         return self::json(self::task($task, full: true) + [

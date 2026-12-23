@@ -61,11 +61,12 @@ class TaskResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'type', 'action', 'channel', 'when'])->withSum('timeEntries', 'minutes'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['client', 'project', 'type', 'action', 'channel', 'when'])->withSum('timeEntries', 'minutes'))
             ->columns([
                 TextColumn::make('name')->label('Tâche')->searchable()->wrap()->weight('medium')
                     ->description(fn (Task $record) => $record->summary ? str($record->summary)->limit(90) : null),
                 TextColumn::make('client.name')->label('Client')->searchable()->sortable()->placeholder('—'),
+                TextColumn::make('project.name')->label('Projet')->searchable()->wrap()->placeholder('—')->toggleable(),
                 TextColumn::make('state')->label('État')->badge()->sortable(),
                 TextColumn::make('due_on')->label('Échéance')->sortable()
                     ->formatStateUsing(fn (Task $record) => $record->dueLabel())
@@ -86,12 +87,14 @@ class TaskResource extends Resource
                 Group::make('track')->label('Suivi')->collapsible()
                     ->orderQueryUsing(fn (Builder $query, string $direction) => $query->orderByRaw(TaskTrack::orderSql('tasks.track').' '.$direction)),
                 Group::make('client.name')->label('Client')->collapsible(),
+                Group::make('project.name')->label('Projet')->collapsible(),
                 Group::make('state')->label('État')->collapsible(),
             ])
             ->defaultGroup('track')
             ->defaultSort(fn (Builder $query) => $query->orderByRaw('tasks.due_on IS NULL')->orderBy('tasks.due_on')->orderBy('tasks.due_time')->orderBy('tasks.id'))
             ->filters([
                 SelectFilter::make('client_id')->label('Client')->relationship('client', 'name')->searchable()->preload()->multiple(),
+                SelectFilter::make('project_id')->label('Projet')->relationship('project', 'name')->searchable()->preload()->multiple(),
                 SelectFilter::make('state')->label('État')->options(TaskState::class)->multiple()
                     ->default(array_map(fn (TaskState $s) => $s->value, TaskState::open())),
                 SelectFilter::make('track')->label('Suivi')->options(TaskTrack::class)->multiple(),

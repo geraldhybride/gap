@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Pages;
 
+use App\Enums\ProjectStatus;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Project;
 use Filament\Actions\CreateAction;
@@ -17,7 +18,9 @@ class ManageProjects extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            // Fiche client : « ?action=create&actionArguments[client]=… » ouvre cette fenêtre, le client déjà choisi.
             CreateAction::make()->label('Nouveau projet')->icon(Heroicon::OutlinedPlus)->createAnother(false)
+                ->fillForm(fn (array $arguments) => ['client_id' => $arguments['client'] ?? null, 'status' => ProjectStatus::Active->value])
                 ->successRedirectUrl(fn (Project $record) => ProjectResource::getUrl('view', ['record' => $record])),
         ];
     }

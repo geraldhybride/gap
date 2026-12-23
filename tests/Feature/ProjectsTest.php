@@ -7,9 +7,11 @@ use App\Enums\TaskState;
 use App\Filament\Pages\TaskBoard;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
+use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\Projects\Pages\ManageProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Filament\Resources\Tasks\Pages\ManageTasks;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmOrder;
@@ -189,5 +191,37 @@ class ProjectsTest extends TestCase
 
         Livewire::test(ViewProject::class, ['record' => $this->project->id])->callAction('reopen');
         $this->assertSame(ProjectStatus::Active, $this->project->fresh()->status);
+    }
+
+    public function test_cards_list_and_board_show_and_filter_by_project(): void
+    {
+        $in = Task::create(['name' => 'Maquette', 'project_id' => $this->project->id]);
+        $out = Task::create(['name' => 'Sans projet', 'client_id' => $this->client->id]);
+        $elsewhere = Project::create(['name' => 'Campagne', 'client_id' => $this->other->id]);
+        Task::create(['name' => 'Affiches', 'project_id' => $elsewhere->id]);
+
+        Livewire::test(TaskBoard::class)->assertSee('gt-card-project', false)->assertSee('Projet : Refonte du site')
+            ->set('projectId', $this->project->id)->assertSee('Maquette')->assertDontSee('Sans projet')->assertDontSee('Affiches')
+            // Un projet d'un autre client que celui choisi quitte le filtre.
+            ->set('clientId', $this->other->id)->assertSet('projectId', null)->assertSee('Affiches');
+        Livewire::withQueryParams(['projet' => 9999])->test(TaskBoard::class)->assertSet('projectId', null)->assertSee('Sans projet');
+
+        Livewire::test(ManageTasks::class)->filterTable('project_id', [$this->project->id])
+            ->assertCanSeeTableRecords([$in])->assertCanNotSeeTableRecords([$out]);
+    }
+
+    public function test_the_client_page_lists_projects_and_opens_the_creation(): void
+    {
+        Task::create(['name' => 'Devis', 'project_id' => $this->project->id, 'state' => TaskState::Done]);
+        Project::create(['name' => 'Campagne ailleurs', 'client_id' => $this->other->id]);
+
+        $this->get(ClientResource::getUrl('view', ['record' => $this->client]))->assertOk()
+            ->assertSee('Projets (1)')->assertSee('Refonte du site')->assertSee('1 / 1 (100 %)')->assertDontSee('Campagne ailleurs')
+            ->assertSee('/projets?action=create', false);
+
+        Livewire::test(ManageProjects::class)->mountAction('create', ['client' => $this->client->id])
+            ->assertActionDataSet(['client_id' => $this->client->id])
+            ->setActionData(['name' => 'Maintenance'])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame($this->client->id, Project::firstWhere('name', 'Maintenance')->client_id);
     }
 }

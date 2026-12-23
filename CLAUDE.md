@@ -361,7 +361,11 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   tâches, notes ; actions `newTask`, `attach`, `finish`, `reopen`, `detachTask()`, `detachNote()` ; « Nouvelle note » =
   `/notes/nouvelle?projet=`). Champ « Projet » des fiches tâche et note : `Project::choices()` (projets ouverts du
   client + celui déjà lié ; caché s'il n'y en a pas). Corbeille d'une note : trait `DeletesNotes`, partagé avec la fiche
-  client. `$detachable` des vues de carte et de note = bouton « Retirer du projet ». Tests `ProjectsTest`.
+  client. 0.13.1 : nom du projet sur les cartes (`.gt-card-project`, pas sur la page du projet ni sur une carte
+  terminée ; charger `project` avec les cartes), colonne, groupe et filtre Projet de la Liste, filtre `?projet=` du Kanban
+  (`TaskBoard::projectChoices()`), bloc Projets de la fiche client, « Nouveau projet » de la fiche client = `/projets?action=create&actionArguments[client]=`,
+  avancement `Project::withProgress()` / `progressLabel()`. Connecteur Claude : `lister_projets`, `projet_id` dans
+  `lister_taches` (filtre), `creer_tache` et `modifier_tache` (0 = retirer ; projet d'un autre client = erreur). `$detachable` des vues de carte et de note = bouton « Retirer du projet ». Tests `ProjectsTest`.
 
 ## Demandes de fonctionnalités (0.8.11)
 

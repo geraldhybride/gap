@@ -7,6 +7,7 @@ use App\Filament\Pages\Concerns\DeletesNotes;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Task;
 use App\Services\Time\TimeStats;
 use Filament\Actions\Action;
@@ -45,6 +46,9 @@ class ViewClient extends ViewRecord
             Action::make('hm')->label('Ouvrir dans Hybride Manager')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                 ->url(fn () => $this->record->hmUrl(), shouldOpenInNewTab: true)
                 ->visible(fn () => filled($this->record->hmUrl())),
+            // 0.13.1 : ouvre la fenêtre « Nouveau projet » de la rubrique Projets, le client déjà choisi.
+            Action::make('newProject')->label('Nouveau projet')->icon(Heroicon::OutlinedFolderPlus)->color('gray')
+                ->url(fn () => ProjectResource::getUrl('index', ['action' => 'create', 'actionArguments' => ['client' => $this->record->id]])),
             // 0.9.0 : une note s'écrit sur sa propre page, le client déjà choisi.
             Action::make('newNote')->label('Nouvelle note')->icon(Heroicon::OutlinedPencilSquare)
                 ->url(fn () => ClientNoteResource::getUrl('create', ['client' => $this->record->id])),
@@ -60,7 +64,7 @@ class ViewClient extends ViewRecord
 
     protected function getViewData(): array
     {
-        $tasks = $this->record->openTasks()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')
+        $tasks = $this->record->openTasks()->with(['client', 'type', 'openTimer', 'hmOrder', 'project'])->withSum('timeEntries', 'minutes')
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->get();
 
         return [
@@ -73,6 +77,8 @@ class ViewClient extends ViewRecord
             'doneCount' => $this->record->tasks()->whereNotNull('closed_at')->count(),
             'sites' => $this->record->hmClient?->sites ?? [],
             'time' => TimeStats::forClient($this->record),
+            // 0.13.1 : ouverts d'abord, puis par fin prévue.
+            'projects' => $this->record->projects()->withProgress()->orderByRaw("status = 'done'")->orderByRaw('ends_on IS NULL')->orderBy('ends_on')->orderBy('name')->get(),
             'notes' => $this->record->clientNotes()->with('tasks')->latestFirst()->get(),
         ];
     }

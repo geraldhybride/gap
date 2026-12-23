@@ -30,6 +30,7 @@ class ListerTachesTool extends GapTool
                 ->description('aujourdhui = échéance aujourd\'hui ; retard = échéance dépassée ; semaine = échéance dans la semaine en cours ; ouvertes = toutes les tâches à faire (par défaut) ; terminees = terminées depuis 30 jours.'),
             'client' => $schema->string()->description('Nom du client (facultatif).'),
             'client_id' => $schema->integer()->description('Numéro du client (facultatif, prioritaire sur « client »).'),
+            'projet_id' => $schema->integer()->description('Tâches d\'un seul projet (facultatif ; numéro donné par « lister_projets »).'),
             'suivi' => $schema->string()->enum(self::tracks())->description('Filtre sur le suivi (facultatif) : inbox, to_plan (à planifier), waiting (en attente), in_production (en production).'),
             'texte' => $schema->string()->description('Mot à chercher dans le nom de la tâche (facultatif).'),
             'limite' => $schema->integer()->description('Nombre maximum de tâches (30 par défaut, 100 au plus).'),
@@ -40,7 +41,7 @@ class ListerTachesTool extends GapTool
     {
         $view = (string) ($request->get('vue') ?: 'ouvertes');
         $today = CarbonImmutable::today();
-        $query = Task::query()->with(['client', 'type'])->withSum('timeEntries', 'minutes');
+        $query = Task::query()->with(['client', 'project', 'type'])->withSum('timeEntries', 'minutes');
 
         $client = $this->findClient($request, required: false);
         if ($client instanceof Response) {
@@ -48,6 +49,10 @@ class ListerTachesTool extends GapTool
         }
         if ($client instanceof Client) {
             $query->where('client_id', $client->id);
+        }
+
+        if (is_numeric($projectId = $request->get('projet_id'))) {
+            $query->where('project_id', (int) $projectId);
         }
 
         match ($view) {

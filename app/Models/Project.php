@@ -88,6 +88,19 @@ class Project extends Model
         return $query->whereIn('status', ProjectStatus::open());
     }
 
+    /** Chiffres de l'avancement : tasks_count, done_tasks_count, notes_count, tasks_sum_planned_minutes, time_entries_sum_minutes. */
+    public function scopeWithProgress(Builder $query): Builder
+    {
+        return $query->withCount(['tasks', 'doneTasks', 'notes'])->withSum('tasks', 'planned_minutes')->withSum('timeEntries', 'minutes');
+    }
+
+    /** « 1 / 3 (33 %) », ou null sans tâche (après withProgress()). */
+    public function progressLabel(): ?string
+    {
+        return $this->tasks_count
+            ? $this->done_tasks_count.' / '.$this->tasks_count.' ('.round(100 * $this->done_tasks_count / $this->tasks_count).' %)' : null;
+    }
+
     /** Des tâches ou des notes sont liées : le client ne change plus. */
     public function hasLinks(): bool
     {

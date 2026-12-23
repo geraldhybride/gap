@@ -5,6 +5,8 @@ namespace App\Mcp\Tools;
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Models\Client;
+use App\Models\Project;
+use App\Models\Task;
 use App\Services\Calendar\CalendarSettings;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -18,6 +20,7 @@ trait WritesTask
         return [
             'client' => $schema->string()->description('Nom du client (HC ou Nematis pour l\'interne).'),
             'client_id' => $schema->integer()->description('Numéro du client (prioritaire sur « client »).'),
+            'projet_id' => $schema->integer()->description('Numéro du projet (donné par « lister_projets »), du même client que la tâche. 0 = retirer la tâche de son projet. Changer de client retire aussi la tâche de son projet.'),
             'echeance' => $schema->string()->description('Échéance : AAAA-MM-JJ, JJ/MM/AAAA, « aujourd\'hui » ou « demain ». Chaîne vide = retirer l\'échéance.'),
             'heure' => $schema->string()->description('Heure de l\'échéance, HH:MM. Chaîne vide = retirer l\'heure.'),
             'suivi' => $schema->string()->enum(self::tracks())->description('inbox (à trier), to_plan (à planifier), waiting (en attente), in_production (en production).'),
@@ -34,7 +37,7 @@ trait WritesTask
      *
      * @return array<string, mixed>|Response
      */
-    protected function taskChanges(Request $request): array|Response
+    protected function taskChanges(Request $request, ?Task $task = null): array|Response
     {
         $all = $request->all();
         $changes = [];
@@ -53,6 +56,19 @@ trait WritesTask
                 return $client;
             }
             $changes['client_id'] = $client instanceof Client ? $client->id : null;
+        }
+
+        // Projet (0.13.1) : du même client que la tâche (le modèle l'écarterait sans rien dire).
+        if (array_key_exists('projet_id', $all)) {
+            $project = (int) $all['projet_id'] ? Project::query()->with('client')->find((int) $all['projet_id']) : null;
+            if ((int) $all['projet_id'] && ! $project) {
+                return Response::error('Aucun projet n° '.$all['projet_id'].'. Utilisez « lister_projets » pour les voir.');
+            }
+            $clientId = array_key_exists('client_id', $changes) ? $changes['client_id'] : $task?->client_id;
+            if ($project && $clientId && $clientId !== $project->client_id) {
+                return Response::error('Le projet « '.$project->name.' » est celui du client « '.$project->client->name.' », pas du client de la tâche.');
+            }
+            $changes['project_id'] = $project?->id;
         }
 
         if (array_key_exists('echeance', $all)) {

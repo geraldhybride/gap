@@ -91,16 +91,14 @@ class ProjectResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('client')->withCount(['tasks', 'doneTasks', 'notes'])
-                ->withSum('tasks', 'planned_minutes')->withSum('timeEntries', 'minutes'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('client')->withProgress())
             ->columns([
                 TextColumn::make('name')->label('Projet')->searchable()->sortable()->weight('medium')->wrap(),
                 TextColumn::make('client.name')->label('Client')->searchable()->sortable()->wrap()
                     ->url(fn (Project $record) => ClientResource::getUrl('view', ['record' => $record->client_id]))->color('primary'),
                 TextColumn::make('status')->label('Statut')->badge()->sortable(),
                 TextColumn::make('progress')->label('Avancement')
-                    ->state(fn (Project $record) => $record->tasks_count
-                        ? $record->done_tasks_count.' / '.$record->tasks_count.' ('.round(100 * $record->done_tasks_count / $record->tasks_count).' %)' : null)
+                    ->state(fn (Project $record) => $record->progressLabel())
                     ->placeholder('Aucune tâche')->tooltip('Tâches terminées / toutes les tâches'),
                 TextColumn::make('time')->label('Temps passé / prévu')
                     ->state(fn (Project $record) => Duration::format((int) $record->time_entries_sum_minutes, '0 min')

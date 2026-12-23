@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\AgentReport;
 use App\Models\Client;
 use App\Models\FeatureRequest;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -117,7 +118,7 @@ class ClaudeConnectorTest extends TestCase
             ->assertOk()->assertJsonPath('result.serverInfo.name', 'GAP')->assertJsonPath('result.serverInfo.version', AppVersion::number());
 
         $tools = collect($this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all();
-        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
+        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_projets', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
 
         $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Rappeler Carole']]], $bearer)->assertOk();
         $log = ActivityLog::query()->sole();
@@ -171,7 +172,7 @@ class ClaudeConnectorTest extends TestCase
         ])->assertOk()->json('access_token');
         $this->app['auth']->forgetGuards();
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->assertCount(12, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->assertCount(13, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
         $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
         $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
 
@@ -253,6 +254,36 @@ class ClaudeConnectorTest extends TestCase
         $this->assertNotNull($task->fresh()->closed_at);
         $this->assertSame(3, ActivityLog::count());
         $this->assertStringStartsWith('Tâche terminée', ActivityLog::query()->latest('id')->first()->summary);
+    }
+
+    public function test_claude_lists_projects_and_links_tasks_to_them(): void
+    {
+        $this->actAsClaude();
+        $client = Client::create(['name' => 'Camping Al Sol']);
+        $other = Client::create(['name' => 'Boulangerie']);
+        $project = Project::create(['name' => 'Refonte du site', 'client_id' => $client->id, 'ends_on' => '2027-01-31']);
+        Project::create(['name' => 'Ancien', 'client_id' => $client->id, 'status' => 'done']);
+
+        $task = Task::findOrFail($this->tool('creer_tache', ['nom' => 'Maquette', 'projet_id' => $project->id])['data']['tache_id']);
+        $this->assertSame([$project->id, $client->id], [$task->project_id, $task->client_id]);
+        $this->assertSame('Refonte du site', $this->tool('fiche_tache', ['tache_id' => $task->id])['data']['projet']);
+
+        $list = $this->tool('lister_projets', ['client' => 'camping'])['data'];
+        $this->assertSame(1, $list['nombre']);
+        $this->assertSame([$project->id, 1, '31/01/2027'], [$list['projets'][0]['projet_id'], $list['projets'][0]['taches'], $list['projets'][0]['fin_prevue']]);
+        $this->assertSame(2, $this->tool('lister_projets', ['statut' => 'tous'])['data']['nombre']);
+        $this->assertSame(1, $this->tool('lister_taches', ['projet_id' => $project->id])['data']['nombre']);
+
+        // Projet inconnu, ou d'un autre client : expliqué, rien ne change.
+        $this->assertStringContainsString('Aucun projet', $this->tool('modifier_tache', ['tache_id' => $task->id, 'projet_id' => 999])['text']);
+        $foreign = Task::create(['name' => 'Affiches', 'client_id' => $other->id]);
+        $this->assertStringContainsString('Camping Al Sol', $this->tool('modifier_tache', ['tache_id' => $foreign->id, 'projet_id' => $project->id])['text']);
+        $this->assertNull($foreign->fresh()->project_id);
+
+        $this->tool('modifier_tache', ['tache_id' => $task->id, 'suivi' => 'to_plan']);
+        $this->assertSame($project->id, $task->fresh()->project_id);
+        $this->tool('modifier_tache', ['tache_id' => $task->id, 'projet_id' => 0]);
+        $this->assertNull($task->fresh()->project_id);
     }
 
     public function test_write_errors_are_explained_and_nothing_is_written(): void

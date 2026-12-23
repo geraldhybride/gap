@@ -22,7 +22,9 @@
     .gt-card-active { background: color-mix(in srgb, var(--info-500) 22%, var(--lb-card, #fff)); }
     /* 0.10.8 : tâche terminée sur 3 lignes : nom ; client + temps ; boutons. */
     .gt-card-done .gt-card-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal, .gt-card-done .gt-card-order { display: none; }
+    .gt-card-done .gt-card-due, .gt-card-done .gt-card-type, .gt-card-done .gt-card-cal, .gt-card-done .gt-card-order, .gt-card-done .gt-card-project { display: none; }
+    /* 0.13.1 : projet, discret, coupé par « … ». */
+    .gt-card-project { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: italic; }
     .gt-card-order { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gt-card-done .gt-card-meta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
     .gt-card-done .gt-card-client, .gt-card-done .gt-card-tt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

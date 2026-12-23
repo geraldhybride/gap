@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.13.1 — 23 décembre 2026 à 10 h 28
+
+### Ajouts
+- **Le projet dans les vues de tâches** : son nom, en italique gris, sur les cartes ; colonne, regroupement et filtre
+  « Projet » dans la Liste ; filtre par projet dans le Kanban, retenu comme celui du client.
+- **Fiche client** : bloc « Projets » (statut, avancement, temps passé, fin prévue) et bouton « Nouveau projet », le
+  client déjà choisi.
+- **Connecteur Claude** : outil `lister_projets` ; projet d'une tâche affiché, et modifiable par `creer_tache` et
+  `modifier_tache` (`projet_id`, 0 = retirer) ; `lister_taches` filtre par projet.
+
+### Technique
+- `Project::withProgress()` et `progressLabel()`, communs à la rubrique, à la fiche client et au connecteur.
+
 ## 0.13.0 — 23 décembre 2026 à 10 h 14
 
 ### Ajouts

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Créer une tâche')]
-#[Description('Crée une tâche dans GAP, rangée par client. Sans suivi précisé, elle arrive dans l\'Inbox. Peut poser un créneau dans Google Agenda. L\'écriture est notée au journal de GAP avec l\'agent.')]
+#[Description('Crée une tâche dans GAP, rangée par client et, au besoin, dans un projet (projet_id). Sans suivi précisé, elle arrive dans l\'Inbox. Peut poser un créneau dans Google Agenda. L\'écriture est notée au journal de GAP avec l\'agent.')]
 class CreerTacheTool extends GapTool
 {
     use WritesTask;
@@ -39,7 +39,7 @@ class CreerTacheTool extends GapTool
         }
 
         $task = Task::create($changes);
-        $task->load(['client', 'type']);
+        $task->load(['client', 'project', 'type']);
 
         $this->record($request, 'task_created', $task, 'Tâche créée : '.$task->name, self::loggedArguments($request));
 

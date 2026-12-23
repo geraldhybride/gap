@@ -6,6 +6,12 @@
         .gc-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .gc-kpi-label { font-size: .8rem; color: var(--lb-muted); }
         .gc-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
+        .gp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+        .gp-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .9rem; }
+        .gp-row a { font-weight: 600; }
+        .gp-row a:hover { color: var(--primary-600); text-decoration: underline; }
+        .gp-row.is-done a { font-weight: 400; color: var(--lb-muted); }
+        .gp-late { color: var(--danger-600); font-weight: 600; }
         .gc-sites a { color: var(--primary-600); }
     </style>
 
@@ -37,6 +43,23 @@
     @if ($record->notes)
         <x-filament::section heading="Notes" collapsible>
             <p style="white-space: pre-line; margin: 0;">{{ $record->notes }}</p>
+        </x-filament::section>
+    @endif
+
+    {{-- Projets du client (0.13.1) : ouverts d'abord. --}}
+    @if ($projects->isNotEmpty())
+        <x-filament::section :heading="'Projets ('.$projects->count().')'" icon="heroicon-o-folder" collapsible>
+            <ul class="gp-list">
+                @foreach ($projects as $project)
+                    <li @class(['gp-row', 'is-done' => ! $project->status->isOpen()])>
+                        <a href="{{ \App\Filament\Resources\Projects\ProjectResource::getUrl('view', ['record' => $project]) }}">{{ $project->name }}</a>
+                        <x-filament::badge size="sm" :color="$project->status->getColor()">{{ $project->status->getLabel() }}</x-filament::badge>
+                        <span class="gt-lead">{{ $project->progressLabel() ? 'Tâches terminées : '.$project->progressLabel() : 'Aucune tâche' }}</span>
+                        <span class="gt-lead">{{ \App\Support\Duration::format((int) $project->time_entries_sum_minutes, '0 min') }} passées</span>
+                        @if ($project->ends_on)<span @class(['gt-lead', 'gp-late' => $project->isLate()])>fin prévue le {{ $project->ends_on->format('d/m/Y') }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
         </x-filament::section>
     @endif
 
