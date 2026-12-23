@@ -21,6 +21,12 @@ class Client extends Model
         return ['is_internal' => 'boolean'];
     }
 
+    protected static function booted(): void
+    {
+        // Un par un : les documents des projets effacent leurs fichiers (0.14.0).
+        static::deleting(fn (Client $client) => $client->projects->each->delete());
+    }
+
     public function hmClient(): BelongsTo
     {
         return $this->belongsTo(HmClient::class);

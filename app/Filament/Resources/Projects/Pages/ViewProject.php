@@ -7,6 +7,7 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Concerns\DeletesNotes;
 use App\Filament\Pages\Concerns\EditsTasks;
+use App\Filament\Pages\Concerns\ManagesProjectDocuments;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\Projects\ProjectResource;
@@ -28,12 +29,13 @@ use Illuminate\Support\HtmlString;
 
 /**
  * Page d'un projet (0.13.0) : avancement, temps passé / prévu, engagements, tâches ouvertes puis terminées (repliées),
- * notes. On y crée une tâche ou une note déjà rattachée, on y rattache ou en retire l'existant.
+ * liens et documents (0.14.0), notes. On y crée une tâche ou une note déjà rattachée, on y rattache ou en retire l'existant.
  */
 class ViewProject extends ViewRecord
 {
     use DeletesNotes;
     use EditsTasks;
+    use ManagesProjectDocuments;
 
     protected static string $resource = ProjectResource::class;
 
@@ -173,6 +175,7 @@ class ViewProject extends ViewRecord
             'commitments' => CommitmentPlanner::current()->sorted()
                 ->filter(fn (array $item) => $item['task']->project_id === $this->record->id)
                 ->sortBy(fn (array $item) => $item['task']->promised_on->toDateString())->values(),
+            'documents' => $this->record->documents()->get(),
             'notes' => $this->record->notes()->with('tasks')->latestFirst()->get(),
         ];
     }

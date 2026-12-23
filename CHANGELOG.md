@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.14.0 — 23 décembre 2026 à 10 h 34
+
+### Ajouts
+- **Liens et documents d'un projet**, sans passer par une note : section « Liens et documents » de la page du projet.
+  - « Ajouter un lien » : adresse web et nom facultatif (sinon, le nom du site).
+  - « Ajouter des documents » : plusieurs fichiers à la fois (PDF, images, Word, Excel, ZIP, e-mails…), aperçu des images,
+    ouverture dans un nouvel onglet. Un lien ou un document se renomme et se supprime depuis la liste.
+  - Supprimer un projet, ou son client, efface ses liens et ses documents (indiqué dans la confirmation).
+
+### Technique
+- Table `project_documents`, fichiers sur le disque privé (`projets/`), route `projects.file` ; `PrivateFile` sert les
+  fichiers des notes et des projets.
+
 ## 0.13.1 — 23 décembre 2026 à 10 h 28
 
 ### Ajouts

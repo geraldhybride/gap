@@ -16,9 +16,12 @@ use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmOrder;
 use App\Models\Project;
+use App\Models\ProjectDocument;
 use App\Models\Task;
 use App\Services\Time\TimeTracker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -223,5 +226,64 @@ class ProjectsTest extends TestCase
             ->assertActionDataSet(['client_id' => $this->client->id])
             ->setActionData(['name' => 'Maintenance'])->callMountedAction()->assertHasNoActionErrors();
         $this->assertSame($this->client->id, Project::firstWhere('name', 'Maintenance')->client_id);
+    }
+
+    public function test_links_are_added_to_a_project_and_must_be_web_addresses(): void
+    {
+        $page = fn () => Livewire::test(ViewProject::class, ['record' => $this->project->id]);
+
+        $page()->callAction('addLink', ['url' => 'www.figma.com/maquette', 'name' => ''])->assertHasNoActionErrors();
+        $link = $this->project->documents()->sole();
+        $this->assertSame(['https://www.figma.com/maquette', 'www.figma.com'], [$link->url, $link->name]);
+
+        foreach (['javascript:alert(1)', 'data:text/html,x', 'file:///c:/x', 'bonjour', 'ftp://exemple.fr/x'] as $bad) {
+            $page()->callAction('addLink', ['url' => $bad])->assertHasActionErrors(['url']);
+        }
+        $this->assertSame('https://exemple.fr/été 2027?a=1', ProjectDocument::normalizeUrl(' https://exemple.fr/été 2027?a=1 '));
+
+        $page()->callAction('editDocument', ['name' => 'Maquette Figma', 'url' => 'https://figma.com/v2'], ['document' => $link->id])->assertHasNoActionErrors();
+        $this->get(ProjectResource::getUrl('view', ['record' => $this->project]))->assertOk()
+            ->assertSee('Liens et documents (1)')->assertSee('Maquette Figma')->assertSee('https://figma.com/v2', false);
+        $this->get(route('projects.file', $link))->assertNotFound();
+    }
+
+    public function test_files_are_added_opened_and_erased_with_their_project(): void
+    {
+        Storage::fake(ClientNote::DISK);
+        $disk = Storage::disk(ClientNote::DISK);
+        $page = fn (Project $project) => Livewire::test(ViewProject::class, ['record' => $project->id]);
+
+        $page($this->project)->callAction('addFiles', ['files' => [
+            UploadedFile::fake()->create('devis signé.pdf', 120, 'application/pdf'), UploadedFile::fake()->image('logo.png'),
+        ]])->assertHasNoActionErrors();
+        $this->assertEqualsCanonicalizing(['devis signé.pdf', 'logo.png'], $this->project->documents()->pluck('name')->all());
+        $page($this->project)->callAction('addFiles', ['files' => [UploadedFile::fake()->create('virus.exe', 5, 'application/x-msdownload')]])->assertHasActionErrors();
+
+        [$pdf, $png] = [ProjectDocument::firstWhere('name', 'devis signé.pdf'), ProjectDocument::firstWhere('name', 'logo.png')];
+        $disk->assertExists([$pdf->path, $png->path]);
+        $this->assertStringStartsWith('projets/'.$this->project->id.'/', $pdf->path);
+        $this->get($png->href())->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        // Renommé sans extension : elle revient au téléchargement.
+        $page($this->project)->callAction('editDocument', ['name' => 'Logo 2027'], ['document' => $png->id])->assertHasNoActionErrors();
+        $this->assertStringContainsString('Logo 2027.png', $this->get($png->href())->headers->get('Content-Disposition'));
+
+        // Document d'un autre projet : intouchable d'ici.
+        $elsewhere = Project::create(['name' => 'Campagne', 'client_id' => $this->other->id]);
+        $this->assertThrows(fn () => $page($elsewhere)->callAction('deleteDocument', arguments: ['document' => $pdf->id]));
+        $disk->assertExists($pdf->path);
+
+        $page($this->project)->callAction('deleteDocument', arguments: ['document' => $pdf->id]);
+        $disk->assertMissing($pdf->path);
+        $this->client->delete();
+        $disk->assertMissing($png->path);
+        $this->assertSame(0, ProjectDocument::count());
+    }
+
+    public function test_a_file_needs_a_connected_account(): void
+    {
+        $document = $this->project->documents()->create(['name' => 'a.pdf', 'path' => 'projets/1/a.pdf']);
+        auth()->logout();
+        $this->get($document->href())->assertRedirect();
     }
 }

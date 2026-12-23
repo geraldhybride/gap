@@ -96,7 +96,7 @@ class ClientResource extends Resource
                     ViewAction::make()->label('Fiche'),
                     EditAction::make()->label('Modifier'),
                     DeleteAction::make()->label('Supprimer')
-                        ->modalDescription('Les tâches du client sont gardées, sans client. Ses projets et ses notes sont supprimés.'),
+                        ->modalDescription('Les tâches du client sont gardées, sans client. Ses projets (avec leurs documents) et ses notes sont supprimés.'),
                 ])->icon(Heroicon::OutlinedEllipsisVertical),
             ]);
     }

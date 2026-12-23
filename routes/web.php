@@ -5,6 +5,7 @@ use App\Http\Controllers\CalendarConnectController;
 use App\Http\Controllers\ClientNoteFileController;
 use App\Http\Controllers\ExtensionDownloadController;
 use App\Http\Controllers\GoogleCalendarWebhookController;
+use App\Http\Controllers\ProjectFileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\TemporaryAccessController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,10 @@ Route::middleware('auth')->group(function () {
     // Notes clients (0.7.8) : pièces jointes privées, jamais servies directement.
     Route::get('/clients/notes/{note}/fichiers/{index}', ClientNoteFileController::class)
         ->whereNumber('index')->name('notes.file');
+
+    // Documents des projets (0.14.0) : même règle.
+    Route::get('/projets/documents/{document}', ProjectFileController::class)
+        ->whereNumber('document')->name('projects.file');
 
     // Extension Chrome des chronos (0.8.1) : téléchargement du dossier extension/ en .zip.
     Route::get('/reglages/extension-chrome.zip', ExtensionDownloadController::class)

@@ -367,6 +367,11 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   avancement `Project::withProgress()` / `progressLabel()`. Connecteur Claude : `lister_projets`, `projet_id` dans
   `lister_taches` (filtre), `creer_tache` et `modifier_tache` (0 = retirer ; projet d'un autre client = erreur). `$detachable` des vues de carte et de note = bouton « Retirer du projet ». Tests `ProjectsTest`.
 
+- Liens et documents (0.14.0, sans passer par une note) : `App\Models\ProjectDocument` (table `project_documents` : `url`
+  http(s) seulement, `normalizeUrl()`, OU `path` sur le disque privé, `projets/{projet}`), trait `ManagesProjectDocuments`
+  de `ViewProject`, route `projects.file`. Mêmes types et taille que les notes ; `App\Support\PrivateFile` sert les deux.
+  Fichier effacé avec le document, le projet ou le client (`deleting` de `Project` et `Client`, un par un).
+
 ## Demandes de fonctionnalités (0.8.11)
 
 - Idées d'évolution de GAP LUI-MÊME (décision de Gérald du 20/12/2026 : ni demandes de clients, ni lien avec les tâches),

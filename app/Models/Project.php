@@ -45,6 +45,9 @@ class Project extends Model
                 }
             }
         });
+
+        // Un par un : chaque document efface son fichier (0.14.0).
+        static::deleting(fn (Project $project) => $project->documents->each->delete());
     }
 
     public function client(): BelongsTo
@@ -75,6 +78,12 @@ class Project extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(ClientNote::class);
+    }
+
+    /** Liens et documents ajoutés directement au projet (0.14.0), le plus récent d'abord. */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ProjectDocument::class)->latest()->latest('id');
     }
 
     /** Saisies de temps des tâches du projet. */

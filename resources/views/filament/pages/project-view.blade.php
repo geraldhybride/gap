@@ -60,6 +60,19 @@
         @endif
     </x-filament::section>
 
+    {{-- Ajoutés directement au projet, sans note (0.14.0). --}}
+    <x-filament::section :heading="'Liens et documents ('.$documents->count().')'" icon="heroicon-o-paper-clip" id="documents">
+        <x-slot name="afterHeader">
+            {{ $this->addLinkAction }}
+            {{ $this->addFilesAction }}
+        </x-slot>
+        @if ($documents->isEmpty())
+            <p class="gt-empty">Aucun lien ni document. Ajoutez une adresse web, un PDF, une image…</p>
+        @else
+            @include('filament.pages.project-documents')
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="'Notes ('.$notes->count().')'" icon="heroicon-o-document-text" id="notes">
         @if ($notes->isEmpty())
             <p class="gt-empty">Aucune note dans ce projet.</p>

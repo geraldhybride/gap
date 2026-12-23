@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ProjectResource extends Resource
 {
-    public const DELETE_WARNING = 'Ses tâches et ses notes sont gardées, sans projet.';
+    public const DELETE_WARNING = 'Ses tâches et ses notes sont gardées, sans projet. Ses liens et ses documents sont effacés.';
 
     protected static ?string $model = Project::class;
 
