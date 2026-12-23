@@ -2,6 +2,18 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.0 — 23 décembre 2026 à 15 h 07
+
+### Ajouts
+- **Objectifs** : un cap (« Migration serveur », « Développement outil ») qui regroupe des projets et des tâches de
+  plusieurs clients. Rubrique « Objectifs », avant Projets : avancement, temps passé / prévu, date visée.
+- **Page d'un objectif** : résultat attendu, projets liés, tâches ouvertes par client, terminées repliées ; créer une
+  tâche, rattacher ou retirer un projet ou une tâche, déclarer l'objectif atteint.
+- **Champ « Objectif »** des fiches projet et tâche. Les tâches d'un projet suivent l'objectif de ce projet.
+
+### Technique
+- Table `objectives`, `objective_id` sur `projects` et `tasks` ; `Task::forObjective()`.
+
 ## 0.15.1 — 23 décembre 2026 à 13 h 47
 
 ### Ajouts

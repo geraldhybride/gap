@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Project extends Model
 {
-    protected $fillable = ['name', 'client_id', 'hm_order_id', 'status', 'starts_on', 'ends_on', 'description'];
+    protected $fillable = ['name', 'client_id', 'objective_id', 'hm_order_id', 'status', 'starts_on', 'ends_on', 'description'];
 
     protected $attributes = ['status' => 'active'];
 
@@ -53,6 +53,12 @@ class Project extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /** Objectif (0.16.0), facultatif : toutes les tâches du projet le suivent. */
+    public function objective(): BelongsTo
+    {
+        return $this->belongsTo(Objective::class);
     }
 
     public function hmOrder(): BelongsTo

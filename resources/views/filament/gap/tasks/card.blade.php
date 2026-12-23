@@ -7,7 +7,7 @@
      la date étant celle de la colonne. 0.11.0 : « BC n° » = bon de commande lié. 0.12.0 : drapeau = engagement (compte
      à rebours, couleur du niveau, liseré rouge si intenable ou dépassé). 0.12.8 : nom sans le préfixe « Client > »
      (Task::cardName), temps prévu seul tant que rien n'est saisi, boutons au survol (styles.blade.php).
-     0.13.0 : $detachable (page d'un projet) = bouton « Retirer du projet ».
+     0.13.0 : $detachable (page d'un projet) = bouton « Retirer du projet » ; 0.16.0 : $detachFrom = « de l'objectif ».
      0.13.1 : nom du projet, discret (pas sur la page du projet elle-même). --}}
 @php($timer = $task->openTimer)
 @php($commit = $task->commitment())
@@ -37,7 +37,7 @@
             @if (($showState ?? false))<x-filament::badge size="sm" :color="$task->state->getColor()">{{ $task->state->getLabel() }}</x-filament::badge>@endif
             @if ($task->type)<span class="gt-card-type">{{ $task->type->label }}</span>@endif
             @if ($task->hmOrder)<span class="gt-card-order" title="Bon de commande : {{ $task->hmOrder->choiceLabel() }}">BC {{ $task->hmOrder->number ?: $task->hmOrder->id }}</span>@endif
-            @if ($task->project && ! ($detachable ?? false))<span class="gt-card-project" title="Projet : {{ $task->project->name }}">{{ $task->project->name }}</span>@endif
+            @if ($task->project && (! ($detachable ?? false) || isset($detachFrom)))<span class="gt-card-project" title="Projet : {{ $task->project->name }}">{{ $task->project->name }}</span>@endif
             @if ($timer)
                 <span class="gt-card-chrono" title="{{ $timer->isPaused() ? 'Chrono en pause' : 'Chrono en marche depuis '.$timer->started_at->timezone(config('app.timezone'))->format('H:i') }}"
                       @unless ($timer->isPaused())
@@ -91,7 +91,7 @@
             <x-filament::icon icon="heroicon-m-document-duplicate" />
         </button>
         @if ($detachable ?? false)
-            <button type="button" class="gt-card-btn" title="Retirer du projet" aria-label="Retirer « {{ $task->name }} » du projet"
+            <button type="button" class="gt-card-btn" title="Retirer {{ $detachFrom ?? 'du projet' }}" aria-label="Retirer « {{ $task->name }} » {{ $detachFrom ?? 'du projet' }}"
                     wire:click="detachTask({{ $task->id }})">
                 <x-filament::icon icon="heroicon-m-link-slash" />
             </button>

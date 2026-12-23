@@ -375,6 +375,18 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   de `ViewProject`, route `projects.file`. Mêmes types et taille que les notes ; `App\Support\PrivateFile` sert les deux.
   Fichier effacé avec le document, le projet ou le client (`deleting` de `Project` et `Client`, un par un).
 
+## Objectifs (0.16.0)
+
+- Décisions de Gérald (23/12/2026) : un objectif n'a PAS de client et peut en concerner plusieurs ; aucun temps réservé
+  (le calcul du temps disponible ne change pas) ; la date visée `target_on` n'est jamais une date promise.
+- `App\Models\Objective` (table `objectives` : nom, `outcome` = résultat attendu, statut `App\Enums\ObjectiveStatus`).
+  `projects.objective_id` et `tasks.objective_id`, facultatifs. Une tâche suit l'objectif de SON PROJET ; le sien ne compte
+  que si le projet n'en a pas : toujours passer par `Task::forObjective($id)` / `Objective::allTasks()`, jamais par la
+  seule colonne. Objectif supprimé = projets et tâches détachés (clé étrangère).
+- Rubrique Objectifs (avant Projets) : `ObjectiveResource` (`/objectifs`), page `ViewObjective` (vue
+  `filament.pages.objective-view` ; actions `newTask`, `attach`, `achieve`, `reopen`, `detachTask()`, `detachProject()`).
+  Champ « Objectif » des fiches projet et tâche : `Objective::choices()`. Tests `ObjectivesTest`.
+
 ## Demandes de fonctionnalités (0.8.11)
 
 - Idées d'évolution de GAP LUI-MÊME (décision de Gérald du 20/12/2026 : ni demandes de clients, ni lien avec les tâches),

@@ -10,6 +10,7 @@ use App\Livewire\TaskTimeEntries;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\HmOrder;
+use App\Models\Objective;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskOption;
@@ -59,6 +60,8 @@ final class TaskForm
                 ...$main,
                 Select::make('state')->label('État')->options(TaskState::class)->default(TaskState::NotStarted)->required()->native(false),
                 self::projectSelect(),
+                self::objectiveSelect(),
+                self::projectObjective(),
                 self::orderSelect(),
             ]),
             self::commitmentSection(),
@@ -300,7 +303,32 @@ final class TaskForm
             ->native(false)
             ->placeholder('Aucun')
             ->visible(fn (Get $get) => Project::choices($get('client_id'), $get('project_id')) !== [])
+            ->dehydratedWhenHidden()
+            ->live();
+    }
+
+    /** Objectif (0.16.0) : les ouverts, plus celui déjà lié. Caché sans objectif, ou quand le projet de la tâche en a un. */
+    private static function objectiveSelect(): Select
+    {
+        return Select::make('objective_id')
+            ->label('Objectif')
+            ->options(fn (Get $get) => Objective::choices($get('objective_id')))
+            ->searchable()
+            ->native(false)
+            ->placeholder('Aucun')
+            ->visible(fn (Get $get) => self::objectiveOfProject($get('project_id')) === null && Objective::choices($get('objective_id')) !== [])
             ->dehydratedWhenHidden();
+    }
+
+    private static function projectObjective(): Text
+    {
+        return Text::make(fn (Get $get) => 'Objectif : '.self::objectiveOfProject($get('project_id')).' (celui du projet)')
+            ->visible(fn (Get $get) => self::objectiveOfProject($get('project_id')) !== null);
+    }
+
+    private static function objectiveOfProject(mixed $projectId): ?string
+    {
+        return filled($projectId) ? Project::query()->with('objective')->find($projectId)?->objective?->name : null;
     }
 
     /**

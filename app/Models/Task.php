@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
 class Task extends Model
 {
     protected $fillable = [
-        'name', 'client_id', 'project_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'promised_on', 'promise_reason', 'planned_minutes', 'note_ids',
+        'name', 'client_id', 'project_id', 'objective_id', 'hm_order_id', 'state', 'track', 'due_on', 'due_time', 'promised_on', 'promise_reason', 'planned_minutes', 'note_ids',
         'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes',
     ];
 
@@ -134,7 +134,7 @@ class Task extends Model
     public function formData(): array
     {
         return [
-            ...$this->only(['name', 'client_id', 'project_id', 'hm_order_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'project_id', 'objective_id', 'hm_order_id', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state->value,
             'track' => $this->track->value,
             'due_on' => $this->due_on?->toDateString(),
@@ -152,7 +152,7 @@ class Task extends Model
     public function duplicate(array $changes = []): self
     {
         $copy = new self([
-            ...$this->only(['name', 'client_id', 'project_id', 'hm_order_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
+            ...$this->only(['name', 'client_id', 'project_id', 'objective_id', 'hm_order_id', 'track', 'due_time', 'planned_minutes', 'when_id', 'type_id', 'action_id', 'channel_id', 'summary', 'calendar_wanted', 'calendar_minutes']),
             'state' => $this->state === TaskState::Urgent ? TaskState::Urgent : TaskState::NotStarted,
             'due_on' => $this->due_on?->toDateString(),
             'note_ids' => $this->notes()->pluck('client_notes.id')->all(),
@@ -250,6 +250,21 @@ class Task extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** Objectif propre à la tâche (0.16.0), sans effet si son projet en a un. */
+    public function objective(): BelongsTo
+    {
+        return $this->belongsTo(Objective::class);
+    }
+
+    /** Tâches d'un objectif : celles de ses projets, et celles qui le portent sans qu'un projet en impose un autre. */
+    public function scopeForObjective(Builder $query, int $objectiveId): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('project', fn (Builder $p) => $p->where('objective_id', $objectiveId))
+            ->orWhere(fn (Builder $own) => $own->where('objective_id', $objectiveId)
+                ->whereDoesntHave('project', fn (Builder $p) => $p->whereNotNull('objective_id'))));
     }
 
     /** Bon de commande du client (0.11.0), copie de HM. */

@@ -8,6 +8,7 @@ use App\Filament\Resources\Projects\Pages\ManageProjects;
 use App\Filament\Resources\Projects\Pages\ViewProject;
 use App\Filament\Support\TaskForm;
 use App\Models\Client;
+use App\Models\Objective;
 use App\Models\Project;
 use App\Support\Duration;
 use BackedEnum;
@@ -73,6 +74,13 @@ class ProjectResource extends Resource
                 ->afterOrEqual('starts_on')
                 ->validationMessages(['after_or_equal' => 'La fin prévue doit suivre le début.'])
                 ->helperText('Repère interne : les dates promises au client restent sur les tâches.'),
+            Select::make('objective_id')->label('Objectif')
+                ->options(fn (Get $get) => Objective::choices($get('objective_id')))
+                ->searchable()->native(false)->placeholder('Aucun')
+                ->helperText('Toutes les tâches du projet suivent cet objectif.')
+                ->visible(fn (Get $get) => Objective::choices($get('objective_id')) !== [])
+                ->dehydratedWhenHidden()
+                ->columnSpanFull(),
             Select::make('hm_order_id')->label('Bon de commande')
                 ->options(fn (Get $get) => TaskForm::orderChoices($get('client_id'), $get('hm_order_id')))
                 ->searchable()->native(false)->placeholder('Aucun')

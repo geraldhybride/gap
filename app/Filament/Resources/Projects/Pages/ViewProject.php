@@ -10,6 +10,7 @@ use App\Filament\Pages\Concerns\EditsTasks;
 use App\Filament\Pages\Concerns\ManagesProjectDocuments;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\Objectives\ObjectiveResource;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Support\TaskForm;
 use App\Models\ClientNote;
@@ -56,7 +57,9 @@ class ViewProject extends ViewRecord
         ])->filter()->map(fn (string $text) => ' · '.e($text))->implode('');
 
         return new HtmlString('<a href="'.e(ClientResource::getUrl('view', ['record' => $project->client_id])).'" style="text-decoration: underline">'
-            .e($project->client->name).'</a> · '.e($project->status->getLabel()).$dates);
+            .e($project->client->name).'</a> · '.e($project->status->getLabel()).$dates
+            .($project->objective ? ' · objectif : <a href="'.e(ObjectiveResource::getUrl('view', ['record' => $project->objective_id])).'" style="text-decoration: underline">'
+                .e($project->objective->name).'</a>' : ''));
     }
 
     protected function getHeaderActions(): array
