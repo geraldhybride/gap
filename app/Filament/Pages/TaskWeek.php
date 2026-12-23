@@ -181,6 +181,7 @@ class TaskWeek extends Page
                 'clientPlanned' => (int) $week->get($day->toDateString(), collect())
                     ->filter(fn (Task $t) => $t->state->isOpen() && $t->client && ! $t->client->is_internal)->sum('planned_minutes'),
                 'holiday' => FrenchHolidays::isHoliday($day),
+                'absence' => $events->contains(fn (CalendarEvent $e) => $e->isAbsence() && $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day)),
                 'future' => $day->greaterThan($today),
                 'promised' => $promised->get($day->toDateString(), collect()),
                 'events' => $events->filter(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))->values(),

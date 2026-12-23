@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * client (promised_on) ; son reste à faire = temps prévu × facteur de correction des estimations (Track::factor(),
  * 0.12.1) − temps déjà saisi.
  *
- * - Capacité : chaque jour ouvré (lundi-vendredi, plus le week-end s'il est affiché dans la Semaine, hors jours fériés) à partir
+ * - Capacité : chaque jour ouvré (lundi-vendredi, plus le week-end s'il est affiché dans la Semaine, hors jours fériés
+ *   et jours d'absence, CalendarEvent::isAbsence()) à partir
  *   d'aujourd'hui donne Capacity::dayMinutes() selon ses rendez-vous de Google Agenda (hors créneaux des tâches,
  *   journées entières et rendez-vous compris dans le temps réservé, Capacity::isReservedMeeting()) ; aujourd'hui, moins le temps déjà saisi ce jour. Le temps saisi en interne ou sans client
  *   puise d'abord dans le temps réservé de la journée : seul ce qui le dépasse est retiré.
@@ -152,9 +153,11 @@ final class CommitmentPlanner
     private static function capacity(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $workdays = array_map(fn (int $offset) => $offset + 1, WeekDays::offsets()); // 1 = lundi … 7 = dimanche
-        $events = CalendarEvent::query()->whereNull('task_id')->where('all_day', false)
-            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->get(['summary', 'starts_at', 'ends_at'])
-            ->reject(fn (CalendarEvent $e) => Capacity::isReservedMeeting($e->summary));
+        [$allDay, $events] = CalendarEvent::query()->whereNull('task_id')
+            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->get(['summary', 'starts_at', 'ends_at', 'all_day', 'task_id'])
+            ->partition(fn (CalendarEvent $e) => $e->all_day)->all();
+        $absences = $allDay->filter(fn (CalendarEvent $e) => $e->isAbsence());
+        $events = $events->reject(fn (CalendarEvent $e) => Capacity::isReservedMeeting($e->summary));
         [$external, $internal] = TimeEntry::query()->finished()->with('client')
             ->where('started_at', '>=', $from)->where('started_at', '<', $from->addDay())->get()
             ->partition(fn (TimeEntry $e) => $e->client && ! $e->client->is_internal)
@@ -163,7 +166,8 @@ final class CommitmentPlanner
 
         $days = [];
         for ($day = $from; $day->lessThanOrEqualTo($to); $day = $day->addDay()) {
-            if (! in_array($day->dayOfWeekIso, $workdays, true) || FrenchHolidays::isHoliday($day)) {
+            if (! in_array($day->dayOfWeekIso, $workdays, true) || FrenchHolidays::isHoliday($day)
+                || $absences->contains(fn (CalendarEvent $e) => $e->starts_at->lessThan($day->addDay()) && $e->ends_at->greaterThan($day))) {
                 $days[$day->toDateString()] = 0;
 
                 continue;

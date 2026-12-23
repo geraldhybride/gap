@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Commitments\Capacity;
 use App\Services\Commitments\CommitmentPlanner;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +34,12 @@ class CalendarEvent extends Model
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
+    }
+
+    /** Journée(s) entière(s) d'absence de Gérald (0.15.1) : aucun temps disponible pour les engagements. */
+    public function isAbsence(): bool
+    {
+        return $this->all_day && $this->task_id === null && Capacity::isAbsence($this->summary);
     }
 
     /** « 09:30 – 10:30 », ou « Journée ». */

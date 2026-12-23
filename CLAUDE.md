@@ -108,7 +108,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `App\Services\Commitments\CommitmentPlanner` (`current()`, oublié par `forget()` aux changements de tâche, saisie,
   rendez-vous, réglage) : capacité par jour ouvré `Capacity` (réglage `commitments.capacity` : 8 h − 2 h réservées
   (demandes, production, collègues) = 6 h, moins les rendez-vous non liés à une tâche, sauf ceux compris dans les 2 h
-  (`reserved_meetings`, par titre : « Point Kanban HC », réunion de production) ; décision de Gérald du 23/12/2026, remplace
+  (`reserved_meetings`, par titre : « Point Kanban HC », réunion de production) ; absence = journée entière de l'agenda dont le titre contient « Congés Gérald »
+  (`absences`, `CalendarEvent::isAbsence()`) : 0 min, « Absent » dans la Semaine ; décision de Gérald du 23/12/2026, remplace
   les 30 % de production et 30 % de marge ; aujourd'hui moins le temps déjà saisi, l'interne puisant d'abord dans le temps
   réservé ; Serré = moins de 2 h de marge ou d'un quart du reste à faire ; jours ouvrés = ceux de la Semaine, hors fériés `App\\Support\\FrenchHolidays`), faisabilité dans l'ordre des dates
   promises (niveaux `App\Enums\CommitmentLevel` : Dépassé, Intenable, Serré, Tenable ; `overloadMinutes`), « à

@@ -12,7 +12,7 @@
     </style>
 
     <x-filament::section heading="Temps disponible pour les engagements" icon="heroicon-o-flag">
-        <p class="gts-note">Temps disponible d'un jour ouvré = heures de travail − temps réservé − rendez-vous de Google Agenda. Le temps réservé couvre la lecture et le classement des demandes, la gestion de la production et les échanges avec les collègues. Sans rendez-vous : <strong>{{ $daily }}</strong> par jour ouvré.</p>
+        <p class="gts-note">Temps disponible d'un jour ouvré = heures de travail − temps réservé − rendez-vous de Google Agenda. Un jour férié ou d'absence n'en a pas. Le temps réservé couvre la lecture et le classement des demandes, la gestion de la production et les échanges avec les collègues. Sans rendez-vous : <strong>{{ $daily }}</strong> par jour ouvré.</p>
         <form wire:submit="saveCapacity" class="gts-capacity">
             <label>Heures de travail par jour
                 <input type="number" step="0.5" min="1" max="14" wire:model="hoursPerDay" class="gts-input">
@@ -23,11 +23,15 @@
             <label>Rendez-vous compris dans le temps réservé (un titre par ligne)
                 <textarea rows="2" wire:model="reservedMeetings" class="gts-input"></textarea>
             </label>
+            <label>Absences : journées entières dont le titre contient (un texte par ligne)
+                <textarea rows="2" wire:model="absences" class="gts-input"></textarea>
+            </label>
             <div><x-filament::button type="submit">Enregistrer</x-filament::button></div>
         </form>
         @error('hoursPerDay')<p class="gts-error">{{ $message }}</p>@enderror
         @error('reservedHours')<p class="gts-error">{{ $message }}</p>@enderror
         @error('reservedMeetings')<p class="gts-error">{{ $message }}</p>@enderror
+        @error('absences')<p class="gts-error">{{ $message }}</p>@enderror
 
         <label class="gts-row" style="margin-top: 1rem">
             <input type="checkbox" @checked($calibrate) wire:click="toggleCalibration">

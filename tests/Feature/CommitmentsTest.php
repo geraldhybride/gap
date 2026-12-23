@@ -177,6 +177,29 @@ class CommitmentsTest extends TestCase
         $this->assertSame(340, CommitmentPlanner::current()->capacity['2027-01-05']);
     }
 
+    public function test_days_off_have_no_capacity_and_show_in_the_week(): void
+    {
+        $this->useDefaultCapacity();
+        $day = fn (int $n) => $this->monday->startOfDay()->addDays($n);
+        // Du mardi au jeudi inclus : Google donne la fin au vendredi (exclue).
+        CalendarEvent::create(['google_id' => 'conges', 'summary' => 'CONGES Gérald', 'starts_at' => $day(1), 'ends_at' => $day(4), 'all_day' => true]);
+        CalendarEvent::create(['google_id' => 'fred', 'summary' => 'Congés Fred', 'starts_at' => $day(4), 'ends_at' => $day(5), 'all_day' => true]);
+        $task = $this->commit('Promis jeudi', 3, 400);
+
+        $plan = CommitmentPlanner::current();
+        $this->assertSame([360, 0, 0, 0, 360], array_slice(array_values($plan->capacity), 0, 5));
+        $this->assertSame(CommitmentLevel::Impossible, $plan->item($task)['level']);
+        $this->assertSame('2027-01-08', CommitmentPlanner::advise(400, null, $task->id)['earliest']->toDateString());
+
+        $this->signIn();
+        $html = $this->get(TaskWeek::getUrl(['du' => '2027-01-04']))->assertOk()->getContent();
+        $this->assertSame(3, substr_count($html, '<span class="gt-day-holiday">Absent</span>'));
+
+        Livewire::test(TaskSettings::class)->assertSet('absences', 'Congés Gérald')
+            ->set('absences', '')->call('saveCapacity')->assertHasNoErrors();
+        $this->assertSame(360, CommitmentPlanner::current()->capacity['2027-01-05']);
+    }
+
     public function test_an_engagement_without_planned_time_is_refused(): void
     {
         $this->expectException(ValidationException::class);

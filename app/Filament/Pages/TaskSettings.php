@@ -37,12 +37,16 @@ class TaskSettings extends Page
     /** Un titre de rendez-vous par ligne. */
     public string $reservedMeetings = '';
 
+    /** Un texte par ligne, cherché dans le titre des journées entières. */
+    public string $absences = '';
+
     public function mount(): void
     {
         $s = Capacity::settings();
         $this->hoursPerDay = $s['hours_per_day'];
         $this->reservedHours = $s['reserved_hours'];
         $this->reservedMeetings = implode("\n", $s['reserved_meetings']);
+        $this->absences = implode("\n", $s['absences']);
     }
 
     public function saveCapacity(): void
@@ -51,10 +55,12 @@ class TaskSettings extends Page
             'hoursPerDay' => ['required', 'numeric', 'min:1', 'max:14'],
             'reservedHours' => ['required', 'numeric', 'min:0', 'lt:hoursPerDay'],
             'reservedMeetings' => ['nullable', 'string', 'max:2000'],
+            'absences' => ['nullable', 'string', 'max:2000'],
         ], ['reservedHours.lt' => 'Le temps réservé doit être plus court que la journée de travail.'],
             ['hoursPerDay' => 'heures par jour', 'reservedHours' => 'temps réservé', 'reservedMeetings' => 'rendez-vous compris']);
 
-        Capacity::save((float) $this->hoursPerDay, (float) $this->reservedHours, preg_split('/\R/u', $this->reservedMeetings) ?: []);
+        Capacity::save((float) $this->hoursPerDay, (float) $this->reservedHours, preg_split('/\R/u', $this->reservedMeetings) ?: [],
+            preg_split('/\R/u', $this->absences) ?: []);
         Notification::make()->success()->title('Temps disponible enregistré : '.Duration::format(Capacity::dailyMinutes(), '0 min').' par jour ouvré')->send();
     }
 

@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.15.1 — 23 décembre 2026 à 13 h 47
+
+### Ajouts
+- **Congés pris en compte dans les engagements** : une journée entière de Google Agenda dont le titre contient « Congés
+  Gérald » ne donne aucun temps disponible. Ces jours portent la mention « Absent » dans la Semaine.
+- **Réglages › Tâches** : champ « Absences » pour ajouter d'autres titres.
+
+### Technique
+- `CalendarEvent::isAbsence()`, réglage `absences` de `Capacity`.
+
 ## 0.15.0 — 23 décembre 2026 à 13 h 39
 
 ### Modifications

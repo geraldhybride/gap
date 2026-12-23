@@ -71,7 +71,7 @@
                             $over = $day['capacity'] !== null ? $day['clientPlanned'] - $day['capacity'] : 0;
                         @endphp
                         <header class="gt-day-head">
-                            <span class="gt-day-name">{{ $day['label'] }}@if ($day['holiday']) <span class="gt-day-holiday">Férié</span>@endif</span>
+                            <span class="gt-day-name">{{ $day['label'] }}@if ($day['holiday']) <span class="gt-day-holiday">Férié</span>@elseif ($day['absence']) <span class="gt-day-holiday">Absent</span>@endif</span>
                             <span class="gt-count" title="Tâches à faire">{{ $open->count() ?: '' }}</span>
                         </header>
                         {{-- 0.12.8 : Prévu (toutes les tâches), Saisi (aujourd'hui et avant), barre production client / capacité. --}}
@@ -81,7 +81,7 @@
                                 @unless ($day['future'])<span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>@endunless
                             </p>
                         @endif
-                        @if ($day['capacity'] !== null && ! $day['holiday'])
+                        @if ($day['capacity'] !== null && ! $day['holiday'] && ! $day['absence'])
                             <div @class(['gt-day-load', 'is-over' => $over > 0])
                                  title="Production client prévue ({{ \App\Support\Duration::format($day['clientPlanned'], '0 min') }}) face à la capacité {{ $day['today'] ? 'restante ' : '' }}du jour ({{ \App\Support\Duration::format($day['capacity'], '0 min') }}, Réglages › Tâches, moins le temps réservé et les rendez-vous{{ $day['today'] ? ' et le temps déjà saisi' : '' }})">
                                 <span class="gt-day-load-bar"><span style="width: {{ $day['capacity'] > 0 ? min(100, round($day['clientPlanned'] / $day['capacity'] * 100)) : ($day['clientPlanned'] > 0 ? 100 : 0) }}%"></span></span>
