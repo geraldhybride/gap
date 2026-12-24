@@ -351,6 +351,12 @@ final class CommitmentPlanner
         return $weeks;
     }
 
+    /** Couleur de l'étiquette (`gt-promise-…`) : le niveau, ou « today » (ambre, 0.16.3) si promis aujourd'hui et pas en alerte. */
+    public static function badge(array $item): string
+    {
+        return $item['days_left'] === 0 && ! $item['level']->isAlert() ? 'today' : $item['level']->value;
+    }
+
     /** « J-3 », « Aujourd'hui », « Demain », « Dépassé de 2 j ». */
     public static function countdown(int $daysLeft): string
     {

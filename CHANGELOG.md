@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.4 — 24 décembre 2026 à 11 h 20
+
+### Modifications
+- **Accueil** : dans la carte « Engagements », l'étiquette « Aujourd'hui » est en ambre, comme sur les cartes de tâches.
+
+### Technique
+- `CommitmentPlanner::badge()` : couleur de l'étiquette d'un engagement, commune à l'accueil et aux cartes.
+
 ## 0.16.3 — 24 décembre 2026 à 10 h 00
 
 ### Modifications

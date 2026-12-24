@@ -41,7 +41,7 @@
                         </span>
                     </a>
                     <span class="gd-due">
-                        <span class="gt-card-promise gt-promise-{{ $item['level']->value }}">{{ CommitmentPlanner::countdown($item['days_left']) }}</span>
+                        <span class="gt-card-promise gt-promise-{{ CommitmentPlanner::badge($item) }}">{{ CommitmentPlanner::countdown($item['days_left']) }}</span>
                         {{ $item['task']->promised_on->format('d/m') }}
                     </span>
                 </li>

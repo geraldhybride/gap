@@ -501,6 +501,16 @@ class CommitmentsTest extends TestCase
             ->assertDontSee('class="gt-day-promised is-today"', false);
     }
 
+    public function test_the_dashboard_card_uses_the_same_amber(): void
+    {
+        $this->signIn();
+        $this->commit('Point du jour', 0, 10);
+        $this->get(Dashboard::getUrl())->assertOk()->assertSee('gt-card-promise gt-promise-today', false);
+
+        $this->commit('Trop gros', 0, 900);
+        $this->get(Dashboard::getUrl())->assertOk()->assertSee('gt-card-promise gt-promise-impossible', false);
+    }
+
     public function test_a_promise_due_later_is_not_amber(): void
     {
         $this->signIn();
