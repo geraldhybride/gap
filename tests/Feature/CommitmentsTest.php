@@ -468,4 +468,47 @@ class CommitmentsTest extends TestCase
         GapServer::actingAs($user)->tool(ChargeEngagementsTool::class, ['temps_prevu' => '3h', 'date' => '06/01/2027'])
             ->assertOk()->assertSee('11/01/2027')->assertSee('rendrait_intenables');
     }
+
+    /** Engagement placé dans la Semaine, le jour promis. */
+    private function commitInWeek(string $name, int $daysFromMonday, int $plannedMinutes): void
+    {
+        $this->commit($name, $daysFromMonday, $plannedMinutes)
+            ->update(['track' => TaskTrack::InProduction, 'due_on' => $this->monday->addDays($daysFromMonday)->toDateString()]);
+    }
+
+    public function test_a_promise_due_today_is_amber_unless_it_is_an_alert(): void
+    {
+        $this->signIn();
+        $this->commitInWeek('Point du jour', 0, 10);
+
+        // Tenable : étiquette, liseré et pastille du jour en ambre.
+        $this->get(TaskWeek::getUrl())->assertOk()
+            ->assertSee('gt-card-promise gt-promise-today', false)
+            ->assertSee('gt-card gt-card-commit-today', false)
+            ->assertSee('class="gt-day-promised is-today"', false);
+
+        // Serré : ambre aussi, pas l'orange pâle.
+        $this->commitInWeek('Presque plein', 0, 80);
+        $this->get(TaskWeek::getUrl())->assertOk()
+            ->assertSee('gt-card-promise gt-promise-today', false)
+            ->assertDontSee('gt-card-promise gt-promise-tight', false);
+
+        // Intenable : reste rouge.
+        $this->commitInWeek('Trop gros', 0, 900);
+        $this->get(TaskWeek::getUrl())->assertOk()
+            ->assertSee('gt-card-promise gt-promise-impossible', false)
+            ->assertSee('class="gt-day-promised is-alert"', false)
+            ->assertDontSee('class="gt-day-promised is-today"', false);
+    }
+
+    public function test_a_promise_due_later_is_not_amber(): void
+    {
+        $this->signIn();
+        $this->commitInWeek('Plus tard', 3, 10);
+
+        $this->get(TaskWeek::getUrl())->assertOk()
+            ->assertSee('gt-card-promise gt-promise-ok', false)
+            ->assertDontSee('gt-card-promise gt-promise-today', false)
+            ->assertDontSee('class="gt-day-promised is-today"', false);
+    }
 }

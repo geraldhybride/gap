@@ -2,6 +2,13 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.3 — 24 décembre 2026 à 10 h 00
+
+### Modifications
+- **Engagements du jour plus visibles** dans la Semaine, le Kanban et la fiche client : étiquette « Aujourd'hui » et
+  liseré de la carte en ambre, comme la pastille « N promis » du jour dans la Semaine. Le rouge reste réservé aux
+  engagements intenables ou dépassés.
+
 ## 0.16.2 — 23 décembre 2026 à 15 h 25
 
 ### Modifications

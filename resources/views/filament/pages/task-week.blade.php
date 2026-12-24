@@ -96,7 +96,7 @@
                         @endif
                         @if ($day['promised']->isNotEmpty())
                             @php($alert = $day['promised']->contains(fn ($i) => $i['level']->isAlert()))
-                            <details @class(['gt-day-promised', 'is-alert' => $alert]) wire:ignore.self>
+                            <details @class(['gt-day-promised', 'is-alert' => $alert, 'is-today' => $day['today'] && ! $alert]) wire:ignore.self>
                                 <summary title="Engagements promis au client ce jour-là">
                                     <x-filament::icon icon="heroicon-m-flag" />
                                     {{ $day['promised']->count() }} promis

@@ -2002,6 +2002,7 @@ html.dark .gt-commit-section .fi-section:not(.fi-section-not-contained) { border
 .gt-card-promise svg { width: .8rem; height: .8rem; }
 .gt-promise-ok { background: color-mix(in oklab, var(--gray-500) 12%, transparent); color: var(--gray-700); } /* 0.12.8 : neutre, la couleur est réservée aux alertes */
 .gt-promise-tight { background: color-mix(in oklab, var(--warning-500) 22%, transparent); color: var(--warning-800); }
+.gt-promise-today { background: var(--warning-400); color: var(--gray-950); } /* 0.16.3 : promis aujourd'hui, entre le gris et le rouge */
 .gt-promise-impossible, .gt-promise-overdue { background: var(--danger-600); color: #fff; }
 html.dark .gt-promise-ok { color: var(--gray-300); }
 html.dark .gt-promise-tight { color: var(--warning-300); }

@@ -16,6 +16,8 @@
     .gt-card[draggable="true"] { cursor: grab; }
     /* 0.12.4 : liseré bleu des tâches « En cours », avant les règles retard et chrono, qui restent prioritaires. */
     .gt-card-active { border-left-color: var(--info-500); }
+    /* 0.16.3 : engagement du jour : liseré ambre ; retard et chrono restent prioritaires. */
+    .gt-card-commit-today { border-left-color: var(--warning-500); }
     .gt-card-late { border-left-color: var(--danger-500); }
     .gt-card-done { background: color-mix(in srgb, var(--gray-500) 7%, var(--lb-card, #fff)); } /* 0.12.8 : gris discret au lieu du vert */
     /* 0.12.2 : tâche « En cours » : fond bleu léger (couleur de son badge d'état). */
@@ -126,6 +128,7 @@
     .gt-day-promised.is-alert summary { background: var(--danger-600); }
     html.dark .gt-day-promised summary { background: var(--gray-100); color: var(--gray-900); }
     html.dark .gt-day-promised.is-alert summary { background: var(--danger-600); color: #fff; }
+    .gt-day-promised.is-today summary, html.dark .gt-day-promised.is-today summary { background: var(--warning-400); color: var(--gray-950); font-weight: 700; } /* 0.16.3 */
     .gt-day-promised svg { width: .8rem; height: .8rem; }
     .gt-day-promised ul { margin: .35rem 0 0; padding: .4rem .6rem; border-radius: .6rem; background: var(--lb-card, #fff); box-shadow: var(--lb-shadow); display: grid; gap: .2rem; line-height: 1.3; }
     .gt-day-promised li { font-weight: 600; }

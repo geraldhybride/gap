@@ -11,8 +11,10 @@
      0.13.1 : nom du projet, discret (pas sur la page du projet elle-même). --}}
 @php($timer = $task->openTimer)
 @php($commit = $task->commitment())
+{{-- Promis aujourd'hui et encore faisable : ambre plein ; intenable ou dépassé reste rouge. --}}
+@php($promisedToday = $commit && $commit['days_left'] === 0 && ! $commit['level']->isAlert())
 <article wire:key="task-{{ $task->id }}" data-task="{{ $task->id }}"
-         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-active' => $task->state === \App\Enums\TaskState::InProgress, 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused(), 'gt-card-commit-alert' => $commit && $commit['level']->isAlert(), 'gt-card-commit-tight' => $commit && $commit['level'] === \App\Enums\CommitmentLevel::Tight])
+         @class(['gt-card', 'gt-card-late' => $task->isLate(), 'gt-card-done' => ! $task->state->isOpen(), 'gt-card-active' => $task->state === \App\Enums\TaskState::InProgress, 'gt-card-timer' => $timer, 'gt-card-timer-paused' => $timer?->isPaused(), 'gt-card-commit-alert' => $commit && $commit['level']->isAlert(), 'gt-card-commit-today' => $promisedToday, 'gt-card-commit-tight' => $commit && ! $promisedToday && $commit['level'] === \App\Enums\CommitmentLevel::Tight])
          @if ($sortable ?? false) x-bind:class="{ 'gt-card-drop-before': over && before === {{ $task->id }} }" @endif
          @if ($draggable ?? false) draggable="true" x-on:dragstart="dragging = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'copyMove'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')" x-on:dragend="dragging = null" @endif>
     <button type="button" class="gt-card-main" wire:click="mountAction('editTask', { task: {{ $task->id }} })" title="{{ $task->name }}">
@@ -21,7 +23,7 @@
     <div class="gt-card-foot">
         <span class="gt-card-meta">
             @if ($commit)
-                <span class="gt-card-promise gt-promise-{{ $commit['level']->value }}"
+                <span class="gt-card-promise gt-promise-{{ $promisedToday ? 'today' : $commit['level']->value }}"
                       title="Promis au client le {{ $task->promised_on->format('d/m/Y') }} · {{ $commit['level']->getLabel() }} · reste à faire {{ \App\Support\Duration::format($commit['remaining'], '0 min') }} · {{ $commit['start_late'] ? 'aurait déjà dû commencer' : 'à commencer au plus tard le '.$commit['latest_start']->format('d/m') }}">
                     <x-filament::icon icon="heroicon-m-flag" /> {{ \App\Services\Commitments\CommitmentPlanner::countdown($commit['days_left']) }}
                 </span>
