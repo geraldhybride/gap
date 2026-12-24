@@ -43,11 +43,16 @@
     .gt-card-client { font-weight: 600; color: var(--gray-700); } /* 0.12.8 : gris foncé au lieu de framboise */
     html.dark .gt-card-client { color: var(--gray-300); }
     .gt-card-late .gt-card-due { color: var(--danger-600); font-weight: 600; }
-    .gt-card-tools { position: relative; z-index: 1; display: flex; margin-left: auto; }
+    .gt-card-tools { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; margin-left: auto; }
     .gt-card-btn { border: 0; background: none; cursor: pointer; padding: .2rem; color: var(--lb-muted); border-radius: .5rem; display: inline-flex; }
     .gt-card-btn:hover { color: var(--primary-600); background: color-mix(in oklab, var(--primary-500) 10%, transparent); }
     .gt-card-done-btn:hover { color: var(--success-600); }
     .gt-card-delete-btn:hover { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 10%, transparent); }
+    /* 0.16.5 : pictos d'information (résumé, notes liées), en framboise pour les distinguer des actions. */
+    .gt-card-info { color: var(--primary-600); align-items: center; }
+    html.dark .gt-card-info { color: var(--primary-300); }
+    .gt-card-info-count { font-size: .68rem; font-weight: 700; line-height: 1; margin-left: .1rem; }
+    .gt-card-timer .gt-card-btn { padding-inline: .1rem; } /* chrono ouvert : jusqu'à 8 boutons, sur une seule ligne */
     .gt-card-btn svg { width: .9rem; height: .9rem; }
     .gt-card-tt { font-variant-numeric: tabular-nums; }
     /* Chrono ouvert sur la tâche (0.10.2) : bord et pastille qui pulse (en marche), orange en pause. */
@@ -105,7 +110,7 @@
     /* 0.12.8 : lisibilité de la Semaine. */
     /* Boutons des cartes au survol seulement (souris) ; toujours visibles au toucher et sur une carte dont le chrono est ouvert. */
     @media (hover: hover) {
-        .gt-card:not(.gt-card-timer) .gt-card-tools { position: absolute; right: .3rem; bottom: .25rem; padding: .05rem .1rem; border-radius: .6rem;
+        .gt-card:not(.gt-card-timer) .gt-card-tools { position: absolute; right: .3rem; bottom: .25rem; max-width: calc(100% - .6rem); padding: .05rem .1rem; border-radius: .6rem;
             background: var(--lb-card, #fff); box-shadow: var(--lb-shadow); opacity: 0; pointer-events: none; transition: opacity .12s; }
         .gt-card:not(.gt-card-timer):hover .gt-card-tools, .gt-card:not(.gt-card-timer):focus-within .gt-card-tools { opacity: 1; pointer-events: auto; }
         html.dark .gt-card:not(.gt-card-timer) .gt-card-tools { background: var(--gray-800); }

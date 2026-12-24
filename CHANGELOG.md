@@ -2,6 +2,12 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.5 — 24 décembre 2026 à 14 h 43
+
+### Ajouts
+- **Cartes des tâches** : au survol, un symbole indique un résumé rempli et un autre les notes liées (avec leur nombre
+  s'il y en a plusieurs). L'infobulle donne le texte du résumé ou les titres ; un clic ouvre la note ou la fiche.
+
 ## 0.16.4 — 24 décembre 2026 à 11 h 20
 
 ### Modifications

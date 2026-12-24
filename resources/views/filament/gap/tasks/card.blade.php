@@ -8,6 +8,7 @@
      à rebours, couleur du niveau, liseré rouge si intenable ou dépassé). 0.12.8 : nom sans le préfixe « Client > »
      (Task::cardName), temps prévu seul tant que rien n'est saisi, boutons au survol (styles.blade.php).
      0.13.0 : $detachable (page d'un projet) = bouton « Retirer du projet » ; 0.16.0 : $detachFrom = « de l'objectif ».
+     0.16.5 : pictos « résumé » et « notes liées » (relation notes chargée avec les cartes).
      0.13.1 : nom du projet, discret (pas sur la page du projet elle-même). --}}
 @php($timer = $task->openTimer)
 @php($commit = $task->commitment())
@@ -61,6 +62,24 @@
             @endif
         </span>
     <span class="gt-card-tools">
+        {{-- 0.16.5 : résumé rempli, notes liées : au survol comme les boutons, à leur gauche ; le texte est dans l'infobulle. --}}
+        @if (filled(trim((string) $task->summary)))
+            <button type="button" class="gt-card-btn gt-card-info" title="Résumé : {{ \Illuminate\Support\Str::limit(trim($task->summary), 400) }}" aria-label="Lire le résumé de « {{ $task->name }} »"
+                    wire:click="mountAction('editTask', { task: {{ $task->id }} })">
+                <x-filament::icon icon="heroicon-m-document-text" />
+            </button>
+        @endif
+        @if ($task->notes->count() === 1)
+            <a class="gt-card-btn gt-card-info" title="Note liée : {{ $task->notes->first()->title }}" aria-label="Ouvrir la note « {{ $task->notes->first()->title }} »" draggable="false"
+               href="{{ \App\Filament\Resources\ClientNotes\ClientNoteResource::getUrl('edit', ['record' => $task->notes->first()]) }}">
+                <x-filament::icon icon="heroicon-m-pencil-square" />
+            </a>
+        @elseif ($task->notes->isNotEmpty())
+            <button type="button" class="gt-card-btn gt-card-info" title="{{ $task->notes->count() }} notes liées : {{ $task->notes->pluck('title')->implode(' · ') }}" aria-label="Voir les {{ $task->notes->count() }} notes liées à « {{ $task->name }} »"
+                    wire:click="mountAction('editTask', { task: {{ $task->id }} })">
+                <x-filament::icon icon="heroicon-m-pencil-square" /><span class="gt-card-info-count">{{ $task->notes->count() }}</span>
+            </button>
+        @endif
         @if ($timer)
             <button type="button" class="gt-card-btn gt-card-timer-btn" title="{{ $timer->isPaused() ? 'Reprendre le chrono' : 'Mettre le chrono en pause' }}"
                     aria-label="{{ $timer->isPaused() ? 'Reprendre' : 'Mettre en pause' }} le chrono de « {{ $task->name }} »"

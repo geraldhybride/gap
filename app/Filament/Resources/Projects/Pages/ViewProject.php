@@ -165,7 +165,7 @@ class ViewProject extends ViewRecord
 
     protected function getViewData(): array
     {
-        $tasks = $this->record->tasks()->with(['client', 'type', 'openTimer', 'hmOrder'])->withSum('timeEntries', 'minutes')
+        $tasks = $this->record->tasks()->with(['client', 'type', 'openTimer', 'hmOrder', 'notes:id,title'])->withSum('timeEntries', 'minutes')
             ->orderByRaw('due_on IS NULL')->orderBy('due_on')->orderBy('due_time')->orderBy('id')->get();
         [$open, $done] = $tasks->partition(fn (Task $task) => $task->state->isOpen());
 

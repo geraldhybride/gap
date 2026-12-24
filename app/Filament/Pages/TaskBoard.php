@@ -123,7 +123,7 @@ class TaskBoard extends Page
         if ($this->objectiveId && ! isset($objectives[$this->objectiveId])) {
             $this->objectiveId = null; // objectif supprimé
         }
-        $query = Task::query()->with(['client', 'type', 'openTimer', 'hmOrder', 'project'])->withSum('timeEntries', 'minutes')
+        $query = Task::query()->with(['client', 'type', 'openTimer', 'hmOrder', 'project', 'notes:id,title'])->withSum('timeEntries', 'minutes')
             ->when($this->clientId, fn ($q) => $q->where('client_id', $this->clientId))
             ->when($this->projectId, fn ($q) => $q->where('project_id', $this->projectId))
             ->when($this->objectiveId, fn ($q) => $q->forObjective($this->objectiveId));

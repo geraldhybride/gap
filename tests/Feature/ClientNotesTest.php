@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskTrack;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\TaskBoard;
 use App\Filament\Resources\ClientNotes\ClientNoteResource;
 use App\Filament\Resources\ClientNotes\Pages\CreateClientNote;
 use App\Filament\Resources\ClientNotes\Pages\EditClientNote;
@@ -10,6 +12,7 @@ use App\Filament\Resources\ClientNotes\Pages\ManageClientNotes;
 use App\Filament\Resources\Clients\Pages\ViewClient;
 use App\Models\Client;
 use App\Models\ClientNote;
+use App\Models\Task;
 use App\Models\User;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,6 +34,27 @@ class ClientNotesTest extends TestCase
         Storage::fake(ClientNote::DISK);
         $this->signIn();
         $this->client = Client::create(['name' => 'Mairie de Test']);
+    }
+
+    public function test_task_cards_show_the_summary_and_the_linked_notes(): void
+    {
+        $note = fn (string $title) => ClientNote::create(['client_id' => $this->client->id, 'occurred_on' => '2026-12-01', 'title' => $title, 'body' => '<p>Texte</p>']);
+        $task = Task::create(['name' => 'Carte témoin', 'client_id' => $this->client->id, 'track' => TaskTrack::InProduction, 'due_on' => today()->toDateString(), 'summary' => '  ']);
+
+        // Ni résumé (espaces seuls), ni note : aucun picto.
+        $this->get(TaskBoard::getUrl())->assertOk()->assertSee('Carte témoin')->assertDontSee('gt-card-btn gt-card-info', false);
+
+        // Une note : lien direct.
+        $first = $note('Réunion de lancement');
+        $task->update(['summary' => 'Rappeler "Paul" <avant midi>', 'note_ids' => [$first->id]]);
+        $this->get(TaskBoard::getUrl())->assertOk()
+            ->assertSee('title="Résumé : Rappeler &quot;Paul&quot; &lt;avant midi&gt;"', false)
+            ->assertSee('title="Note liée : Réunion de lancement"', false)
+            ->assertSee('href="'.ClientNoteResource::getUrl('edit', ['record' => $first]).'"', false);
+
+        // Plusieurs notes : leur nombre.
+        $task->update(['note_ids' => [$first->id, $note('Procédure')->id]]);
+        $this->get(TaskBoard::getUrl())->assertOk()->assertSee('title="2 notes liées : ', false);
     }
 
     public function test_a_note_with_formatting_and_a_document_is_saved_and_shown(): void
