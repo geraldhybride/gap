@@ -15,6 +15,7 @@ use App\Mcp\Tools\ListerProjetsTool;
 use App\Mcp\Tools\ListerTachesTool;
 use App\Mcp\Tools\ModifierTacheTool;
 use App\Mcp\Tools\SaisirTempsTool;
+use App\Mcp\Tools\StatistiquesTool;
 use App\Mcp\Tools\TempsPasseTool;
 use App\Support\AppVersion;
 use Laravel\Mcp\Server;
@@ -37,6 +38,7 @@ class GapServer extends Server
         Lecture : « lister_taches » (vues aujourdhui, retard, semaine, ouvertes, terminees ; filtre client), puis
         « fiche_tache » avec son tache_id ; « lister_clients » ; « lister_projets » (un projet
         regroupe des tâches et des notes d'un client) ; « lister_objectifs » (un objectif regroupe des projets et des tâches de plusieurs clients) ; « temps_passe » (semaine, mois, année, par client) ;
+        « statistiques » (chiffres clés, évolution et écarts, par rubrique et par période) ;
         « agenda » (rendez-vous de Google Agenda) ; « charge_engagements » (dates promises aux clients : tenables ou
         non, heures de trop, et, avec un temps prévu, quelle date promettre).
         Écriture : « creer_tache » (Inbox par défaut), « modifier_tache » (etat = done pour terminer), « saisir_temps »
@@ -57,6 +59,7 @@ class GapServer extends Server
         ListerProjetsTool::class,
         ListerObjectifsTool::class,
         TempsPasseTool::class,
+        StatistiquesTool::class,
         AgendaTool::class,
         ChargeEngagementsTool::class,
         CreerTacheTool::class,

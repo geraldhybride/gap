@@ -7,6 +7,7 @@ use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Connections;
 use App\Filament\Resources\AgentReports\Pages\ManageAgentReports;
+use App\Mcp\Tools\StatistiquesTool;
 use App\Models\ActivityLog;
 use App\Models\AgentReport;
 use App\Models\Client;
@@ -119,7 +120,7 @@ class ClaudeConnectorTest extends TestCase
             ->assertOk()->assertJsonPath('result.serverInfo.name', 'GAP')->assertJsonPath('result.serverInfo.version', AppVersion::number());
 
         $tools = collect($this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'))->pluck('name')->sort()->values()->all();
-        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_objectifs', 'lister_projets', 'lister_taches', 'modifier_tache', 'saisir_temps', 'temps_passe'], $tools);
+        $this->assertSame(['agenda', 'charge_engagements', 'creer_demande', 'creer_tache', 'deposer_compte_rendu', 'fiche_tache', 'lister_clients', 'lister_demandes', 'lister_objectifs', 'lister_projets', 'lister_taches', 'modifier_tache', 'saisir_temps', 'statistiques', 'temps_passe'], $tools);
 
         $this->rpc(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Rappeler Carole']]], $bearer)->assertOk();
         $log = ActivityLog::query()->sole();
@@ -173,7 +174,7 @@ class ClaudeConnectorTest extends TestCase
         ])->assertOk()->json('access_token');
         $this->app['auth']->forgetGuards();
         $bearer = ['Authorization' => 'Bearer '.$token];
-        $this->assertCount(14, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
+        $this->assertCount(15, $this->rpc(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'], $bearer)->assertOk()->json('result.tools'));
         $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'creer_tache', 'arguments' => ['nom' => 'Depuis le Claude personnel']]], $bearer)->assertOk();
         $this->assertSame('Depuis le Claude personnel', Task::query()->sole()->name);
 
@@ -220,6 +221,14 @@ class ClaudeConnectorTest extends TestCase
         $time = $this->tool('temps_passe', ['periode' => 'semaine'])['data'];
         $this->assertSame('1 h 30', $time['total']);
         $this->assertSame('Bonzom et Fils', $time['par_client'][0]['client']);
+
+        $stats = $this->tool('statistiques', ['periode' => 'semaine'])['data'];
+        $this->assertSame(['nom' => 'Temps saisi', 'valeur' => '1 h 30'], array_slice($stats['chiffres'][0], 0, 2));
+        $this->assertSame('Bonzom et Fils', $this->tool('statistiques', ['rubrique' => 'clients', 'periode' => 'mois'])['data']['details'][1]['lignes'][0]['Client']);
+        foreach (array_keys(StatistiquesTool::REPORTS) as $section) {
+            $this->assertSame($section, $this->tool('statistiques', ['rubrique' => $section, 'periode' => 'annee'])['data']['rubrique']);
+        }
+        $this->assertTrue($this->tool('statistiques', ['date' => 'bientôt'])['error']);
 
         $this->assertTrue($this->tool('agenda')['error'], 'Agenda non connecté : message clair.');
         $this->assertTrue($this->tool('fiche_tache', ['tache_id' => 999])['error']);

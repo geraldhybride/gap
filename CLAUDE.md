@@ -411,6 +411,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   coup.
 - 0.17.1 : Engagements (`CommitmentStats`), Projets et objectifs (`ProjectStats` ; `Project::lastActivity()` / `isIdle()`, 14 jours
   comme `Objective`), Clients (`ClientStats`, tri `?tri=` par `StatsPage::prepare()`).
+- 0.17.2 : Agenda (`AgendaStats` : chevauchements comptés une fois, part des jours ouvrés hors fériés et absences), Notes
+  (`NoteStats`), Agents et Claude (`AgentStats`, onglet masqué si `hasData()` est faux). Outil Claude `statistiques`
+  (`StatistiquesTool::REPORTS`, lecture seule) : mêmes rapports, donc mêmes chiffres que l'écran.
 - Barres : couleurs `--gs-1` à `--gs-3` vérifiées (daltonisme, contraste) ; une seule grille (subgrid) pour garder la même
   échelle sur toutes les lignes.
 

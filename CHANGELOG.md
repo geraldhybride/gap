@@ -2,6 +2,15 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.17.2 — 28 décembre 2026 à 19 h 16
+
+### Ajouts
+- **Statistiques › Agenda** : heures de rendez-vous, part de la journée de travail, réunions de production, jours d'absence,
+  rendez-vous qui prennent le plus de temps.
+- **Statistiques › Notes** : nombre par période et par client, part avec un document ou liée à une tâche.
+- **Statistiques › Agents et Claude** : écritures de Claude, lancements, échecs, comptes rendus.
+- **Connecteur Claude** : outil `statistiques` (lecture seule), pour demander ces chiffres à Claude.
+
 ## 0.17.1 — 28 décembre 2026 à 19 h 13
 
 ### Ajouts

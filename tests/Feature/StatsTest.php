@@ -7,6 +7,10 @@ use App\Enums\TaskTrack;
 use App\Filament\Pages\Stats\StatsClients;
 use App\Filament\Pages\Stats\StatsOverview;
 use App\Filament\Pages\Stats\StatsTasks;
+use App\Models\ActivityLog;
+use App\Models\Agent;
+use App\Models\AgentRun;
+use App\Models\CalendarEvent;
 use App\Models\Client;
 use App\Models\ClientNote;
 use App\Models\Objective;
@@ -14,8 +18,11 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskSnapshot;
 use App\Models\TimeEntry;
+use App\Services\Stats\AgendaStats;
+use App\Services\Stats\AgentStats;
 use App\Services\Stats\ClientStats;
 use App\Services\Stats\CommitmentStats;
+use App\Services\Stats\NoteStats;
 use App\Services\Stats\OverviewStats;
 use App\Services\Stats\Period;
 use App\Services\Stats\ProjectStats;
@@ -107,7 +114,7 @@ class StatsTest extends TestCase
     public function test_no_gap_before_the_first_data_and_empty_periods_do_not_fail(): void
     {
         foreach (Period::UNITS as $unit => $label) {
-            foreach ([OverviewStats::class, TaskStats::class, WorkTimeStats::class, CommitmentStats::class, ProjectStats::class, ClientStats::class] as $class) {
+            foreach ([OverviewStats::class, TaskStats::class, WorkTimeStats::class, CommitmentStats::class, ProjectStats::class, ClientStats::class, AgendaStats::class, NoteStats::class, AgentStats::class] as $class) {
                 $report = new $class(Period::make($unit));
                 $this->assertNotEmpty($report->kpis());
                 $report->blocks();
@@ -207,6 +214,61 @@ class StatsTest extends TestCase
         $this->assertSame(['Alpha', 'HC', 'Beta'], $names($stats->blocks()));
         $this->assertSame(['Beta', 'Alpha', 'HC'], $names(Livewire::test(StatsClients::class)->set('unit', 'semaine')->set('sort', 'notes')->viewData('blocks')));
         Livewire::test(StatsClients::class)->set('sort', 'pirate')->assertOk();
+    }
+
+    private function event(string $title, string $from, string $to, bool $allDay = false): void
+    {
+        CalendarEvent::create(['google_id' => $title.$from, 'summary' => $title, 'starts_at' => $from, 'ends_at' => $to, 'all_day' => $allDay]);
+    }
+
+    public function test_meetings_overlap_once_and_absences_leave_the_working_days(): void
+    {
+        $this->event('Ancien', '2026-12-01 09:00', '2026-12-01 10:00');
+        $this->event('Semaine d\'avant', '2026-12-09 16:00', '2026-12-09 17:00');      // même jour, compté jusqu'au soir
+        $this->event('Client A', '2026-12-14 09:00', '2026-12-14 11:00');
+        $this->event('Client B', '2026-12-14 10:00', '2026-12-14 12:00');               // chevauche A
+        $this->event('Point Kanban HC', '2026-12-16 09:00', '2026-12-16 10:00');
+        $this->event('Client A', '2026-12-18 09:00', '2026-12-18 10:30');               // à venir
+        $this->event('Congés Gérald', '2026-12-15 00:00', '2026-12-16 00:00', true);
+        $slot = Task::create(['name' => 'Créneau']);
+        CalendarEvent::query()->create(['google_id' => 'slot', 'summary' => 'Créneau', 'starts_at' => '2026-12-16 11:00', 'ends_at' => '2026-12-16 12:00', 'task_id' => $slot->id]);
+
+        $stats = new AgendaStats(Period::make('semaine'));
+        $time = $this->kpi($stats->kpis(), 'Temps en rendez-vous');
+        $this->assertSame(['4 h 00', 'Et 1 h 30 à venir', '+3 h 00'], [$time['value'], $time['sub'], $time['delta']['text']]);
+        $share = $this->kpi($stats->kpis(), 'Part de la journée');
+        $this->assertSame(['25 %', '2 jours ouvrés'], [$share['value'], $share['sub']], '4 h sur deux jours de 8 h, mardi absent.');
+        $this->assertSame('1', $this->kpi($stats->kpis(), 'Jours d\'absence')['value']);
+        $this->assertSame([[[1, 180], [0, 0]]], $this->block($stats->blocks(), 'Rendez-vous, par jour')['rows'][0]['bars']);
+        $this->assertSame(['Client A', '2', '3 h 30'], $this->block($stats->blocks(), 'Rendez-vous les plus longs')['rows'][0]);
+    }
+
+    public function test_notes_and_agents(): void
+    {
+        $this->signIn();
+        $this->get('/statistiques')->assertOk()->assertDontSee('Agents et Claude');
+
+        $client = Client::create(['name' => 'Alpha']);
+        foreach (['2026-12-01', '2026-12-09', '2026-12-10', '2026-12-15', '2026-12-16'] as $day) {
+            ClientNote::create(['client_id' => $client->id, 'occurred_on' => $day, 'title' => 'Note', 'body' => '<p>x</p>']);
+        }
+        $notes = new NoteStats(Period::make('semaine'));
+        $kpi = $this->kpi($notes->kpis(), 'Notes');
+        $this->assertSame(['2', '+1'], [$kpi['value'], $kpi['delta']['text']], 'Mercredi compris des deux côtés, jeudi 10 exclu.');
+        $this->assertSame(['2', '16/12/2026'], array_slice($this->block($notes->blocks(), 'Par client')['rows'][0], 1));
+
+        $agent = Agent::create(['name' => 'Veille', 'trigger_id' => 'trig_x', 'token' => 'faux']);
+        foreach (['launched', 'failed'] as $status) {
+            AgentRun::create(['agent_id' => $agent->id, 'trigger' => 'manual', 'status' => $status]);
+        }
+        ActivityLog::create(['agent' => 'Claude', 'action' => 'task_created', 'summary' => 'Essai']);
+        $agents = new AgentStats(Period::make('semaine'));
+        $this->assertSame('1 sur 2', $this->kpi($agents->kpis(), 'Échecs')['value']);
+        $this->assertSame(['Tâche créée', '1'], $this->block($agents->blocks(), 'Écritures par type')['rows'][0]);
+        $this->assertSame(['Veille', '2', '1'], array_slice($this->block($agents->blocks(), 'Par agent')['rows'][0], 0, 3));
+        $this->get('/statistiques/agents')->assertOk()->assertSee('Agents et Claude')->assertDontSee('faux');
+        $this->get('/statistiques/notes')->assertOk()->assertSee('Alpha');
+        $this->get('/statistiques/agenda')->assertOk()->assertSee('Aucune donnée');
     }
 
     public function test_the_evening_snapshot_feeds_the_stock(): void
