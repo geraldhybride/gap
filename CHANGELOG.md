@@ -2,7 +2,7 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
-## 0.17.2 — 28 décembre 2026 à 19 h 16
+## 0.17.2 — 28 décembre 2026 à 19 h 46
 
 ### Ajouts
 - **Statistiques › Agenda** : heures de rendez-vous, part de la journée de travail, réunions de production, jours d'absence,
@@ -11,7 +11,7 @@ GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activi
 - **Statistiques › Agents et Claude** : écritures de Claude, lancements, échecs, comptes rendus.
 - **Connecteur Claude** : outil `statistiques` (lecture seule), pour demander ces chiffres à Claude.
 
-## 0.17.1 — 28 décembre 2026 à 19 h 13
+## 0.17.1 — 28 décembre 2026 à 19 h 46
 
 ### Ajouts
 - **Statistiques › Engagements** : tenus, tenus sans report, retard moyen, engagements pris, reports avec leurs motifs, par
@@ -24,7 +24,7 @@ GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activi
 ### Technique
 - `Project::lastActivity()` et `isIdle()`, même règle que les objectifs.
 
-## 0.17.0 — 28 décembre 2026 à 19 h 11
+## 0.17.0 — 28 décembre 2026 à 19 h 46
 
 ### Ajouts
 - **Rubrique « Statistiques »**, après Temps : par semaine, mois ou année, avec l'écart par rapport à la période précédente
