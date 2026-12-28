@@ -75,7 +75,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   samedi et dimanche ajoutés dans Réglages › Tâches (`TaskSettings`, `App\Support\WeekDays`, réglage `tasks.week_weekend`),
   un jour masqué qui a des tâches s'affiche quand même ; colonne « À planifier » : glisser sur un jour = `moveTo()`,
   échéance + En production, retour dans la colonne = À planifier, sans date (0.8.5) ; plage de dates dans la barre d'outils ; 0.8.7 : en tête de chaque jour, Prévu = somme des
-  `planned_minutes` de ses tâches, Saisi = saisies terminées commencées ce jour-là). Temps prévu : `tasks.planned_minutes`
+  `planned_minutes` de ses tâches, Saisi = TOUTES les saisies terminées commencées ce jour-là ; 0.16.6, choix de Gérald : « dont X hors prévu »
+  (`loggedOutside`) = saisies hors des tâches affichées ce jour). Temps prévu : `tasks.planned_minutes`
   (champ « Temps prévu », lu par `Duration::parse`), affiché « réalisé / prévu » sur les cartes, Terminées (`TasksDone`,
   `?jours=7|30|90`, lead time). Entrée `/taches` (`App\Filament\Pages\Tasks`) = dernière page quittée
   (`users.preferences` `tasks.view` + `tasks.query`, réglages permis par `Tasks::QUERY`, notés par `dehydrate()` de

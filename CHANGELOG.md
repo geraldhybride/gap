@@ -2,6 +2,15 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.16.6 — 28 décembre 2026 à 18 h 27
+
+### Modifications
+- **Semaine** : « Saisi » garde tout le temps saisi dans la journée et précise la part passée hors des tâches de ce jour :
+  « Saisi 6 h 00, dont 2 h 00 hors prévu » (demande n° 2).
+
+### Technique
+- Test de la dernière page de Tâches quittée : date fixée, il échouait la semaine du 28 décembre.
+
 ## 0.16.5 — 24 décembre 2026 à 14 h 43
 
 ### Ajouts

@@ -125,6 +125,7 @@ class TasksTest extends TestCase
 
     public function test_tasks_hub_reopens_the_last_page_with_its_settings(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-21 09:00'));
         $this->signIn();
         $client = Client::query()->where('name', 'HC')->first();
 
@@ -430,6 +431,33 @@ class TasksTest extends TestCase
 
         Livewire::test(TaskWeek::class)->mountAction('editTask', ['task' => $a->id])
             ->setActionData(['planned_minutes' => 'beaucoup'])->callMountedAction()->assertHasActionErrors(['planned_minutes']);
+    }
+
+    public function test_week_shows_the_logged_time_outside_the_tasks_of_the_day(): void
+    {
+        $this->signIn();
+        $monday = CarbonImmutable::parse('2026-12-14');
+        $planned = Task::create(['name' => 'Maquette', 'track' => TaskTrack::InProduction, 'due_on' => $monday, 'planned_minutes' => 300]);
+        $done = Task::create(['name' => 'Livrée', 'track' => TaskTrack::InProduction, 'due_on' => $monday, 'state' => TaskState::Done]);
+        $other = Task::create(['name' => 'Imprévu', 'track' => TaskTrack::InProduction, 'due_on' => $monday->addDays(3)]);
+        $client = Client::query()->where('name', 'HC')->first();
+        $tracker = app(TimeTracker::class);
+        $tracker->log($planned, null, $monday, 200);
+        $tracker->log($done, null, $monday, 40);
+        $tracker->log($other, null, $monday, 75);                 // tâche d'un autre jour
+        $tracker->log(null, $client, $monday, 45);                // sans tâche
+        $tracker->log($planned, null, $monday->addDay(), 25);     // mardi : rien de prévu
+        $tracker->log($other, null, $monday->addDays(3), 50);     // jeudi : tout sur la tâche du jour
+
+        $page = Livewire::test(TaskWeek::class, ['from' => $monday->toDateString()])
+            ->assertSee('dont 2 h 00 hors prévu');
+        $days = collect($page->viewData('days'))->keyBy('date');
+        $this->assertSame([360, 120], [$days['2026-12-14']['logged'], $days['2026-12-14']['loggedOutside']]);
+        $this->assertSame([25, 25], [$days['2026-12-15']['logged'], $days['2026-12-15']['loggedOutside']]);
+        $this->assertSame([0, 0], [$days['2026-12-16']['logged'], $days['2026-12-16']['loggedOutside']]);
+        $this->assertSame([50, 0], [$days['2026-12-17']['logged'], $days['2026-12-17']['loggedOutside']]);
+        $this->assertStringContainsString('Saisi 25 min, hors prévu', preg_replace('/\s+/', ' ', strip_tags($page->html())));
+        $page->assertDontSee('dont 25 min')->assertDontSee('dont 50 min');
     }
 
     public function test_a_task_is_linked_to_several_notes_and_a_note_to_several_tasks(): void

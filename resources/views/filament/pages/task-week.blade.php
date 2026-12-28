@@ -74,11 +74,11 @@
                             <span class="gt-day-name">{{ $day['label'] }}@if ($day['holiday']) <span class="gt-day-holiday">Férié</span>@elseif ($day['absence']) <span class="gt-day-holiday">Absent</span>@endif</span>
                             <span class="gt-count" title="Tâches à faire">{{ $open->count() ?: '' }}</span>
                         </header>
-                        {{-- 0.12.8 : Prévu (toutes les tâches), Saisi (aujourd'hui et avant), barre production client / capacité. --}}
+                        {{-- 0.12.8 : Prévu (toutes les tâches), Saisi (aujourd'hui et avant ; 0.16.6 : dont hors prévu), barre production client / capacité. --}}
                         @if ($day['planned'] || ($day['logged'] && ! $day['future']))
                             <p class="gt-day-time">
                                 @if ($day['planned'])<span title="Temps prévu des tâches du jour">Prévu <strong>{{ \App\Support\Duration::format($day['planned']) }}</strong></span>@endif
-                                @unless ($day['future'])<span title="Temps saisi ce jour-là (toutes saisies)">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong></span>@endunless
+                                @unless ($day['future'])<span title="Tout le temps saisi ce jour-là. Hors prévu : temps saisi hors des tâches de ce jour.">Saisi <strong>{{ \App\Support\Duration::format($day['logged']) }}</strong>@if ($day['loggedOutside'] && $day['loggedOutside'] === $day['logged']), hors prévu @elseif ($day['loggedOutside']), dont {{ \App\Support\Duration::format($day['loggedOutside']) }} hors prévu @endif</span>@endunless
                             </p>
                         @endif
                         @if ($day['capacity'] !== null && ! $day['holiday'] && ! $day['absence'])

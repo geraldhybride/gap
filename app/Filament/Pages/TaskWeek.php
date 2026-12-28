@@ -23,7 +23,7 @@ use Livewire\Attributes\Url;
  * Tâches, vue Semaine : tâches « En production » groupées par jour d'échéance, du lundi au vendredi (samedi et
  * dimanche ajoutés dans Réglages › Tâches, App\Support\WeekDays ; un jour masqué qui a des tâches s'affiche quand
  * même), avec les rendez-vous de Google Agenda, et en tête de chaque jour le temps prévu de ses tâches et le temps saisi
- * ce jour-là (0.8.7), plus « En retard » et « Sans date » pour la semaine en cours.
+ * ce jour-là (0.8.7 ; 0.16.6 : toutes les saisies, dont la part hors des tâches de ce jour), plus « En retard » et « Sans date » pour la semaine en cours.
  * Colonne « À planifier » (0.8.3) : glisser une carte sur un jour lui donne cette échéance et la passe En production ;
  * la reposer dans « À planifier » la remet À planifier, sans échéance (0.8.5). Avec Ctrl (ou Alt) enfoncé au dépôt, une
  * copie est déposée et l'original reste (0.10.1). Ordre dans un jour et dans « À planifier » : glisser-déposer
@@ -158,9 +158,8 @@ class TaskWeek extends Page
 
         $logged = TimeEntry::query()->finished()
             ->where('started_at', '>=', $monday)->where('started_at', '<', $monday->addDays(7))
-            ->get(['started_at', 'minutes'])
-            ->groupBy(fn (TimeEntry $e) => $e->started_at->toDateString())
-            ->map(fn ($entries) => (int) $entries->sum('minutes'));
+            ->get(['task_id', 'started_at', 'minutes'])
+            ->groupBy(fn (TimeEntry $e) => $e->started_at->toDateString());
 
         $plan = CommitmentPlanner::current();
         $promised = collect($plan->items)->groupBy(fn (array $i) => $i['task']->promised_on->toDateString());
@@ -174,7 +173,10 @@ class TaskWeek extends Page
                 'today' => $day->equalTo($today),
                 'tasks' => $week->get($day->toDateString(), collect()),
                 'planned' => (int) $week->get($day->toDateString(), collect())->sum('planned_minutes'),
-                'logged' => $logged->get($day->toDateString(), 0),
+                'logged' => (int) $logged->get($day->toDateString(), collect())->sum('minutes'),
+                // 0.16.6 : part du temps saisi ce jour-là hors des tâches de ce jour (autre jour, imprévu, sans tâche).
+                'loggedOutside' => (int) $logged->get($day->toDateString(), collect())
+                    ->whereNotIn('task_id', $week->get($day->toDateString(), collect())->pluck('id')->all())->sum('minutes'),
                 'capacity' => $plan->capacity[$day->toDateString()] ?? null,
                 // 0.12.8 : en-tête plus clair. Prévu client = tâches ouvertes d'un client externe, comparées à la
                 // capacité de production client (aujourd'hui : capacité restante, donc reste à faire).
