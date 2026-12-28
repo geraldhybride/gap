@@ -5,7 +5,7 @@
 
 @if ($tabs)
     <nav class="lb-section-tabs" aria-label="{{ $tabs['label'] }}">
-        <div class="lb-section-track">
+        <div class="lb-section-track" x-data x-init="const on = $el.querySelector('[aria-current]'); if (on) $el.scrollLeft = on.offsetLeft - ($el.clientWidth - on.offsetWidth) / 2">
             @foreach ($tabs['items'] as $item)
                 <a href="{{ $item['url'] }}" @class(['lb-section-tab', 'lb-section-tab-on' => $item['active']])
                    @if ($item['active']) aria-current="page" @endif>

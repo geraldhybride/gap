@@ -2060,3 +2060,51 @@ html.dark .gc-bar { background: var(--gray-800); }
 .gc-record strong { font-size: 1.35rem; font-weight: 600; }
 .gc-record span { font-size: .8rem; color: var(--gray-500); }
 .gc-record .is-bad strong { color: var(--danger-600); }
+
+/* ---------- Statistiques (0.17.0, vue filament.pages.stats) ----------
+   Tons des séries : 1 framboise, 2 bleu, 3 ocre, 0 gris (reste) ; vérifiés pour le daltonisme et le contraste, en clair et en sombre. */
+:root { --gs-1: #a21968; --gs-2: #3987d6; --gs-3: #c07a10; --gs-0: var(--gray-300); }
+html.dark { --gs-1: #d9509b; --gs-2: #3987e5; --gs-3: #b9770e; --gs-0: var(--gray-600); }
+.gs-tone-0 { background: var(--gs-0); } .gs-tone-1 { background: var(--gs-1); } .gs-tone-2 { background: var(--gs-2); } .gs-tone-3 { background: var(--gs-3); }
+.gs-muted { font-size: .8rem; color: var(--lb-muted); }
+.gs-notice { margin: 0; padding: .6rem 1rem; border-radius: .9rem; background: var(--lb-warm-bg); color: var(--lb-ink); font-size: .85rem; }
+.gs-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.gs-kpi { display: flex; flex-direction: column; gap: .2rem; padding: 1rem 1.25rem; border-radius: 1.25rem; background: var(--lb-card); box-shadow: var(--lb-shadow); color: var(--lb-ink); text-decoration: none; }
+a.gs-kpi:hover { box-shadow: 0 0 0 1px var(--primary-500), var(--lb-shadow); }
+a.gs-kpi:focus-visible { outline: 2px solid var(--primary-500); outline-offset: 2px; }
+.gs-kpi-label { font-size: .82rem; font-weight: 600; color: var(--lb-muted); }
+.gs-kpi-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; }
+.gs-kpi-value { font-size: 1.6rem; font-weight: 700; }
+.gs-kpi-value.is-alert { color: var(--danger-600); }
+html.dark .gs-kpi-value.is-alert { color: var(--danger-400); }
+.gs-delta { padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; background: var(--lb-bg); color: var(--lb-muted); }
+.gs-delta-good { background: var(--lb-up-bg); color: var(--lb-up); }
+.gs-delta-bad { background: var(--lb-down-bg); color: var(--lb-down); }
+.gs-blocks { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+.gs-blocks > * { min-width: 0; }
+.gs-blocks > .gs-block-full { grid-column: 1 / -1; }
+.gs-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-bottom: .75rem; font-size: .78rem; color: var(--lb-muted); }
+.gs-legend i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 3px; vertical-align: -1px; }
+/* Une seule grille pour toutes les lignes (subgrid) : sinon chaque ligne a sa propre échelle. */
+.gs-bars { display: grid; grid-template-columns: max-content minmax(3rem, 1fr) max-content; gap: .55rem .75rem; }
+.gs-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: .85rem; }
+.gs-row-label { color: var(--lb-muted); white-space: nowrap; }
+.gs-row-label::first-letter { text-transform: uppercase; }
+.gs-row-bars { display: grid; gap: 2px; border-left: 1px solid var(--lb-line); }
+.gs-bar { display: flex; gap: 2px; min-height: .6rem; }
+.gs-bar > span { min-width: 2px; }
+.gs-bar > span:last-child { border-radius: 0 4px 4px 0; }
+.gs-row-text { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.gs-table th { padding: .4rem .5rem; border-bottom: 1px solid var(--lb-line); text-align: left; font-size: .78rem; font-weight: 600; color: var(--lb-muted); white-space: nowrap; }
+.gs-table td { padding: .5rem; border-bottom: 1px solid var(--lb-line); }
+.gs-table .gs-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-table a { color: var(--primary-600); }
+html.dark .gs-table a { color: var(--primary-400); }
+.gs-table a:hover { text-decoration: underline; }
+.gs-bad { color: var(--danger-600); font-weight: 600; }
+html.dark .gs-bad { color: var(--danger-400); }
+@media (max-width: 640px) { .gs-bars { column-gap: .5rem; } .gs-row { font-size: .78rem; } .gs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .gs-kpi { padding: .8rem .9rem; } .gs-kpi-value { font-size: 1.3rem; } }
+/* Rubrique aux nombreux onglets : la barre défile au lieu de couper les derniers. */
+.lb-section-track { overflow-x: auto; scrollbar-width: none; }
+.lb-section-track::-webkit-scrollbar { display: none; }

@@ -158,7 +158,7 @@ class TaskWeek extends Page
 
         $logged = TimeEntry::query()->finished()
             ->where('started_at', '>=', $monday)->where('started_at', '<', $monday->addDays(7))
-            ->get(['task_id', 'started_at', 'minutes'])
+            ->with('task:id,track,state,due_on')->get(['task_id', 'started_at', 'minutes'])
             ->groupBy(fn (TimeEntry $e) => $e->started_at->toDateString());
 
         $plan = CommitmentPlanner::current();
@@ -176,7 +176,7 @@ class TaskWeek extends Page
                 'logged' => (int) $logged->get($day->toDateString(), collect())->sum('minutes'),
                 // 0.16.6 : part du temps saisi ce jour-là hors des tâches de ce jour (autre jour, imprévu, sans tâche).
                 'loggedOutside' => (int) $logged->get($day->toDateString(), collect())
-                    ->whereNotIn('task_id', $week->get($day->toDateString(), collect())->pluck('id')->all())->sum('minutes'),
+                    ->filter(fn (TimeEntry $e) => $e->isOutsidePlan())->sum('minutes'),
                 'capacity' => $plan->capacity[$day->toDateString()] ?? null,
                 // 0.12.8 : en-tête plus clair. Prévu client = tâches ouvertes d'un client externe, comparées à la
                 // capacité de production client (aujourd'hui : capacité restante, donc reste à faire).

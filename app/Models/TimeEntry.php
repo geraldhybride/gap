@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\TaskState;
+use App\Enums\TaskTrack;
 use App\Services\Commitments\CommitmentPlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -106,6 +108,18 @@ class TimeEntry extends Model
 
         return $this->isRunning() && ((! $this->isPaused() && $this->elapsedMinutes($now) >= config('gap.timer.forgotten_hours', 4) * 60)
             || ! $this->started_at->timezone(config('app.timezone'))->isSameDay($now->timezone(config('app.timezone'))));
+    }
+
+    /**
+     * Hors prévu (0.16.6, règle commune à la Semaine et aux Statistiques depuis la 0.17.0) : temps saisi sans tâche, ou
+     * sur une tâche qui n'est pas affichée ce jour-là dans la Semaine (En production, non archivée, prévue ce jour).
+     */
+    public function isOutsidePlan(): bool
+    {
+        $task = $this->task;
+
+        return ! $task || $task->track !== TaskTrack::InProduction || $task->state === TaskState::Archived
+            || $task->due_on?->toDateString() !== $this->started_at->toDateString();
     }
 
     /** « Tâche · Client » ou « Client » pour une saisie sans tâche. */

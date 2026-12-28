@@ -63,7 +63,16 @@ final class Track
     /** @return array{tasks: int, planned: int, spent: int, ratio: ?float} */
     public static function estimates(?CarbonImmutable $today = null): array
     {
-        $tasks = self::closed($today)->filter(fn (Task $t) => $t->planned_minutes > 0);
+        return self::estimatesOf(self::closed($today));
+    }
+
+    /**
+     * @param  Collection<int, Task>  $tasks  tâches de closedBetween()
+     * @return array{tasks: int, planned: int, spent: int, ratio: ?float}
+     */
+    public static function estimatesOf(Collection $tasks): array
+    {
+        $tasks = $tasks->filter(fn (Task $t) => $t->planned_minutes > 0);
         $planned = (int) $tasks->sum('planned_minutes');
         $spent = (int) $tasks->sum('time_entries_sum_minutes');
 
@@ -78,7 +87,16 @@ final class Track
     /** @return array{total: int, kept: int, kept_first: int, late: int, average_delay: ?float, postponements: int} */
     public static function record(?CarbonImmutable $today = null): array
     {
-        $done = self::closed($today)->filter(fn (Task $t) => $t->promised_on !== null);
+        return self::recordOf(self::closed($today));
+    }
+
+    /**
+     * @param  Collection<int, Task>  $tasks  tâches de closedBetween()
+     * @return array{total: int, kept: int, kept_first: int, late: int, average_delay: ?float, postponements: int}
+     */
+    public static function recordOf(Collection $tasks): array
+    {
+        $done = $tasks->filter(fn (Task $t) => $t->promised_on !== null);
         $late = $done->filter(fn (Task $t) => self::delay($t) > 0);
         $postponed = $done->filter(fn (Task $t) => $t->postponements > 0);
 
@@ -101,10 +119,18 @@ final class Track
     /** @return Collection<int, Task> */
     private static function closed(?CarbonImmutable $today): Collection
     {
-        $today ??= CarbonImmutable::today();
+        return self::closedBetween(($today ?? CarbonImmutable::today())->subDays(self::PERIOD_DAYS));
+    }
 
+    /**
+     * Tâches terminées de [du, au[, avec leur temps saisi et leurs reports (0.17.0 : aussi pour les Statistiques).
+     *
+     * @return Collection<int, Task>
+     */
+    public static function closedBetween(CarbonImmutable $from, ?CarbonImmutable $to = null): Collection
+    {
         return Task::query()->where('state', TaskState::Done)->whereNotNull('closed_at')
-            ->where('closed_at', '>=', $today->subDays(self::PERIOD_DAYS))
+            ->where('closed_at', '>=', $from)->when($to, fn ($q) => $q->where('closed_at', '<', $to))
             ->withSum('timeEntries', 'minutes')
             ->withCount(['commitmentChanges as postponements' => fn ($q) => $q->whereNotNull('old_promised_on')->whereNotNull('new_promised_on')])
             ->get();

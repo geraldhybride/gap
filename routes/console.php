@@ -29,5 +29,8 @@ Schedule::command('demandes:livrer')->everyTenMinutes()->withoutOverlapping();
 // Notifications (0.7.0) : rappels sur les appareils abonnés.
 Schedule::command('notifications:envoyer')->everyFiveMinutes()->withoutOverlapping();
 
+// Statistiques (0.17.0) : relevé du stock de tâches, en fin de journée.
+Schedule::command('stats:releve')->dailyAt('23:50');
+
 // Historique des accès (0.10.0) : gardé 12 mois.
 Schedule::command('model:prune', ['--model' => [AccessEvent::class]])->dailyAt('04:40');

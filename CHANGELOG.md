@@ -2,6 +2,26 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.17.0 — 28 décembre 2026 à 19 h 11
+
+### Ajouts
+- **Rubrique « Statistiques »**, après Temps : par semaine, mois ou année, avec l'écart par rapport à la période précédente
+  arrêtée à la même date. La période choisie reste la même d'un onglet à l'autre.
+  - **Vue d'ensemble** : temps saisi, part facturable, tâches créées et terminées, délai moyen, engagements tenus, retards
+    et Inbox.
+  - **Tâches** : créées et terminées, ouvertes et en retard, répartition par client, type et canal, les 10 tâches ouvertes
+    les plus anciennes.
+  - **Temps** : prévu et saisi, part hors prévu, temps réel face aux estimations, répartition par client.
+- **Relevé quotidien** du nombre de tâches ouvertes, en retard, dans l'Inbox et promises : l'évolution commence à cette
+  version.
+
+### Modifications
+- **Onglets des rubriques** : sur petit écran, la barre défile et montre toujours l'onglet affiché.
+
+### Technique
+- `App\Services\Stats` (`Period`, `Report`), table `task_snapshots`, commande `stats:releve` à 23 h 50.
+- `TimeEntry::isOutsidePlan()` : règle « hors prévu » commune à la Semaine et aux Statistiques.
+
 ## 0.16.6 — 28 décembre 2026 à 18 h 27
 
 ### Modifications

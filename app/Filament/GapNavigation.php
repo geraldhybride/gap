@@ -7,6 +7,9 @@ use App\Filament\Pages\Connections;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\NotificationSettings;
 use App\Filament\Pages\Security;
+use App\Filament\Pages\Stats\StatsOverview;
+use App\Filament\Pages\Stats\StatsTasks;
+use App\Filament\Pages\Stats\StatsTime;
 use App\Filament\Pages\TaskBoard;
 use App\Filament\Pages\TaskCommitments;
 use App\Filament\Pages\Tasks;
@@ -52,6 +55,8 @@ final class GapNavigation
             ['key' => 'projects', 'label' => 'Projets', 'icon' => Heroicon::OutlinedFolder, 'screens' => [ProjectResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],
+            ['key' => 'stats', 'label' => 'Statistiques', 'icon' => Heroicon::OutlinedChartBarSquare, 'hub' => StatsOverview::class,
+                'screens' => [StatsOverview::class, StatsTasks::class, StatsTime::class]],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles,
                 'screens' => [AgentResource::class, AgentRunResource::class, AgentReportResource::class, ActivityLogResource::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],

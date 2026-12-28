@@ -394,6 +394,24 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   saisi, tâche créée ou terminée). Connecteur Claude : `lister_objectifs`, `objectif_id` dans `lister_taches`,
   `creer_tache`, `modifier_tache` (0 = retirer ; erreur si le projet de la tâche a déjà un objectif).
 
+## Statistiques (0.17.0)
+
+- Décisions de Gérald (28/12/2026) : une rubrique UNIQUE (pas un onglet par rubrique), pour les rubriques de GAP seulement
+  (pas les données de HM) ; accès, notifications et demandes laissés de côté. Temps › Totaux et le bilan des Engagements
+  restent à leur place.
+- Un onglet = une page `App\Filament\Pages\Stats\…` (base `StatsPage`) + un rapport `App\Services\Stats\…` (base
+  `Report` : `kpis()`, `blocks()` barres ou tableau, `since()` = première donnée). Vue commune `filament.pages.stats`,
+  styles `.gs-*`. Nouvel onglet : les deux classes + `GapNavigation` + `StatsTest`.
+- `Period` : période en cours comparée à la précédente ARRÊTÉE À LA MÊME DATE. Pas d'écart si la période précédente n'est
+  pas couverte (`comparable()`) ; taux en % à partir de `Track::MIN_TASKS` éléments (`rate()`). Unité retenue
+  `stats.unit` (compte), jour `stats.day` (session).
+- Un même chiffre = un seul calcul : `TimeStats`, `Track::closedBetween()` + `recordOf()` / `estimatesOf()`,
+  `TimeEntry::isOutsidePlan()` (« hors prévu », aussi pour la Semaine).
+- `TaskSnapshot` (`task_snapshots`, `stats:releve` à 23:50) : stock de tâches de chaque soir, impossible à recalculer après
+  coup.
+- Barres : couleurs `--gs-1` à `--gs-3` vérifiées (daltonisme, contraste) ; une seule grille (subgrid) pour garder la même
+  échelle sur toutes les lignes.
+
 ## Demandes de fonctionnalités (0.8.11)
 
 - Idées d'évolution de GAP LUI-MÊME (décision de Gérald du 20/12/2026 : ni demandes de clients, ni lien avec les tâches),

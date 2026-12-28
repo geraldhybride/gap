@@ -29,7 +29,7 @@ class TimeStats
 
     private function entries(): Collection
     {
-        return once(fn () => TimeEntry::query()->finished()->between($this->from, $this->to)->with('client')->get());
+        return once(fn () => TimeEntry::query()->finished()->between($this->from, $this->to)->with(['client', 'task'])->get());
     }
 
     /** @return array{minutes: int, billable: int, share: ?float, count: int} */
@@ -42,33 +42,52 @@ class TimeStats
         return ['minutes' => $minutes, 'billable' => $billable, 'share' => $minutes ? $billable / $minutes : null, 'count' => $entries->count()];
     }
 
+    /** Minutes saisies hors des tâches prévues le jour même (0.17.0, règle de la vue Semaine). */
+    public function outside(?Collection $entries = null): int
+    {
+        return (int) ($entries ?? $this->entries())->filter(fn (TimeEntry $e) => $e->isOutsidePlan())->sum('minutes');
+    }
+
     /** Par client, du plus long au plus court ; « Sans client » en dernier. */
     public function byClient(): array
     {
         return $this->entries()->groupBy(fn (TimeEntry $e) => $e->client_id ?? 0)
-            ->map(fn (Collection $group, $id) => ['client' => $group->first()->client, 'id' => $id ?: null] + $this->totals($group))
+            ->map(fn (Collection $group, $id) => ['client' => $group->first()->client, 'id' => $id ?: null, 'outside' => $this->outside($group)] + $this->totals($group))
             ->sortBy([fn ($a, $b) => ($a['id'] === null) <=> ($b['id'] === null), fn ($a, $b) => $b['minutes'] <=> $a['minutes']])
             ->values()->all();
     }
 
-    /** Découpage de la période : par jour (semaine), par semaine (mois) ou par mois (année). */
-    public function series(string $unit): array
+    /**
+     * Découpage d'une période : par jour (semaine), par semaine (mois) ou par mois (année).
+     *
+     * @return list<array{label: string, from: CarbonImmutable, to: CarbonImmutable}>
+     */
+    public static function buckets(string $unit, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $buckets = [];
-        $cursor = $this->from;
-        while ($cursor->lessThan($this->to)) {
+        $cursor = $from;
+        while ($cursor->lessThan($to)) {
             [$label, $next] = match ($unit) {
                 'annee' => [$cursor->translatedFormat('F'), $cursor->addMonth()],
                 'mois' => ['Semaine du '.$cursor->translatedFormat('j/m'), $cursor->startOfWeek()->addWeek()],
                 default => [$cursor->translatedFormat('l j/m'), $cursor->addDay()],
             };
-            $end = $next->greaterThan($this->to) ? $this->to : $next;
-            $group = $this->entries()->filter(fn (TimeEntry $e) => $e->started_at->greaterThanOrEqualTo($cursor) && $e->started_at->lessThan($end));
-            $buckets[] = ['label' => $label, 'from' => $cursor] + $this->totals($group);
+            $end = $next->greaterThan($to) ? $to : $next;
+            $buckets[] = ['label' => $label, 'from' => $cursor, 'to' => $end];
             $cursor = $end;
         }
 
         return $buckets;
+    }
+
+    /** Totaux de chaque étape de la période (buckets()). */
+    public function series(string $unit): array
+    {
+        return array_map(function (array $b) {
+            $group = $this->entries()->filter(fn (TimeEntry $e) => $e->started_at->greaterThanOrEqualTo($b['from']) && $e->started_at->lessThan($b['to']));
+
+            return $b + ['outside' => $this->outside($group)] + $this->totals($group);
+        }, self::buckets($unit, $this->from, $this->to));
     }
 
     /** Tâches clôturées dans la période : nombre, TT, LD et ratio TT / LD. */
