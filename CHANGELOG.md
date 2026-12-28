@@ -2,6 +2,19 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.17.1 — 28 décembre 2026 à 19 h 13
+
+### Ajouts
+- **Statistiques › Engagements** : tenus, tenus sans report, retard moyen, engagements pris, reports avec leurs motifs, par
+  client. Le bilan des 180 derniers jours reste dans Tâches › Engagements.
+- **Statistiques › Projets et objectifs** : avancement, temps passé et prévu, temps de la période, dates dépassées, sans
+  activité depuis 14 jours.
+- **Statistiques › Clients** : temps, part facturable, tâches, engagements et notes de chaque client, dans un tableau à trier
+  par colonne.
+
+### Technique
+- `Project::lastActivity()` et `isIdle()`, même règle que les objectifs.
+
 ## 0.17.0 — 28 décembre 2026 à 19 h 11
 
 ### Ajouts

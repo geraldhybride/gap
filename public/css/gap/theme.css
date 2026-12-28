@@ -2086,9 +2086,9 @@ html.dark .gs-kpi-value.is-alert { color: var(--danger-400); }
 .gs-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-bottom: .75rem; font-size: .78rem; color: var(--lb-muted); }
 .gs-legend i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 3px; vertical-align: -1px; }
 /* Une seule grille pour toutes les lignes (subgrid) : sinon chaque ligne a sa propre échelle. */
-.gs-bars { display: grid; grid-template-columns: max-content minmax(3rem, 1fr) max-content; gap: .55rem .75rem; }
+.gs-bars { display: grid; grid-template-columns: fit-content(40%) minmax(3rem, 1fr) max-content; gap: .55rem .75rem; }
 .gs-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: .85rem; }
-.gs-row-label { color: var(--lb-muted); white-space: nowrap; }
+.gs-row-label { color: var(--lb-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gs-row-label::first-letter { text-transform: uppercase; }
 .gs-row-bars { display: grid; gap: 2px; border-left: 1px solid var(--lb-line); }
 .gs-bar { display: flex; gap: 2px; min-height: .6rem; }
@@ -2098,6 +2098,9 @@ html.dark .gs-kpi-value.is-alert { color: var(--danger-400); }
 .gs-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .gs-table th { padding: .4rem .5rem; border-bottom: 1px solid var(--lb-line); text-align: left; font-size: .78rem; font-weight: 600; color: var(--lb-muted); white-space: nowrap; }
 .gs-table td { padding: .5rem; border-bottom: 1px solid var(--lb-line); }
+.gs-table th button { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.gs-table th button:hover, .gs-table th[aria-sort] button { color: var(--lb-ink); }
+.gs-table th button:focus-visible { outline: 2px solid var(--primary-500); outline-offset: 2px; }
 .gs-table .gs-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gs-table a { color: var(--primary-600); }
 html.dark .gs-table a { color: var(--primary-400); }

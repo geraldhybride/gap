@@ -13,9 +13,9 @@
             <button type="button" wire:click="today" @class(['gt-switch-on' => $period->isCurrent()])>En cours</button>
             <button type="button" wire:click="shift(1)" aria-label="Période suivante" @disabled($period->isCurrent())>→</button>
         </div>
-        <span class="gs-muted">
+        @if ($report::COMPARES)<span class="gs-muted">
             @if ($report->comparable()) Écarts : avec {{ $period->comparison() }}. @else Pas encore d'écart : la période précédente n'est pas couverte par les données. @endif
-        </span>
+        </span>@endif
     </div>
 
     @if ($notice = $report->notice())
@@ -47,7 +47,7 @@
                     <div class="gs-bars">
                         @foreach ($block['rows'] as $row)
                             <div class="gs-row">
-                                <span class="gs-row-label">{{ $row['label'] }}</span>
+                                <span class="gs-row-label" title="{{ $row['label'] }}">{{ $row['label'] }}</span>
                                 <span class="gs-row-bars" aria-hidden="true">
                                     @foreach ($row['bars'] as $bar)
                                         <span class="gs-bar">@foreach ($bar as [$tone, $amount])@if ($amount > 0)<span class="gs-tone-{{ $tone }}" style="width: {{ round($amount / $block['max'] * 100, 2) }}%"></span>@endif @endforeach</span>
@@ -60,7 +60,14 @@
                 @else
                     <div class="gc-scroll">
                         <table class="gs-table">
-                            <thead><tr>@foreach ($block['columns'] as $column)<th @class(['gs-num' => $column[1] ?? false])>{{ $column[0] }}</th>@endforeach</tr></thead>
+                            <thead><tr>@foreach ($block['columns'] as $column)
+                                @php
+                                    $sort = array_search($column[0], $block['sorts'] ?? [], true);
+                                @endphp
+                                <th @class(['gs-num' => $column[1] ?? false]) @if ($sort && $block['sort'] === $sort) aria-sort="{{ $sort === 'name' ? 'ascending' : 'descending' }}" @endif>
+                                    @if ($sort)<button type="button" wire:click="$set('sort', '{{ $sort }}')">{{ $column[0] }}{{ $block['sort'] === $sort ? ($sort === 'name' ? ' ↑' : ' ↓') : '' }}</button>@else{{ $column[0] }}@endif
+                                </th>
+                            @endforeach</tr></thead>
                             <tbody>
                                 @foreach ($block['rows'] as $row)
                                     <tr>

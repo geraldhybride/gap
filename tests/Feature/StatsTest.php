@@ -4,14 +4,21 @@ namespace Tests\Feature;
 
 use App\Enums\TaskState;
 use App\Enums\TaskTrack;
+use App\Filament\Pages\Stats\StatsClients;
 use App\Filament\Pages\Stats\StatsOverview;
 use App\Filament\Pages\Stats\StatsTasks;
 use App\Models\Client;
+use App\Models\ClientNote;
+use App\Models\Objective;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskSnapshot;
 use App\Models\TimeEntry;
+use App\Services\Stats\ClientStats;
+use App\Services\Stats\CommitmentStats;
 use App\Services\Stats\OverviewStats;
 use App\Services\Stats\Period;
+use App\Services\Stats\ProjectStats;
 use App\Services\Stats\TaskStats;
 use App\Services\Stats\WorkTimeStats;
 use App\Services\Time\TimeTracker;
@@ -100,12 +107,12 @@ class StatsTest extends TestCase
     public function test_no_gap_before_the_first_data_and_empty_periods_do_not_fail(): void
     {
         foreach (Period::UNITS as $unit => $label) {
-            foreach ([OverviewStats::class, TaskStats::class, WorkTimeStats::class] as $class) {
+            foreach ([OverviewStats::class, TaskStats::class, WorkTimeStats::class, CommitmentStats::class, ProjectStats::class, ClientStats::class] as $class) {
                 $report = new $class(Period::make($unit));
                 $this->assertNotEmpty($report->kpis());
                 $report->blocks();
                 $this->assertFalse($report->comparable());
-                $this->assertStringContainsString('Aucune donnée', $report->notice());
+                $this->assertMatchesRegularExpression('/^(Temps saisi. )?Aucun/', $report->notice());
             }
         }
         $this->log(null, '2026-12-15', 30);
@@ -135,6 +142,73 @@ class StatsTest extends TestCase
         $this->assertSame([[[2, 120]], [[1, 90], [3, 0]]], $this->block($stats->blocks(), 'Prévu et saisi')['rows'][0]['bars']);
     }
 
+    public function test_commitments_kept_postponed_and_their_reasons(): void
+    {
+        $client = Client::create(['name' => 'Mairie de Test']);
+        $promise = fn (string $on) => ['client_id' => $client->id, 'planned_minutes' => 60, 'promised_on' => $on];
+        $this->done('2026-12-14 09:00', 1, $promise('2026-12-15'));
+        $late = $this->done('2026-12-16 09:00', 3, $promise('2026-12-14'));
+        $late->update(['name' => 'Livrée tard']);
+        $open = Task::create(['name' => 'Reportée', ...$promise('2026-12-18')]);
+        $open->update(['promised_on' => '2026-12-22', 'promise_reason' => 'Contenus manquants']);
+        $open->update(['promised_on' => '2026-12-21', 'promise_reason' => 'Contenus reçus']);
+
+        $stats = new CommitmentStats(Period::make('semaine'));
+        $kept = $this->kpi($stats->kpis(), 'Engagements tenus');
+        $this->assertSame(['1 sur 2', null], [$kept['value'], $kept['delta']], 'Trop peu pour un pourcentage.');
+        $this->assertSame('2 j', $this->kpi($stats->kpis(), 'Retard moyen')['value']);
+        $this->assertSame('3', $this->kpi($stats->kpis(), 'Engagements pris')['value']);
+        $this->assertSame('1', $this->kpi($stats->kpis(), 'Reports')['value'], 'Une date avancée n\'est pas un report.');
+        $this->assertSame('Livrée tard', $this->block($stats->blocks(), 'Terminés en retard')['rows'][0][0]['text']);
+        $this->assertSame(['Avancé de 1 j', 'Reporté de 4 j'], array_column($this->block($stats->blocks(), 'Reports et motifs')['rows'], 2));
+        $overview = $this->kpi((new OverviewStats(Period::make('semaine')))->kpis(), 'Engagements tenus');
+        $this->assertSame('1 sur 2', $overview['value'], 'Même chiffre dans la vue d\'ensemble.');
+        $this->assertStringContainsString('/statistiques/engagements', $overview['url']);
+    }
+
+    public function test_projects_and_objectives_with_time_and_idleness(): void
+    {
+        $client = Client::create(['name' => 'Bonzom']);
+        $objective = Objective::create(['name' => 'Migration serveur']);
+        $project = Project::create(['name' => 'Bascule', 'client_id' => $client->id, 'objective_id' => $objective->id, 'ends_on' => '2026-12-10']);
+        $idle = Project::create(['name' => 'Endormi', 'client_id' => $client->id]);
+        $idle->forceFill(['created_at' => '2026-11-01 09:00'])->save();
+        $task = Task::create(['name' => 'Copie', 'client_id' => $client->id, 'project_id' => $project->id, 'planned_minutes' => 60]);
+        $this->log($task, '2026-12-15', 90);
+        $this->log($task, '2026-12-01', 30);
+        $this->log(null, '2026-12-15', 90, $client);
+
+        $stats = new ProjectStats(Period::make('semaine'));
+        $this->assertSame(['1 h 30', '50 % du temps saisi'], array_values(array_intersect_key($this->kpi($stats->kpis(), 'Temps sur les projets'), ['value' => 1, 'sub' => 1])));
+        $this->assertSame('1', $this->kpi($stats->kpis(), 'Sans activité')['value']);
+        $this->assertSame('1', $this->kpi($stats->kpis(), 'Date dépassée')['value']);
+        $row = $this->block($stats->blocks(), 'Projets')['rows'][0];
+        $this->assertSame(['Bascule (Bonzom)', '1 h 30', '2 h 00 / 1 h 00', true], [$row[0]['text'], $row[3], $row[4]['text'], $row[4]['bad']]);
+        $this->assertSame('1 h 30', $this->block($stats->blocks(), 'Objectifs')['rows'][0][3]);
+    }
+
+    public function test_clients_are_compared_and_sorted(): void
+    {
+        $this->signIn();
+        $a = Client::create(['name' => 'Alpha']);
+        $b = Client::create(['name' => 'Beta']);
+        $this->log(null, '2026-12-15', 120, $a);
+        $this->log(null, '2026-12-15', 30, $b);
+        $this->log(null, '2026-12-15', 50, Client::query()->where('name', 'HC')->first());
+        $this->done('2026-12-15 09:00', 1, ['client_id' => $b->id]);
+        ClientNote::create(['client_id' => $b->id, 'occurred_on' => '2026-12-14', 'title' => 'Appel', 'body' => '<p>x</p>']);
+        Client::create(['name' => 'Dormant']);
+
+        $stats = new ClientStats(Period::make('semaine'));
+        $this->assertSame('2', $this->kpi($stats->kpis(), 'Clients suivis')['value']);
+        $this->assertSame(['60 %', 'Alpha, 2 h 00'], [$this->kpi($stats->kpis(), 'Premier client')['value'], $this->kpi($stats->kpis(), 'Premier client')['sub']]);
+        $this->assertSame('25 %', $this->kpi($stats->kpis(), 'Temps interne')['value']);
+        $names = fn (array $blocks) => array_map(fn (array $r) => $r[0]['text'], $this->block($blocks, 'Comparer')['rows']);
+        $this->assertSame(['Alpha', 'HC', 'Beta'], $names($stats->blocks()));
+        $this->assertSame(['Beta', 'Alpha', 'HC'], $names(Livewire::test(StatsClients::class)->set('unit', 'semaine')->set('sort', 'notes')->viewData('blocks')));
+        Livewire::test(StatsClients::class)->set('sort', 'pirate')->assertOk();
+    }
+
     public function test_the_evening_snapshot_feeds_the_stock(): void
     {
         $task = Task::create(['name' => 'Ouverte', 'due_on' => '2026-12-10']);
@@ -162,6 +236,9 @@ class StatsTest extends TestCase
         Livewire::test(StatsTasks::class)->assertSet('unit', 'semaine')->assertSet('day', '2026-12-07')->call('today')->assertSet('day', null);
         $this->get('/statistiques/taches?par=annee')->assertOk()->assertSee('Année 2026');
         $this->get('/statistiques/temps?par=semaine&le=2026-12-15')->assertOk()->assertSee('Client test');
+        foreach (['engagements' => 'Reports et motifs', 'projets' => 'Aucun projet ouvert', 'clients' => 'Client test'] as $tab => $text) {
+            $this->get('/statistiques/'.$tab)->assertOk()->assertSee($text);
+        }
         $this->get('/statistiques?par=xx&le=nimporte')->assertOk();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ProjectStatus;
 use App\Enums\TaskState;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -120,6 +121,19 @@ class Project extends Model
     public function hasLinks(): bool
     {
         return $this->tasks()->exists() || $this->notes()->exists();
+    }
+
+    /** Dernière activité (0.17.1, même règle que Objective) : temps saisi, tâche créée ou terminée ; à défaut, création. */
+    public function lastActivity(): CarbonImmutable
+    {
+        return collect([$this->created_at, $this->timeEntries()->max('started_at'), $this->tasks()->max('created_at'), $this->tasks()->max('closed_at')])
+            ->filter()->map(fn ($date) => CarbonImmutable::parse($date))->max();
+    }
+
+    /** En cours, sans activité depuis Objective::IDLE_DAYS jours. */
+    public function isIdle(): bool
+    {
+        return $this->status === ProjectStatus::Active && $this->lastActivity()->lt(today()->subDays(Objective::IDLE_DAYS));
     }
 
     /** Fin prévue passée d'un projet encore ouvert. */

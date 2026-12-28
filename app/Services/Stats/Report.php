@@ -18,6 +18,9 @@ use Carbon\CarbonImmutable;
  */
 abstract class Report
 {
+    /** Faux : onglet sans écart avec la période précédente (la mention n'est pas affichée). */
+    public const COMPARES = true;
+
     public function __construct(public readonly Period $period) {}
 
     /** @return list<array<string, mixed>> */

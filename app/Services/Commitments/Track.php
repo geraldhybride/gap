@@ -129,7 +129,7 @@ final class Track
      */
     public static function closedBetween(CarbonImmutable $from, ?CarbonImmutable $to = null): Collection
     {
-        return Task::query()->where('state', TaskState::Done)->whereNotNull('closed_at')
+        return Task::query()->with('client')->where('state', TaskState::Done)->whereNotNull('closed_at')
             ->where('closed_at', '>=', $from)->when($to, fn ($q) => $q->where('closed_at', '<', $to))
             ->withSum('timeEntries', 'minutes')
             ->withCount(['commitmentChanges as postponements' => fn ($q) => $q->whereNotNull('old_promised_on')->whereNotNull('new_promised_on')])

@@ -2,8 +2,7 @@
 
 namespace App\Services\Stats;
 
-use App\Filament\Pages\TaskCommitments;
-use App\Services\Commitments\Track;
+use App\Filament\Pages\Stats\StatsCommitments;
 use Carbon\CarbonImmutable;
 
 /**
@@ -34,10 +33,7 @@ class OverviewStats extends Report
 
     private function keptKpi(): array
     {
-        $record = Track::recordOf(Track::closedBetween($this->period->from, $this->period->to));
-
-        return self::kpi('Engagements tenus', self::rate($record['kept'], $record['total']),
-            $record['total'] ? self::plural($record['total'], 'engagement terminé', 'engagements terminés') : 'Aucun engagement terminé', url: TaskCommitments::getUrl());
+        return ['url' => StatsCommitments::getUrl()] + (new CommitmentStats($this->period))->keptKpi();
     }
 
     public function kpis(): array

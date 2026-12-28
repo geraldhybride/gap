@@ -83,10 +83,14 @@ abstract class StatsPage extends Page
         return $this->period()->label();
     }
 
+    /** Réglages propres à un onglet (ex. tri des clients). */
+    protected function prepare(Report $report): void {}
+
     protected function getViewData(): array
     {
         $period = $this->period();
         $report = new (static::report())($period);
+        $this->prepare($report);
 
         return ['period' => $period, 'report' => $report, 'kpis' => $report->kpis(), 'blocks' => $report->blocks()];
     }
