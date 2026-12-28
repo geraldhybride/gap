@@ -61,12 +61,12 @@ final class GapNavigation
             ['key' => 'projects', 'label' => 'Projets', 'icon' => Heroicon::OutlinedFolder, 'screens' => [ProjectResource::class]],
             ['key' => 'time', 'label' => 'Temps', 'icon' => Heroicon::OutlinedClock, 'hub' => TimeReport::class,
                 'screens' => [TimeReport::class, TimeEntryResource::class]],
-            ['key' => 'stats', 'label' => 'Statistiques', 'icon' => Heroicon::OutlinedChartBarSquare, 'hub' => StatsOverview::class,
-                'screens' => [StatsOverview::class, StatsTasks::class, StatsTime::class, StatsCommitments::class, StatsProjects::class, StatsClients::class,
-                    StatsAgenda::class, StatsNotes::class, StatsAgents::class]],
             ['key' => 'agents', 'label' => 'Agents', 'icon' => Heroicon::OutlinedSparkles,
                 'screens' => [AgentResource::class, AgentRunResource::class, AgentReportResource::class, ActivityLogResource::class]],
             ['key' => 'clients', 'label' => 'Clients', 'icon' => Heroicon::OutlinedBuildingOffice2, 'screens' => [ClientResource::class]],
+            ['key' => 'stats', 'label' => 'Statistiques', 'icon' => Heroicon::OutlinedChartBarSquare, 'hub' => StatsOverview::class,
+                'screens' => [StatsOverview::class, StatsTasks::class, StatsTime::class, StatsCommitments::class, StatsProjects::class, StatsClients::class,
+                    StatsAgenda::class, StatsNotes::class, StatsAgents::class]],
         ];
     }
 
