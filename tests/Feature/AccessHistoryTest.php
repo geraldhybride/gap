@@ -4,11 +4,16 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Security;
 use App\Filament\Resources\AccessEvents\Pages\ListAccessEvents;
+use App\Models\AccessDetail;
 use App\Models\AccessEvent;
+use App\Services\Security\AccessHistory;
 use App\Services\Security\GeoIp;
 use App\Services\Security\TemporaryAccess;
+use App\Support\UserAgent;
 use App\Support\WorldMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Livewire\Livewire;
@@ -152,5 +157,82 @@ class AccessHistoryTest extends TestCase
         $this->assertSame(['FR', ''], array_column($page->instance()->origins()['countries'], 'code'));
 
         $this->get('/historique-acces')->assertOk()->assertSee('/images/gap/world-1.svg#land', false);
+    }
+
+    public function test_every_attempt_keeps_its_detail_without_secrets(): void
+    {
+        config(['gap.country_filter.enabled' => true]);
+        $headers = ['User-Agent' => 'curl/8.1', 'Accept-Language' => 'en-US', 'Referer' => 'https://exemple.com/page?jeton=secret1',
+            'X-Forwarded-For' => '10.9.8.7', 'Authorization' => 'Bearer secret2', 'Cookie' => 'a=secret3'];
+        $visitor = fn () => $this->withServerVariables(['REMOTE_ADDR' => self::ABROAD, 'REMOTE_PORT' => '51234'])->withHeaders($headers);
+        $visitor()->get('/wp-login.php?page=2&token=secret4')->assertForbidden();
+        $visitor()->post('/login', ['log' => 'admin', 'pwd' => 'secret5'])->assertForbidden();
+
+        $this->assertSame(2, AccessEvent::query()->sole()->hits, 'Toujours une ligne par heure dans le tableau.');
+        [$first, $second] = AccessDetail::query()->orderBy('id')->get()->all();
+        $this->assertSame(['/wp-login.php', 'page=2&token=•••', 'GET', 'curl/8.1', 'en-US', 'https://exemple.com/page', 'US'],
+            [$first->path, $first->query, $first->method, $first->user_agent, $first->language, $first->referer, $first->country]);
+        $this->assertSame('10.9.8.7', $first->technical['headers']['x-forwarded-for']);
+        $this->assertSame('51234', $first->technical['port']);
+        $this->assertSame(['/login', 'POST', ['log', 'pwd']], [$second->path, $second->method, $second->technical['fields']]);
+        $this->assertStringNotContainsString('secret', json_encode(DB::table('access_details')->get()), 'Aucun secret gardé.');
+
+        // Robot insistant : au-delà de la limite du jour, compté sans détail.
+        AccessDetail::query()->insert(array_fill(0, AccessDetail::DAILY_LIMIT - 2, ['type' => 'country_refused', 'ip' => self::ABROAD, 'created_at' => now()]));
+        $visitor()->get('/')->assertForbidden();
+        $this->assertSame(3, AccessEvent::query()->sole()->hits);
+        $this->assertSame(AccessDetail::DAILY_LIMIT, AccessDetail::query()->count());
+    }
+
+    public function test_the_rescue_link_token_is_never_kept(): void
+    {
+        $path = parse_url(TemporaryAccess::newLink(), PHP_URL_PATH);
+        $this->withServerVariables(['REMOTE_ADDR' => self::ABROAD])->withHeaders(['Referer' => 'https://g.hybride.app'.$path])->get($path)->assertOk();
+        $detail = AccessDetail::query()->sole();
+        $this->assertSame('/acces-secours', $detail->path);
+        $this->assertStringNotContainsString(basename($path), json_encode($detail->getAttributes()));
+    }
+
+    public function test_the_detail_of_an_address_lists_new_and_old_attempts(): void
+    {
+        $this->signIn();
+        $old = AccessEvent::query()->create(['type' => 'country_refused', 'ip' => self::ABROAD, 'country' => 'US', 'hits' => 7, 'path' => '/ancien', 'created_at' => now()->subDays(3)]);
+        $request = Request::create('/wp-admin?x=<script>alert(1)</script>', 'GET', server: ['REMOTE_ADDR' => self::ABROAD, 'HTTP_USER_AGENT' => 'Mozilla/5.0 zgrab/0.x']);
+        AccessEvent::countryRefused($request, 'US');
+        AccessEvent::countryRefused($request, 'US');
+        AccessDetail::query()->update(['hostname' => 'dns.google']);
+
+        $history = app(AccessHistory::class)->for(self::ABROAD);
+        $this->assertSame([9, 9, 7, 3, 'dns.google'], [$history['attempts'], $history['refused'], $history['undetailed'], $history['rows']->count(), $history['hostname']]);
+
+        Livewire::test(ListAccessEvents::class)->mountTableAction('history', $old)
+            ->assertMountedActionModalSee('Adresse '.self::ABROAD)->assertMountedActionModalSee('/ancien')->assertMountedActionModalSee('7 tentatives dans l')->assertMountedActionModalSee('/wp-admin')
+            ->assertMountedActionModalSee('Outil de recherche de failles')->assertMountedActionModalSee('dns.google')->assertMountedActionModalSeeHtml('&lt;script&gt;alert(1)')->assertMountedActionModalDontSeeHtml('<script>alert(1)');
+    }
+
+    public function test_details_are_kept_twelve_months(): void
+    {
+        AccessDetail::query()->create(['type' => 'login', 'ip' => '1.1.1.1', 'created_at' => now()->subMonths(13)]);
+        $kept = AccessDetail::query()->create(['type' => 'login', 'ip' => '1.1.1.1', 'created_at' => now()->subMonths(11)]);
+        $this->artisan('model:prune', ['--model' => [AccessDetail::class]]);
+        $this->assertSame([$kept->id], AccessDetail::query()->pluck('id')->all());
+    }
+
+    public function test_hostnames_are_looked_up_once_and_never_for_private_addresses(): void
+    {
+        AccessDetail::query()->create(['type' => 'login', 'ip' => '10.0.0.1', 'created_at' => now()]);
+        $this->artisan('acces:noms')->expectsOutputToContain('1 adresse')->assertSuccessful();
+        $this->assertSame('', AccessDetail::query()->sole()->hostname);
+        $this->artisan('acces:noms')->expectsOutputToContain('0 adresse');
+    }
+
+    public function test_user_agents_are_read(): void
+    {
+        $mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';
+        $this->assertSame(['browser' => 'Chrome 150', 'system' => 'macOS', 'device' => 'Ordinateur', 'bot' => null], UserAgent::parse($mac));
+        $this->assertSame('Safari 18', UserAgent::parse('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')['browser']);
+        $this->assertSame('Palo Alto Networks (relevé de sécurité)', UserAgent::label('Hello from Palo Alto Networks, find out more'));
+        $this->assertSame('Robot', UserAgent::label('NX-preflight/2.0'));
+        $this->assertSame('Aucun navigateur indiqué', UserAgent::label(null));
     }
 }

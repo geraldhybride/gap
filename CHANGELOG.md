@@ -2,6 +2,23 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.19.0 — 29 décembre 2026 à 16 h 09
+
+### Ajouts
+- **Réglages › Historique des accès, « Détail »** : toutes les tentatives d'une adresse IP, une par une, sur 12 mois. En tête,
+  le lieu approximatif, l'opérateur ou l'hébergeur, le nom de machine, la première et la dernière fois, le nombre de
+  tentatives. Chaque ligne se déplie : adresse demandée et paramètres, page d'origine, navigateur, système, appareil, robot
+  reconnu, langues, relais, données techniques.
+- Tableau : ville, opérateur et navigateur (ou robot) de chaque accès.
+
+### Modifications
+- Les accès refusés hors de France sont gardés **un par un** (jusqu'à 500 par adresse et par jour), et plus seulement
+  comptés par heure. Les refus plus anciens restent en une ligne par heure.
+
+### Technique
+- Jamais gardés : cookies, contenu des formulaires, codes et jetons.
+- Bases DB-IP des villes et des opérateurs, lues sur le serveur ; `acces:noms` cherche les noms de machine.
+
 ## 0.18.1 — 29 décembre 2026 à 15 h 59
 
 ### Modifications

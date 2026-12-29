@@ -2144,3 +2144,22 @@ html.dark .lb-origins-key { border-color: var(--primary-400); }
 .fi-resource-historique-acces .fi-ta-group-heading { font-size: 1rem; font-weight: 700; }
 html.dark .fi-resource-historique-acces .fi-ta-row.fi-ta-group-header-row > td { background: color-mix(in oklab, var(--primary-600) 32%, var(--lb-card)); }
 html.dark .fi-resource-historique-acces .fi-ta-group-header :is(.fi-ta-group-heading, .fi-icon-btn) { color: #fff; }
+/* Historique d'une adresse IP (0.19.0) : résumé, puis une ligne à déplier par tentative */
+.lb-timeline { display: grid; gap: 1.25rem; }
+.lb-timeline-day { font-weight: 600; font-size: .95rem; margin-bottom: .25rem; }
+.lb-timeline-detail, .gx-facts dd, .gx-info dd { overflow-wrap: anywhere; }
+.gx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .9rem 1.5rem; padding: 1rem 1.25rem; border-radius: 1rem; background: var(--lb-bg); }
+.gx-facts dt, .gx-info dt { font-size: .78rem; color: var(--lb-muted); }
+.gx-facts dd { font-weight: 600; font-size: .9rem; }
+.gx-attempt { border-top: 1px solid var(--lb-line); font-size: .875rem; }
+.gx-attempt summary { display: grid; grid-template-columns: 1rem 4.5rem 13rem minmax(0, 1fr) minmax(0, 14rem); gap: .25rem .75rem; align-items: center; padding: .5rem 0; cursor: pointer; list-style: none; }
+.gx-attempt summary::-webkit-details-marker { display: none; }
+.gx-attempt summary::before { content: '›'; color: var(--lb-muted); font-size: 1.1rem; line-height: 1; transition: transform .15s; }
+.gx-attempt[open] summary::before { transform: rotate(90deg); }
+.gx-attempt summary:hover { background: var(--lb-bg); }
+.gx-attempt summary:focus-visible { outline: 2px solid var(--primary-500); outline-offset: -2px; }
+.gx-attempt time { font-variant-numeric: tabular-nums; color: var(--lb-muted); }
+.gx-attempt .fi-badge { width: fit-content; }
+.gx-info { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: .35rem 1rem; padding: .5rem 0 1rem 1.75rem; }
+@media (max-width: 767px) { .gx-attempt summary { grid-template-columns: 1rem 4.5rem minmax(0, 1fr); } .gx-attempt summary > :nth-child(n+3) { grid-column: 3; } .gx-info { grid-template-columns: minmax(0, 1fr); gap: 0; padding-left: 1.75rem; } .gx-info dd { margin-bottom: .5rem; } }
+@media (prefers-reduced-motion: reduce) { .gx-attempt summary::before { transition: none; } }

@@ -6,6 +6,7 @@ use App\Services\Security\GeoIp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Throwable;
@@ -13,13 +14,16 @@ use Throwable;
 /**
  * Historique des accès (0.10.0, Réglages › Historique des accès) : connexions à GAP, connexions refusées, accès
  * refusés hors de France (une ligne par adresse et par heure, « hits » = nombre de tentatives), lien de secours créé
- * ou utilisé, déconnexions. Gardé 12 mois (model:prune). Jamais bloquant : une erreur d'écriture est ignorée.
+ * ou utilisé, déconnexions. Le détail de chaque tentative est dans AccessDetail (0.19.0). Gardé 12 mois (model:prune). Jamais bloquant : une erreur d'écriture est ignorée.
  */
 class AccessEvent extends Model
 {
     use MassPrunable;
 
     public const UPDATED_AT = null;
+
+    /** Durée de conservation, en mois (choix de Gérald : 1 an). */
+    public const RETENTION_MONTHS = 12;
 
     /** Types : clé => [libellé, couleur Filament]. */
     public const TYPES = [
@@ -51,7 +55,7 @@ class AccessEvent extends Model
 
         try {
             $ip = $request->ip();
-            static::query()->create([
+            $event = static::query()->create([
                 'type' => $type,
                 'ip' => $ip,
                 'country' => self::countryOf($ip),
@@ -60,6 +64,7 @@ class AccessEvent extends Model
                 'created_at' => now(),
                 ...$extra,
             ]);
+            self::detail($event, $request, $extra['path'] ?? null);
         } catch (Throwable $e) {
             report($e);
         }
@@ -70,16 +75,36 @@ class AccessEvent extends Model
     {
         try {
             $ip = $request->ip();
-            $updated = static::query()->where('ip', $ip)->where('type', 'country_refused')
-                ->where('created_at', '>=', now()->startOfHour())
-                ->increment('hits', 1, ['last_seen_at' => now()]);
+            $event = static::query()->where('ip', $ip)->where('type', 'country_refused')
+                ->where('created_at', '>=', now()->startOfHour())->latest('id')->first();
 
-            if ($updated === 0) {
+            if (! $event) {
                 static::record('country_refused', $request, ['country' => $country, 'last_seen_at' => now()]);
+
+                return;
             }
+
+            $event->increment('hits', 1, ['last_seen_at' => now()]);
+            self::detail($event, $request);
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /** Détail de la tentative : une erreur ici n'efface pas l'événement déjà noté. */
+    private static function detail(self $event, Request $request, ?string $path = null): void
+    {
+        try {
+            AccessDetail::capture($event, $request, $path ?? '/'.ltrim($request->path(), '/'));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** @return HasMany<AccessDetail, $this> */
+    public function details(): HasMany
+    {
+        return $this->hasMany(AccessDetail::class);
     }
 
     private static function countryOf(?string $ip): ?string
@@ -102,6 +127,6 @@ class AccessEvent extends Model
 
     public function prunable(): Builder
     {
-        return static::query()->where('created_at', '<', now()->subMonths(12));
+        return static::query()->where('created_at', '<', now()->subMonths(self::RETENTION_MONTHS));
     }
 }

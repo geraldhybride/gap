@@ -4,12 +4,12 @@ namespace App\Filament\Resources\AccessEvents;
 
 use App\Filament\Resources\AccessEvents\Pages\ListAccessEvents;
 use App\Models\AccessEvent;
+use App\Services\Security\AccessHistory;
 use App\Services\Security\GeoIp;
+use App\Support\UserAgent;
 use BackedEnum;
-use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\TextEntry;
+use Filament\Actions\Action;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -64,22 +64,17 @@ class AccessEventResource extends Resource
         return $code ? GeoIp::name($code) : '—';
     }
 
-    public static function infolist(Schema $schema): Schema
+    /** Tout ce qu'on sait de l'adresse (0.19.0) : lieu, opérateur, puis chaque tentative et son détail, sur 12 mois. */
+    private static function historyAction(): Action
     {
-        return $schema->components([
-            TextEntry::make('created_at')->label('Le')->dateTime('d/m/Y à H:i:s'),
-            TextEntry::make('type')->label('Événement')->badge()
-                ->formatStateUsing(fn (string $state) => AccessEvent::TYPES[$state][0] ?? $state)
-                ->color(fn (string $state) => AccessEvent::TYPES[$state][1] ?? 'gray'),
-            TextEntry::make('email')->label('Compte')->placeholder('—'),
-            TextEntry::make('ip')->label('Adresse IP')->placeholder('—')->copyable(),
-            TextEntry::make('country')->label('Pays')->formatStateUsing(fn (?string $state) => self::countryLabel($state))->placeholder('—'),
-            TextEntry::make('hits')->label('Tentatives')->visible(fn (AccessEvent $record) => $record->type === 'country_refused'),
-            TextEntry::make('last_seen_at')->label('Dernière tentative')->dateTime('d/m/Y à H:i:s')
-                ->visible(fn (AccessEvent $record) => $record->type === 'country_refused'),
-            TextEntry::make('path')->label('Adresse demandée')->placeholder('—')->columnSpanFull(),
-            TextEntry::make('user_agent')->label('Navigateur')->placeholder('—')->columnSpanFull(),
-        ])->columns(3);
+        return Action::make('history')->label('Détail')->icon(Heroicon::OutlinedEye)->color('gray')
+            ->visible(fn (AccessEvent $record) => filled($record->ip))
+            ->modalHeading(fn (AccessEvent $record) => 'Adresse '.$record->ip)
+            ->modalDescription('Toutes ses tentatives, sur 12 mois. Cliquez sur une ligne pour voir son détail.')
+            ->modalWidth('6xl')
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Fermer')
+            ->modalContent(fn (AccessEvent $record) => view('filament.pages.access-history', app(AccessHistory::class)->for($record->ip)));
     }
 
     public static function table(Table $table): Table
@@ -90,8 +85,11 @@ class AccessEventResource extends Resource
                 TextColumn::make('type')->label('Événement')->badge()
                     ->formatStateUsing(fn (string $state) => AccessEvent::TYPES[$state][0] ?? $state)
                     ->color(fn (string $state) => AccessEvent::TYPES[$state][1] ?? 'gray'),
-                TextColumn::make('ip')->label('Adresse IP')->searchable()->copyable()->fontFamily('mono')->size('sm'),
-                TextColumn::make('country')->label('Pays')->formatStateUsing(fn (?string $state) => self::countryLabel($state))->placeholder('—'),
+                TextColumn::make('ip')->label('Adresse IP')->searchable()->copyable()->fontFamily('mono')->size('sm')
+                    ->description(fn (AccessEvent $record) => app(GeoIp::class)->network($record->ip)['name']),
+                TextColumn::make('country')->label('Pays')->formatStateUsing(fn (?string $state) => self::countryLabel($state))->placeholder('—')
+                    ->description(fn (AccessEvent $record) => app(GeoIp::class)->place($record->ip)['city']),
+                TextColumn::make('user_agent')->label('Navigateur')->formatStateUsing(fn (?string $state) => UserAgent::label($state))->wrap()->toggleable(),
                 TextColumn::make('email')->label('Compte')->placeholder('—')->searchable()->toggleable(),
                 TextColumn::make('hits')->label('Tentatives')->alignEnd()
                     ->formatStateUsing(fn (int $state, AccessEvent $record) => $record->type === 'country_refused' ? $state : '')
@@ -121,7 +119,8 @@ class AccessEventResource extends Resource
                 Filter::make('recent')->label('7 derniers jours')
                     ->query(fn (Builder $query) => $query->where('created_at', '>=', now()->subDays(7))),
             ])
-            ->recordActions([ViewAction::make()->label('Voir')->modalHeading('Accès')])
+            ->recordActions([self::historyAction()])
+            ->recordAction('history')
             ->emptyStateHeading('Aucun accès enregistré')
             ->emptyStateDescription('Les connexions, les refus et l\'usage du lien de secours s\'inscrivent ici.');
     }

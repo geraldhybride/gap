@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AccessDetail;
 use App\Models\AccessEvent;
 use Illuminate\Support\Facades\Schedule;
 
@@ -7,8 +8,8 @@ use Illuminate\Support\Facades\Schedule;
  * Tâches planifiées : une seule tâche cron sur le serveur, « php artisan schedule:run » chaque minute.
  */
 
-// Base des pays DB-IP Lite (blocage hors France) : publiée en début de mois.
-Schedule::command('geoip:update')->monthlyOn(5, '04:10')->withoutOverlapping();
+// Bases DB-IP Lite (blocage hors France ; villes et opérateurs depuis la 0.19.0) : publiées en début de mois.
+Schedule::command('geoip:update')->monthlyOn(5, '04:10')->withoutOverlapping()->runInBackground();
 
 // Clients de Hybride Manager (API en lecture).
 // 04:10 (0.11.0, avant 03:40) : après la lecture de Frontiva par HM (03:50), pour avoir les bons de commande de la nuit.
@@ -32,5 +33,8 @@ Schedule::command('notifications:envoyer')->everyFiveMinutes()->withoutOverlappi
 // Statistiques (0.17.0) : relevé du stock de tâches, en fin de journée.
 Schedule::command('stats:releve')->dailyAt('23:50');
 
-// Historique des accès (0.10.0) : gardé 12 mois.
-Schedule::command('model:prune', ['--model' => [AccessEvent::class]])->dailyAt('04:40');
+// Nom de machine des adresses de l'historique des accès (0.19.0) : lent, donc à part.
+Schedule::command('acces:noms')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
+
+// Historique des accès (0.10.0) et détail des tentatives (0.19.0) : gardés 12 mois.
+Schedule::command('model:prune', ['--model' => [AccessDetail::class, AccessEvent::class]])->dailyAt('04:40');
