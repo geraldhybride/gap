@@ -141,6 +141,11 @@ class AccessHistoryTest extends TestCase
         $this->assertSame([28.0, 14.0], array_slice(array_column($origins['countries'], 'radius'), 0, 2), 'Quatre fois moins : rayon moitié moindre.');
         $this->assertNull($origins['countries'][2]['point'], 'Pays inconnu : compté, pas placé.');
 
+        // Tableau rangé par pays, dans l'ordre de la carte, le plus récent d'abord dans chaque pays (0.18.1).
+        $rows = $page->instance()->getTableRecords();
+        $this->assertSame(['US', 'US', 'FR', 'FR', 'FR', 'FR', 'FR', null], $rows->pluck('country')->all());
+        $this->assertSame([8, 4], $rows->take(2)->pluck('hits')->all());
+
         $page->filterTable('recent');
         $this->assertSame(8, $page->instance()->origins()['countries'][0]['attempts']);
         $page->resetTableFilters()->set('activeTab', 'connexions');

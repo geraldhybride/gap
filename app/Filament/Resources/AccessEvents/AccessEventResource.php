@@ -14,6 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -98,6 +99,19 @@ class AccessEventResource extends Resource
                 TextColumn::make('path')->label('Adresse demandée')->limit(40)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
+            // Rangé par pays (0.18.1), dans l'ordre de la carte : le plus de tentatives d'abord, pays inconnu à la fin.
+            ->groups([
+                Group::make('country')->label('Pays')->titlePrefixedWithLabel(false)->collapsible()
+                    ->getTitleFromRecordUsing(fn (AccessEvent $record) => GeoIp::name($record->country))
+                    ->orderQueryUsing(fn (Builder $query) => $query
+                        ->orderByRaw('CASE WHEN access_events.country IS NULL THEN 1 ELSE 0 END')
+                        ->orderByDesc(AccessEvent::query()->from('access_events', 'totals')->selectRaw('SUM(totals.hits)')
+                            ->whereColumn('totals.country', 'access_events.country')->whereIn('totals.type', AccessEvent::ATTEMPTS))
+                        ->orderBy('access_events.country')),
+            ])
+            ->defaultGroup('country')
+            ->paginated([25, 50, 100])
+            ->defaultPaginationPageOption(50)
             ->filters([
                 SelectFilter::make('type')->label('Événement')->multiple()
                     ->options(collect(AccessEvent::TYPES)->map(fn (array $type) => $type[0])->all()),

@@ -2137,3 +2137,10 @@ html.dark .lb-origins-key { border-color: var(--primary-400); }
 .lb-origins-list strong { font-variant-numeric: tabular-nums; }
 .lb-origins-side .lb-muted { margin-top: .75rem; }
 @media (max-width: 1023px) { .lb-origins { grid-template-columns: minmax(0, 1fr); } }
+/* Ligne de chaque pays, bien visible dans le tableau (0.18.1) */
+.fi-resource-historique-acces .fi-ta-row.fi-ta-group-header-row > td { background: var(--primary-100); }
+.fi-resource-historique-acces .fi-ta-row.fi-ta-group-header-row > td:first-child { box-shadow: inset 5px 0 0 var(--primary-600); }
+.fi-resource-historique-acces .fi-ta-group-header :is(.fi-ta-group-heading, .fi-icon-btn) { color: var(--primary-900); }
+.fi-resource-historique-acces .fi-ta-group-heading { font-size: 1rem; font-weight: 700; }
+html.dark .fi-resource-historique-acces .fi-ta-row.fi-ta-group-header-row > td { background: color-mix(in oklab, var(--primary-600) 32%, var(--lb-card)); }
+html.dark .fi-resource-historique-acces .fi-ta-group-header :is(.fi-ta-group-heading, .fi-icon-btn) { color: #fff; }
