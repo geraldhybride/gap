@@ -521,4 +521,45 @@ class CommitmentsTest extends TestCase
             ->assertDontSee('gt-card-promise gt-promise-today', false)
             ->assertDontSee('class="gt-day-promised is-today"', false);
     }
+
+    public function test_an_overdue_commitment_is_postponed_to_the_first_date_that_holds(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'En retard', 'promised_on' => '2026-12-24', 'due_on' => '2026-12-24', 'planned_minutes' => 150]);
+        $fine = $this->commit('Tenable', 10, 30);
+        $earliest = CommitmentPlanner::advise(150, null, $task->id)['earliest']->toDateString();
+        $this->assertSame('2027-01-05', $earliest, '2 h 30 à 1 h 40 par jour : deux jours.');
+
+        $this->get(TaskCommitments::getUrl())->assertOk()
+            ->assertSee("mountAction('postponeTask', { task: {$task->id} })", false)
+            ->assertDontSee("mountAction('postponeTask', { task: {$fine->id} })", false);
+
+        $page = Livewire::test(TaskCommitments::class)->mountAction('postponeTask', ['task' => $task->id])
+            ->assertActionDataSet(['promised_on' => $earliest])
+            ->assertMountedActionModalSee('promis le 24/12/2026')->assertMountedActionModalSee('Promesse tenable');
+        $page->callMountedAction()->assertHasActionErrors(['promise_reason' => 'required']);
+        $page->setActionData(['promised_on' => '2027-01-03', 'promise_reason' => 'Trop tôt'])->callMountedAction()->assertHasActionErrors(['promised_on']);
+        $this->assertSame('2026-12-24', $task->fresh()->promised_on->toDateString());
+
+        $page->setActionData(['promised_on' => $earliest, 'promise_reason' => 'Attente du client'])->callMountedAction()->assertHasNoActionErrors()
+            ->assertNotified('Reporté au mardi 05/01/2027 : En retard');
+        $task->refresh();
+        $this->assertSame([$earliest, '2026-12-24'], [$task->promised_on->toDateString(), $task->due_on->toDateString()], 'Le jour prévu ne bouge pas tout seul.');
+        $change = $task->commitmentChanges()->latest('id')->first();
+        $this->assertSame(['Reporté de 12 j', 'Attente du client'], [$change->label(), $change->reason]);
+        $this->assertFalse(CommitmentPlanner::current()->item($task)['level']->isAlert());
+    }
+
+    public function test_postponing_can_move_the_planned_day_and_warns_about_a_bad_date(): void
+    {
+        $this->signIn();
+        $task = Task::create(['name' => 'Trop gros', 'promised_on' => '2027-01-05', 'due_on' => '2027-01-05', 'planned_minutes' => 600]);
+        $this->assertSame(CommitmentLevel::Impossible, CommitmentPlanner::current()->item($task)['level']);
+
+        Livewire::test(TaskWeek::class)->mountAction('postponeTask', ['task' => $task->id])
+            ->setActionData(['promised_on' => '2027-01-06'])->assertMountedActionModalSee('Attention, promesse intenable')
+            ->setActionData(['promised_on' => '2027-01-15', 'promise_reason' => 'Renégocié', 'move_due' => true])
+            ->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame(['2027-01-15', '2027-01-15'], [$task->fresh()->promised_on->toDateString(), $task->fresh()->due_on->toDateString()]);
+    }
 }

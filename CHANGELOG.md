@@ -2,6 +2,13 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.20.0 — 29 décembre 2026 à 16 h 54
+
+### Ajouts
+- **Engagements, bouton « Reporter »** sur chaque engagement dépassé ou intenable : la fenêtre propose directement la
+  première date tenable, à garder ou à changer, et demande le motif. Une case permet de prévoir aussi la tâche ce jour-là.
+  Présent dans Tâches › Engagements, la fenêtre « Voir les engagements » et la fiche d'un projet.
+
 ## 0.19.1 — 29 décembre 2026 à 16 h 18
 
 ### Corrections

@@ -143,6 +143,8 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `commitments` (point du matin 8 h-11 h : J-7, J-3, J-1, jour J, à commencer aujourd'hui) et `commitment_alert`
   (engagement intenable ou dépassé, 7 h-21 h, une fois par tâche, niveau et date promise). **Outil Claude**
   `charge_engagements` (lecture seule ; avec `temps_prevu` et `date` : conseil de date).
+- **Reporter** (0.20.0) : `EditsTasks::postponeTaskAction()`, bouton des engagements dépassés ou intenables dans
+  `commitments-table` ; date remplie par `advise()`, motif obligatoire, jour prévu déplacé seulement si la case est cochée.
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
 - Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]
