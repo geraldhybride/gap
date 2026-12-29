@@ -97,7 +97,7 @@ class AccessEventResource extends Resource
                 TextColumn::make('path')->label('Adresse demandée')->limit(40)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('created_at', 'desc')
-            // Rangé par pays (0.18.1), dans l'ordre de la carte : le plus de tentatives d'abord, pays inconnu à la fin.
+            // Par date, du plus récent au plus ancien ; « Pays » en option (0.20.1). Regroupé (0.18.1), dans l'ordre de la carte : le plus de tentatives d'abord, pays inconnu à la fin.
             ->groups([
                 Group::make('country')->label('Pays')->titlePrefixedWithLabel(false)->collapsible()
                     ->getTitleFromRecordUsing(fn (AccessEvent $record) => GeoIp::name($record->country))
@@ -107,7 +107,6 @@ class AccessEventResource extends Resource
                             ->whereColumn('totals.country', 'access_events.country')->whereIn('totals.type', AccessEvent::ATTEMPTS))
                         ->orderBy('access_events.country')),
             ])
-            ->defaultGroup('country')
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(50)
             ->filters([

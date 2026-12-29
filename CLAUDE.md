@@ -46,7 +46,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `AccessEventResource::summary()` aussi sur l'écran Sécurité. Carte du monde (0.18.0) au-dessus du tableau :
   `ListAccessEvents::origins()` (types `AccessEvent::ATTEMPTS`, suit l'onglet et les filtres), vue
   `filament.pages.access-map`, fond `App\Support\WorldMap` (Natural Earth, hébergé ici ; copie de HM).
-  Tableau groupé par pays (0.18.1), même ordre que la carte. Détail (0.19.0) : `AccessDetail`, UNE ligne par tentative
+  Tableau par date ; groupement par pays en option (0.20.1), même ordre que la carte. Détail (0.19.0) : `AccessDetail`, UNE ligne par tentative
   (`capture()`, appelé par `AccessEvent` ; 12 mois, 500 par adresse et par jour ; jamais de cookie, de contenu de
   formulaire, de paramètre secret ni de jeton de secours), lu par `App\Services\Security\AccessHistory` (action
   « Détail » du tableau, vue `filament.pages.access-history`) ; `App\Support\UserAgent` (navigateur, système, robot) ;

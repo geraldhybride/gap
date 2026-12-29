@@ -146,7 +146,14 @@ class AccessHistoryTest extends TestCase
         $this->assertSame([28.0, 14.0], array_slice(array_column($origins['countries'], 'radius'), 0, 2), 'Quatre fois moins : rayon moitié moindre.');
         $this->assertNull($origins['countries'][2]['point'], 'Pays inconnu : compté, pas placé.');
 
-        // Tableau rangé par pays, dans l'ordre de la carte, le plus récent d'abord dans chaque pays (0.18.1).
+        // Par date par défaut, tous pays confondus (0.20.1).
+        $dates = $page->instance()->getTableRecords()->map(fn (AccessEvent $e) => $e->created_at->getTimestamp())->all();
+        $this->assertSame(collect($dates)->sortDesc()->values()->all(), array_values($dates));
+        $this->assertNull($page->instance()->getTableGrouping());
+
+        // En option, rangé par pays, dans l'ordre de la carte, le plus récent d'abord dans chaque pays (0.18.1).
+        $page->set('tableGrouping', 'country');
+        $this->assertSame('country', $page->instance()->getTableGrouping()?->getId());
         $rows = $page->instance()->getTableRecords();
         $this->assertSame(['US', 'US', 'FR', 'FR', 'FR', 'FR', 'FR', null], $rows->pluck('country')->all());
         $this->assertSame([8, 4], $rows->take(2)->pluck('hits')->all());
