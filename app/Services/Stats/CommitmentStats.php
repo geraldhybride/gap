@@ -60,7 +60,12 @@ class CommitmentStats extends Report
         $enough = min($record['total'], $before['total']) >= Track::MIN_TASKS;
 
         return self::kpi('Engagements tenus', self::rate($record['kept'], $record['total']),
-            $record['total'] ? $record['kept'].' sur '.self::plural($record['total'], 'engagement terminé', 'engagements terminés') : 'Aucun engagement terminé',
+            match (true) {
+                $record['total'] === 0 => 'Aucun engagement terminé',
+                // La valeur est déjà « 3 sur 4 » : ne pas la répéter.
+                $record['total'] < Track::MIN_TASKS => 'Parmi les engagements terminés',
+                default => $record['kept'].' sur '.$record['total'].' engagements terminés',
+            },
             $enough ? $this->delta($record['kept'] / $record['total'], $before['kept'] / $before['total'], self::points(...), true) : null,
             help: 'Tâches promises terminées dans la période, au plus tard à leur dernière date promise.');
     }
@@ -89,7 +94,7 @@ class CommitmentStats extends Report
         $rows = array_map(function (array $b) {
             $record = Track::recordOf($this->closed()->filter(fn (Task $t) => $t->closed_at >= $b['from'] && $t->closed_at < $b['to']));
 
-            return ['label' => $b['label'], 'bars' => [[[1, $record['kept']], [3, $record['late']]]], 'text' => $record['total'] ? $record['kept'].' / '.$record['total'] : ''];
+            return ['label' => $b['label'], 'bars' => [[[1, $record['kept']], [3, $record['late']]]], 'text' => $record['total'] ? $record['kept'].' sur '.$record['total'] : ''];
         }, $this->period->buckets());
 
         $task = fn (?Task $t) => $t ? ['text' => $t->cardName(), 'url' => Dashboard::taskUrl($t)] : '—';

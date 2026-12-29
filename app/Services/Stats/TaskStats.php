@@ -28,6 +28,17 @@ class TaskStats extends Report
         return self::day(Task::query()->whereNull('notion_id')->min('created_at'), Task::query()->min('closed_at'));
     }
 
+    /** Les tâches reprises de Notion gardent leur date de création : elles apparaissent avant le début des données. */
+    public function notice(): ?string
+    {
+        $notice = parent::notice();
+        $since = $this->since();
+        $imported = $notice !== null && $since !== null
+            && $this->createdNow()->contains(fn (Task $t) => $t->notion_id !== null && $t->created_at->lessThan($since->startOfDay()));
+
+        return $imported ? $notice.' Les tâches créées avant viennent de la reprise de Notion.' : $notice;
+    }
+
     private function created(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
         return Task::query()->where('created_at', '>=', $from)->where('created_at', '<', $to)->with(['client', 'type', 'channel'])->get();

@@ -173,6 +173,32 @@ class StatsTest extends TestCase
         $this->assertStringContainsString('/statistiques/engagements', $overview['url']);
     }
 
+    public function test_kept_commitments_read_as_kept_out_of_finished(): void
+    {
+        foreach (range(1, 4) as $i) {
+            $this->done('2026-12-15 10:00', 3, ['planned_minutes' => 60, 'promised_on' => $i === 1 ? '2026-12-14' : '2026-12-15']);
+        }
+        $stats = new CommitmentStats(Period::make('mois'));
+        $this->assertContains('3 sur 4', array_column($this->block($stats->blocks(), 'Tenus et en retard')['rows'], 'text'));
+        $kept = $this->kpi($stats->kpis(), 'Engagements tenus');
+        $this->assertSame(['3 sur 4', 'Parmi les engagements terminés'], [$kept['value'], $kept['sub']]);
+
+        $this->done('2026-12-15 10:00', 3, ['planned_minutes' => 60, 'promised_on' => '2026-12-15']);
+        $kept = $this->kpi((new CommitmentStats(Period::make('mois')))->kpis(), 'Engagements tenus');
+        $this->assertSame(['80 %', '4 sur 5 engagements terminés'], [$kept['value'], $kept['sub']]);
+    }
+
+    public function test_tasks_imported_from_notion_are_explained(): void
+    {
+        $this->done('2026-12-15 10:00');
+        $this->assertStringNotContainsString('Notion', (string) (new TaskStats(Period::make('mois')))->notice());
+
+        $old = Task::create(['name' => 'Ancienne']);
+        $old->forceFill(['notion_id' => 'n-1', 'created_at' => CarbonImmutable::parse('2026-12-02')])->save();
+        $this->assertStringContainsString('commencent le 14/12/2026. Les tâches créées avant viennent de la reprise de Notion.', (new TaskStats(Period::make('mois')))->notice());
+        $this->assertNull((new TaskStats(Period::make('semaine')))->notice());
+    }
+
     public function test_projects_and_objectives_with_time_and_idleness(): void
     {
         $client = Client::create(['name' => 'Bonzom']);

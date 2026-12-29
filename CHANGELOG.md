@@ -2,6 +2,14 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.19.1 — 29 décembre 2026 à 16 h 18
+
+### Corrections
+- **Statistiques › Engagements** : le graphique écrit « 3 sur 4 » (tenus sur terminés) au lieu de « 3 / 4 », qui se lisait
+  comme 4 retards. Le détail du chiffre « Engagements tenus » ne le répète plus.
+- **Statistiques › Tâches** : l'avertissement précise que les tâches créées avant le début des données viennent de la
+  reprise de Notion.
+
 ## 0.19.0 — 29 décembre 2026 à 16 h 09
 
 ### Ajouts
