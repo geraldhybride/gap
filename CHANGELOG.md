@@ -2,6 +2,15 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.20.2 — 29 décembre 2026 à 22 h 45
+
+### Corrections
+- **Sécurité** : bibliothèques mises à jour pour corriger les failles connues. GAP n'était pas concerné par la faille
+  critique de Livewire 4 annoncée le 29/12/2026.
+
+### Technique
+- Filament 4.17.7, Laravel 13.49.0, Livewire 3.8.15, Symfony 7.4.27, Guzzle 8.9.1 ; `composer audit` ne signale plus rien.
+
 ## 0.20.1 — 29 décembre 2026 à 17 h 03
 
 ### Modifications
