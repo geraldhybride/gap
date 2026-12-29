@@ -32,6 +32,12 @@ class AccessEvent extends Model
         'bypass_used' => ['Lien de secours utilisé', 'warning'],
     ];
 
+    /** Tentatives de connexion placées sur la carte du monde (0.18.0) : ni les déconnexions, ni la création du lien. */
+    public const ATTEMPTS = ['login', 'connector_login', 'login_refused', 'country_refused', 'bypass_used'];
+
+    /** Parmi elles, celles qui ont été refusées. */
+    public const REFUSED = ['login_refused', 'country_refused'];
+
     protected $fillable = ['type', 'ip', 'country', 'email', 'path', 'user_agent', 'hits', 'created_at', 'last_seen_at'];
 
     protected function casts(): array

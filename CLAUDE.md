@@ -43,7 +43,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `GoogleController` (login, connector_login, login_refused), `RestrictToFrance` (country_refused),
   `TemporaryAccessController` (bypass_used), l'action de l'écran Sécurité (bypass_created) et l'écouteur `Logout`
   (`AppServiceProvider`). Écran `AccessEventResource` (Réglages › Historique des accès, `/historique-acces`), résumé
-  `AccessEventResource::summary()` aussi sur l'écran Sécurité. Purge à 12 mois (`model:prune`, 04:40). Tests :
+  `AccessEventResource::summary()` aussi sur l'écran Sécurité. Carte du monde (0.18.0) au-dessus du tableau :
+  `ListAccessEvents::origins()` (types `AccessEvent::ATTEMPTS`, suit l'onglet et les filtres), vue
+  `filament.pages.access-map`, fond `App\Support\WorldMap` (Natural Earth, hébergé ici ; copie de HM). Purge à 12 mois (`model:prune`, 04:40). Tests :
   `AccessHistoryTest`.
 - Réglages clé => valeur : `App\Models\AppSetting` (en cache).
 - Écrans : Accueil (`Dashboard`, cartes au choix `App\Support\DashboardCards` : une entrée de `CARDS` + une vue `filament/pages/dashboard/<clé>` par carte, disposition dans `users.preferences` « dashboard.cards », mode personnalisation sur place repris de HM ; liens vers la liste filtrée par `Dashboard::tasksUrl()`), Réglages › Sécurité (`Security`), Réglages › Demandes (voir « Demandes de fonctionnalités »),

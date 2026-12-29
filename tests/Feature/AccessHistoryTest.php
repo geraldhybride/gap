@@ -7,6 +7,7 @@ use App\Filament\Resources\AccessEvents\Pages\ListAccessEvents;
 use App\Models\AccessEvent;
 use App\Services\Security\GeoIp;
 use App\Services\Security\TemporaryAccess;
+use App\Support\WorldMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
@@ -110,5 +111,41 @@ class AccessHistoryTest extends TestCase
         $this->artisan('model:prune', ['--model' => [AccessEvent::class]]);
         $this->assertModelMissing($old);
         $this->assertSame(2, AccessEvent::query()->count());
+    }
+
+    public function test_the_world_map_counts_attempts_by_country_and_follows_tabs_and_filters(): void
+    {
+        $this->signIn();
+        $this->assertStringContainsString('id="land"', file_get_contents(public_path(WorldMap::IMAGE)));
+        AccessEvent::query()->delete();
+        $this->get('/historique-acces')->assertOk()->assertDontSee('Origine des tentatives');
+
+        $event = fn (string $type, ?string $ip, ?string $country, int $hits = 1, int $days = 0) => AccessEvent::query()->create(
+            ['type' => $type, 'ip' => $ip, 'country' => $country, 'hits' => $hits, 'created_at' => now()->subDays($days)]);
+        $event('login', self::FRANCE, 'FR');
+        $event('login', self::FRANCE, 'FR');
+        $event('login_refused', '90.1.2.4', 'FR');
+        $event('logout', self::FRANCE, 'FR');
+        $event('bypass_created', self::FRANCE, 'FR');
+        $event('country_refused', self::ABROAD, 'US', 8);
+        $event('country_refused', self::ABROAD, 'US', 4, 10);
+        $event('login', '10.0.0.1', null);
+
+        $page = Livewire::test(ListAccessEvents::class)->assertSee('Origine des tentatives de connexion')->assertSee('États-Unis');
+        $origins = $page->instance()->origins();
+        $this->assertSame(16, $origins['attempts']);
+        $this->assertSame(['US', 'FR', ''], array_column($origins['countries'], 'code'));
+        $this->assertSame([12, 3, 1], array_column($origins['countries'], 'attempts'), 'Ni déconnexion ni création du lien de secours.');
+        $this->assertSame([12, 1, 0], array_column($origins['countries'], 'refused'));
+        $this->assertSame([1, 2, 1], array_column($origins['countries'], 'addresses'));
+        $this->assertSame([28.0, 14.0], array_slice(array_column($origins['countries'], 'radius'), 0, 2), 'Quatre fois moins : rayon moitié moindre.');
+        $this->assertNull($origins['countries'][2]['point'], 'Pays inconnu : compté, pas placé.');
+
+        $page->filterTable('recent');
+        $this->assertSame(8, $page->instance()->origins()['countries'][0]['attempts']);
+        $page->resetTableFilters()->set('activeTab', 'connexions');
+        $this->assertSame(['FR', ''], array_column($page->instance()->origins()['countries'], 'code'));
+
+        $this->get('/historique-acces')->assertOk()->assertSee('/images/gap/world-1.svg#land', false);
     }
 }

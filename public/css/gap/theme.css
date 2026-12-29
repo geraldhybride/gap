@@ -2111,3 +2111,29 @@ html.dark .gs-bad { color: var(--danger-400); }
 /* Rubrique aux nombreux onglets : la barre défile au lieu de couper les derniers. */
 .lb-section-track { overflow-x: auto; scrollbar-width: none; }
 .lb-section-track::-webkit-scrollbar { display: none; }
+
+/* ---------- Historique des accès : carte du monde (0.18.0, reprise de Hybride Manager) ---------- */
+.lb-origins { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 1.5rem 2rem; }
+.lb-origins-title { font-size: 1.1rem; font-weight: 600; }
+.lb-origins-subtitle { font-size: .9rem; font-weight: 600; margin-bottom: .5rem; }
+.lb-origins-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; margin-top: .6rem; font-size: .8rem; color: var(--lb-muted); }
+.lb-origins-key { display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border: 2px solid var(--primary-600); border-radius: 999px; background: var(--primary-600); vertical-align: -1px; }
+.lb-origins-key-refused { background: transparent; }
+.lb-origins-map { position: relative; margin-top: 1rem; }
+.lb-origins-map svg { display: block; width: 100%; height: auto; }
+.lb-origins-land { fill: var(--lb-line); stroke: var(--lb-card); stroke-width: .7; }
+.lb-origins-hit { fill: transparent; }
+.lb-origins-bubble { fill: var(--primary-600); fill-opacity: .8; stroke: var(--lb-card); stroke-width: 2; }
+/* Toutes refusées : bulle creuse (la forme distingue, pas seulement la couleur). */
+.lb-origins-refused .lb-origins-bubble { fill-opacity: .15; stroke: var(--primary-600); }
+html.dark .lb-origins-refused .lb-origins-bubble { stroke: var(--primary-400); }
+html.dark .lb-origins-key { border-color: var(--primary-400); }
+.lb-origins-dot { cursor: default; outline: none; }
+.lb-origins-dot:hover .lb-origins-bubble { fill-opacity: 1; }
+.lb-origins-dot:focus-visible .lb-origins-bubble { fill-opacity: 1; stroke: var(--lb-ink); }
+.lb-origins-refused:hover .lb-origins-bubble, .lb-origins-refused:focus-visible .lb-origins-bubble { fill-opacity: .4; }
+.lb-origins-tip { position: absolute; z-index: 5; display: grid; gap: .1rem; padding: .6rem .8rem; border: 1px solid var(--lb-line); border-radius: .75rem; background: var(--lb-card); color: var(--lb-ink); box-shadow: 0 8px 24px -8px rgb(0 0 0 / .3); font-size: .8rem; white-space: nowrap; pointer-events: none; }
+.lb-origins-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--lb-line); font-size: .875rem; }
+.lb-origins-list strong { font-variant-numeric: tabular-nums; }
+.lb-origins-side .lb-muted { margin-top: .75rem; }
+@media (max-width: 1023px) { .lb-origins { grid-template-columns: minmax(0, 1fr); } }

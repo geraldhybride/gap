@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.18.0 — 29 décembre 2026 à 15 h 55
+
+### Ajouts
+- **Réglages › Historique des accès** : carte du monde des tentatives de connexion, avec une bulle par pays (plus elle est
+  grande, plus il y a eu de tentatives), pleine si au moins un accès a été accepté, creuse si tout a été refusé. Le détail
+  s'affiche au survol, les principaux pays à côté. La carte suit l'onglet et les filtres du tableau.
+
+### Technique
+- Fond de carte Natural Earth hébergé dans GAP : rien n'est demandé à un service extérieur.
+
 ## 0.17.3 — 28 décembre 2026 à 20 h 43
 
 ### Modifications
