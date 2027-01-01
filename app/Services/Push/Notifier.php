@@ -7,6 +7,7 @@ use App\Models\PushSubscription;
 use App\Models\SentNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Notifications de GAP sur les appareils abonnés (0.7.0). Types (cases de Réglages › Notifications, réglage
@@ -56,12 +57,20 @@ class Notifier
             return null;
         }
 
-        $sent->delivered = $this->sender->send(PushSubscription::query()->get(), [
-            'title' => $sent->title,
-            'body' => $sent->body,
-            'url' => url($url),
-            'tag' => $type.'-'.$sent->id,
-        ]);
+        try {
+            $sent->delivered = $this->sender->send(PushSubscription::query()->get(), [
+                'title' => $sent->title,
+                'body' => $sent->body,
+                'url' => url($url),
+                'tag' => $type.'-'.$sent->id,
+            ]);
+        } catch (Throwable $e) {
+            // Envoi impossible : la trace « déjà envoyée » est retirée, le prochain passage réessaie (0.21.2).
+            report($e);
+            $sent->delete();
+
+            return null;
+        }
         $sent->save();
 
         return $sent;

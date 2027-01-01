@@ -58,7 +58,8 @@ class CalendarSync
 
         try {
             $items = $this->google->events($from, $to);
-            $result = DB::transaction(fn () => $this->store($items, $from, $to, $readAt));
+            $distant = $this->distantSlots($items, $from, $to);
+            $result = DB::transaction(fn () => $this->store($items, $distant, $from, $to, $readAt));
         } catch (Throwable $e) {
             CalendarSettings::recordSync(false, $e instanceof CalendarException ? $e->getMessage() : 'Erreur : '.$e->getMessage());
             throw $e;
@@ -186,8 +187,23 @@ class CalendarSync
         Task::query()->whereNotNull('calendar_event_id')->update(['calendar_event_id' => null]);
     }
 
+    /**
+     * Créneaux de tâches absents de la réponse, relus un par un, hors de la transaction. Une tâche close dont la date est
+     * hors de la fenêtre n'est plus suivie (0.21.2) : sinon chaque ancienne tâche ajoute un appel à chaque lecture.
+     *
+     * @return array<string, ?array>
+     */
+    private function distantSlots(array $items, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return Task::query()->whereNotNull('calendar_event_id')
+            ->whereNotIn('calendar_event_id', array_column($items, 'id'))
+            ->where(fn ($q) => $q->open()->orWhere(fn ($w) => $w->where('due_on', '>=', $from->toDateString())->where('due_on', '<', $to->toDateString())))
+            ->pluck('calendar_event_id')
+            ->mapWithKeys(fn (string $id) => [$id => $this->google->event($id)])->all();
+    }
+
     /** @return array{events: int, moved: int, unlinked: int} */
-    private function store(array $items, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $readAt): array
+    private function store(array $items, array $distant, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $readAt): array
     {
         $seen = [];
         $moved = 0;
@@ -216,12 +232,12 @@ class CalendarSync
         CalendarEvent::query()->where('starts_at', '<', $to)->where('ends_at', '>', $from)
             ->whereNotIn('google_id', array_keys($seen) ?: [''])->delete();
 
-        // Créneaux de tâches absents de la fenêtre : relus un par un (déplacés loin, ou supprimés dans Google).
+        // Créneaux de tâches absents de la fenêtre : déplacés loin, ou supprimés dans Google.
         foreach ($tasks as $id => $task) {
-            if (isset($seen[$id])) {
+            if (isset($seen[$id]) || ! array_key_exists($id, $distant)) {
                 continue;
             }
-            $item = $this->google->event($id);
+            $item = $distant[$id];
             if ($item === null || ($item['status'] ?? '') === 'cancelled') {
                 $this->quietly($task, ['calendar_event_id' => null, 'calendar_wanted' => false]);
                 CalendarEvent::query()->where('google_id', $id)->delete();
@@ -341,7 +357,7 @@ class CalendarSync
         $start = CarbonImmutable::parse($task->due_on->toDateString().' '.substr((string) $task->due_time, 0, 5), $tz);
         $end = $start->addMinutes($task->calendar_minutes ?: self::DEFAULT_MINUTES);
         // Adresse écrite à la main : le job tourne hors de Filament (pas de panneau courant pour getUrl()).
-        $url = url('/taches/liste').'?tableAction=edit&tableActionRecord='.$task->id;
+        $url = url($task->path());
 
         return [
             'summary' => $task->name,

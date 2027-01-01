@@ -476,6 +476,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Mise en ligne : commit + push, puis `ssh g.hybride.app ~/g.hybride.app/deploy.sh` (script : `deploy/deploy.sh`).
 - Cron : `schedule:run` chaque minute avec `/opt/alt/php83/usr/bin/php`. Toujours `withoutOverlapping(n)` AVEC une durée
   (sans elle, verrou de 24 h si le processus est tué).
+- Une seule définition (0.21.2) : tâches terminées = `Task::finished()` (`closed_at`, gardé à l'archivage), en attente =
+  `Task::waiting()`, minutes de rendez-vous = `CalendarEvent::busyMinutes()`, adresse d'une fiche = `Task::path()`.
+  Réglages lus par `Cache::memo()`. `.htaccess` : cache d'un an pour un fichier statique dont l'adresse porte `v=`.
 - En-têtes de sécurité (0.21.1) : middleware global `SecurityHeaders` ; les images ne viennent que de GAP et de Google
   (`img-src`) : toute nouvelle source d'images s'y ajoute. HTTPS forcé dans `public/.htaccess`.
 - Texte écrit par un agent et affiché en Markdown : toujours `App\Support\SafeMarkdown::html()`, jamais `->markdown()`.

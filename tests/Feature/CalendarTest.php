@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Connections;
 use App\Filament\Pages\TaskBoard;
@@ -232,6 +233,24 @@ class CalendarTest extends TestCase
         app(CalendarSync::class)->pull();
         Queue::assertPushed(PushTaskToCalendar::class, 2);
         $this->assertSame('2026-12-21T09:00:00+01:00', $this->google[$id]['start']['dateTime']);
+    }
+
+    public function test_old_finished_tasks_are_no_longer_read_one_by_one(): void
+    {
+        $this->connect();
+        $make = fn (string $name, string $day) => Task::create(['name' => $name, 'due_on' => $day, 'due_time' => '09:00', 'calendar_wanted' => true])->fresh();
+        $old = $make('Ancienne', '2026-10-01');
+        $open = $make('Oubliée', '2026-10-02');
+        $old->update(['state' => TaskState::Done]);
+        $this->google = []; // absentes de la fenêtre et supprimées dans Google
+        $this->calls = [];
+
+        app(CalendarSync::class)->pull();
+
+        $this->assertCount(0, $this->calls('GET', $old->calendar_event_id));
+        $this->assertCount(1, $this->calls('GET', $open->calendar_event_id));
+        $this->assertNotNull($old->fresh()->calendar_event_id);
+        $this->assertNull($open->fresh()->calendar_event_id);
     }
 
     public function test_a_slot_deleted_in_google_unlinks_the_task_and_keeps_its_date(): void

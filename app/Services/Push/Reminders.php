@@ -52,7 +52,7 @@ class Reminders
             $title = 'À '.$at->format('H:i').' : '.$task->name;
             $body = $task->client ? $task->client->name : 'Tâche sans client';
             $sent += (int) (bool) $this->notifier->notify('due', 'due:'.$task->id.':'.$at->format('Y-m-d H:i'), $title, $body,
-                '/taches/liste?tableAction=edit&tableActionRecord='.$task->id);
+                $task->path());
         }
 
         return $sent;

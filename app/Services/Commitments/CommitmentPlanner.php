@@ -154,7 +154,7 @@ final class CommitmentPlanner
     {
         $workdays = array_map(fn (int $offset) => $offset + 1, WeekDays::offsets()); // 1 = lundi … 7 = dimanche
         [$allDay, $events] = CalendarEvent::query()->whereNull('task_id')
-            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->get(['summary', 'starts_at', 'ends_at', 'all_day', 'task_id'])
+            ->where('starts_at', '<', $to->addDay())->where('ends_at', '>', $from)->orderBy('starts_at')->get(['summary', 'starts_at', 'ends_at', 'all_day', 'task_id'])
             ->partition(fn (CalendarEvent $e) => $e->all_day)->all();
         $absences = $allDay->filter(fn (CalendarEvent $e) => $e->isAbsence());
         $events = $events->reject(fn (CalendarEvent $e) => Capacity::isReservedMeeting($e->summary));
@@ -172,14 +172,7 @@ final class CommitmentPlanner
 
                 continue;
             }
-            $end = $day->addDay();
-            $meetings = (int) $events->sum(function (CalendarEvent $e) use ($day, $end) {
-                $start = max($e->starts_at->getTimestamp(), $day->getTimestamp());
-                $stop = min($e->ends_at->getTimestamp(), $end->getTimestamp());
-
-                return $stop > $start ? intdiv($stop - $start, 60) : 0;
-            });
-            $minutes = Capacity::dayMinutes($meetings);
+            $minutes = Capacity::dayMinutes(CalendarEvent::busyMinutes($events, $day, $day->addDay()));
             $days[$day->toDateString()] = $day->equalTo($from) ? max(0, $minutes - $loggedToday) : $minutes;
         }
 

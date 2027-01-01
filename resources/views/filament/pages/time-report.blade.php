@@ -81,7 +81,7 @@
     <x-filament::section heading="Par client">
         @if ($clients)
             <table class="gr-table">
-                <thead><tr><th>Client</th><th class="gr-num">Touch time</th><th class="gr-num">Facturable</th><th class="gr-num">Part</th><th class="gr-num">Saisies</th></tr></thead>
+                <thead><tr><th>Client</th><th class="gr-num">Touch time</th><th class="gr-num">Facturable</th><th class="gr-num">Part facturable</th><th class="gr-num">Saisies</th></tr></thead>
                 <tbody>
                     @foreach ($clients as $row)
                         <tr>

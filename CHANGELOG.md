@@ -2,6 +2,22 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.21.2 — 1er janvier 2027 à 19 h 02
+
+### Modifications
+- **Accueil et écrans plus rapides** : les réglages sont lus une fois par page (trois fois moins de requêtes sur l'accueil) ;
+  styles et scripts gardés par le navigateur.
+- **Google Agenda** : les anciennes tâches terminées ne sont plus relues une par une.
+- **Tâches** : nouveaux filtres « Aujourd'hui et en retard », « 7 prochains jours » et « En attente (état ou suivi) ».
+
+### Corrections
+- **Accueil** : « Voir les tâches » ouvre exactement la liste annoncée par la carte (à faire, 7 prochains jours, en attente) ;
+  le délai moyen s'écrit en jours, comme dans les Statistiques.
+- **Engagements** : deux rendez-vous qui se chevauchent ne sont plus comptés deux fois dans la capacité.
+- **Statistiques et engagements** : une tâche terminée puis archivée reste comptée, avec sa date de fin.
+- **Notifications** : un envoi impossible est réessayé au passage suivant.
+- **Claude** : plus de temps saisi à une date à venir.
+
 ## 0.21.1 — 1er janvier 2027 à 18 h 42
 
 ### Modifications

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Enums\TaskState;
 use App\Filament\Pages\Concerns\EditsTasks;
 use App\Models\Task;
 use App\Support\Duration;
@@ -58,7 +57,7 @@ class TasksDone extends Page
     {
         $days = array_key_exists($this->days, self::PERIODS) ? $this->days : 30;
         $tasks = Task::query()->with(['client', 'type', 'openTimer', 'hmOrder', 'project', 'notes:id,title'])->withSum('timeEntries', 'minutes')
-            ->where('state', TaskState::Done)
+            ->finished()
             ->where('closed_at', '>=', now()->subDays($days)->startOfDay())
             ->orderByDesc('closed_at')->get();
 

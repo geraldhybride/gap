@@ -5,7 +5,7 @@
     @else
         @include('filament.pages.dashboard._tasks', ['rows' => $upcoming, 'mode' => 'due'])
         @if ($upcomingCount > $upcoming->count())
-            <a class="gd-more" href="{{ $listUrl }}">Voir les {{ $upcomingCount }} tâches →</a>
+            <a class="gd-more" href="{{ $upcomingUrl }}">Voir les {{ $upcomingCount }} tâches →</a>
         @endif
     @endif
 </x-filament::section>

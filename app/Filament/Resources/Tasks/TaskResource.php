@@ -26,6 +26,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
@@ -119,8 +120,9 @@ class TaskResource extends Resource
                 SelectFilter::make('track')->label('Suivi')->options(TaskTrack::class)->multiple(),
                 SelectFilter::make('type_id')->label('Type')->options(fn () => TaskOption::choices(TaskOptionField::Type))->multiple(),
                 SelectFilter::make('due')->label('Échéance')
-                    ->options(['late' => 'En retard', 'today' => 'Aujourd\'hui', 'week' => 'Cette semaine', 'none' => 'Sans échéance'])
+                    ->options(['todo' => 'Aujourd\'hui et en retard', 'late' => 'En retard', 'today' => 'Aujourd\'hui', 'next' => '7 prochains jours', 'week' => 'Cette semaine', 'none' => 'Sans échéance'])
                     ->query(fn (Builder $query, array $data) => self::dueScope($query, $data['value'] ?? null)),
+                Filter::make('waiting')->label('En attente (état ou suivi)')->toggle()->query(fn (Builder $query) => $query->waiting()),
             ])
             ->persistFiltersInSession()
             ->persistSearchInSession()
@@ -166,6 +168,8 @@ class TaskResource extends Resource
         return match ($due) {
             'late' => $query->whereDate('due_on', '<', $today),
             'today' => $query->whereDate('due_on', $today),
+            'todo' => $query->whereDate('due_on', '<=', $today),
+            'next' => $query->whereDate('due_on', '>', $today)->whereDate('due_on', '<=', $today->addDays(7)),
             'week' => $query->whereDate('due_on', '>=', $today->startOfWeek())->whereDate('due_on', '<=', $today->endOfWeek()),
             'none' => $query->whereNull('due_on'),
             default => $query,

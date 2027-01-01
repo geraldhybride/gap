@@ -157,7 +157,7 @@ class Dashboard extends BaseDashboard
         $upcoming = $byDue($open()->whereDate('due_on', '>', $today)->whereDate('due_on', '<=', $today->addDays(7)));
         $inbox = $open()->where('track', TaskTrack::Inbox)->latest('created_at')->latest('id');
         $urgent = $byDue($open()->where('state', TaskState::Urgent));
-        $waiting = $byDue($open()->where(fn (Builder $q) => $q->where('state', TaskState::Waiting)->orWhere('track', TaskTrack::Waiting)));
+        $waiting = $byDue($open()->waiting());
         $byClient = collect($week->byClient());
 
         return [
@@ -193,10 +193,11 @@ class Dashboard extends BaseDashboard
             'waitingCount' => (clone $waiting)->count(),
             'lateUrl' => self::tasksUrl(['due' => ['value' => 'late']]),
             'todayUrl' => self::tasksUrl(['due' => ['value' => 'today']]),
+            'focusUrl' => self::tasksUrl(['due' => ['value' => 'todo']]),
+            'upcomingUrl' => self::tasksUrl(['due' => ['value' => 'next']]),
             'inboxUrl' => self::tasksUrl(['track' => ['values' => [TaskTrack::Inbox->value]]]),
             'urgentUrl' => self::tasksUrl(['state' => ['values' => [TaskState::Urgent->value]]]),
-            'waitingUrl' => self::tasksUrl(['track' => ['values' => [TaskTrack::Waiting->value]]]),
-            'listUrl' => self::tasksUrl(),
+            'waitingUrl' => self::tasksUrl(['waiting' => ['isActive' => true]]),
             'doneUrl' => TasksDone::getUrl(),
             'clients' => $byClient->take(5)->all(),
             'clientsMax' => (int) ($byClient->max('minutes') ?: 0),

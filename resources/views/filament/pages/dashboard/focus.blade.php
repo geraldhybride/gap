@@ -4,7 +4,7 @@
     @else
         @include('filament.pages.dashboard._tasks', ['rows' => $focus, 'mode' => 'due'])
         @if ($focusCount > $focus->count())
-            <a class="gd-more" href="{{ $late ? $lateUrl : $todayUrl }}">Voir les {{ $focusCount }} tâches →</a>
+            <a class="gd-more" href="{{ $focusUrl }}">Voir les {{ $focusCount }} tâches →</a>
         @endif
     @endif
 </x-filament::section>

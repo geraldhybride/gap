@@ -51,7 +51,7 @@ abstract class GapTool extends Tool
 
     protected static function taskUrl(Task $task): string
     {
-        return url('/taches/liste').'?tableAction=edit&tableActionRecord='.$task->id;
+        return url($task->path());
     }
 
     protected static function clientUrl(Client $client): string

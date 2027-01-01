@@ -109,7 +109,7 @@ class ClaudeConnectorTest extends TestCase
             'grant_type' => 'authorization_code', 'client_id' => $client->getKey(), 'redirect_uri' => self::CALLBACK,
             'code' => $params['code'], 'code_verifier' => $verifier,
         ])->assertOk()->json();
-        $this->assertSame(3600, $tokens['expires_in']);
+        $this->assertEqualsWithDelta(3600, $tokens['expires_in'], 10); // secondes passées pendant le test
         $this->assertNotEmpty($tokens['refresh_token']);
 
         $this->app['auth']->forgetGuards();
@@ -359,6 +359,7 @@ class ClaudeConnectorTest extends TestCase
         $this->assertSame('2026-12-15 08:00', $internal->started_at->format('Y-m-d H:i'));
 
         $this->assertTrue($this->tool('saisir_temps', ['tache_id' => $task->id, 'duree' => 'longtemps'])['error']);
+        $this->assertTrue($this->tool('saisir_temps', ['tache_id' => $task->id, 'duree' => '30', 'date' => now()->addDay()->toDateString()])['error'], 'Jamais dans le futur.');
         $this->assertSame(2, TimeEntry::count());
         $this->assertSame(['time_logged', 'time_logged'], ActivityLog::query()->pluck('action')->all());
     }

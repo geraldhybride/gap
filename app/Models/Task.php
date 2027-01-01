@@ -64,7 +64,12 @@ class Task extends Model
     {
         static::saving(function (Task $task) {
             if ($task->isDirty('state')) {
-                $task->closed_at = $task->state === TaskState::Done ? ($task->closed_at ?? now()) : null;
+                // Archiver une tâche terminée garde sa date de fin (0.21.2) ; archivée sans être terminée, elle n'en a pas.
+                $task->closed_at = match ($task->state) {
+                    TaskState::Done => $task->closed_at ?? now(),
+                    TaskState::Archived => $task->closed_at,
+                    default => null,
+                };
             }
             $task->creatingNow = ! $task->exists;
             // Engagement (0.12.0) : jamais sans temps prévu ; une date promise qualifie la tâche.
@@ -300,6 +305,24 @@ class Task extends Model
     public function channel(): BelongsTo
     {
         return $this->belongsTo(TaskOption::class, 'channel_id');
+    }
+
+    /** Chemin de la fiche, hors du panneau (agenda, notifications, connecteur Claude) : la seule adresse écrite en dur. */
+    public function path(): string
+    {
+        return '/taches/liste?tableAction=edit&tableActionRecord='.$this->id;
+    }
+
+    /** Terminées, même archivées ensuite : la seule définition pour les listes, les statistiques et les engagements. */
+    public function scopeFinished(Builder $query): Builder
+    {
+        return $query->whereNotNull('closed_at');
+    }
+
+    /** En attente d'un retour, par l'état ou par le suivi. */
+    public function scopeWaiting(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where('state', TaskState::Waiting)->orWhere('track', TaskTrack::Waiting));
     }
 
     public function scopeOpen(Builder $query): Builder

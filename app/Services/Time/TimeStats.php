@@ -2,7 +2,6 @@
 
 namespace App\Services\Time;
 
-use App\Enums\TaskState;
 use App\Models\Client;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -93,7 +92,7 @@ class TimeStats
     /** Tâches clôturées dans la période : nombre, TT, LD et ratio TT / LD. */
     public function flow(): array
     {
-        $tasks = Task::query()->where('state', TaskState::Done)
+        $tasks = Task::query()->finished()
             ->where('closed_at', '>=', $this->from)->where('closed_at', '<', $this->to)
             ->withSum('timeEntries', 'minutes')->get();
         $touch = (int) $tasks->sum(fn (Task $t) => $t->touchMinutes());

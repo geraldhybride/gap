@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Commitments\Capacity;
 use App\Services\Commitments\CommitmentPlanner;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -40,6 +41,28 @@ class CalendarEvent extends Model
     public function isAbsence(): bool
     {
         return $this->all_day && $this->task_id === null && Capacity::isAbsence($this->summary);
+    }
+
+    /**
+     * Minutes occupées de [du, au[, chevauchements comptés une fois : même calcul pour les engagements et les Statistiques.
+     *
+     * @param  iterable<self>  $events  rendez-vous à heure fixe, triés par début
+     */
+    public static function busyMinutes(iterable $events, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        $total = 0;
+        $end = $from->getTimestamp();
+        $limit = $to->getTimestamp();
+        foreach ($events as $event) {
+            $start = max($end, $event->starts_at->getTimestamp());
+            $stop = min($limit, $event->ends_at->getTimestamp());
+            if ($stop > $start) {
+                $total += $stop - $start;
+                $end = $stop;
+            }
+        }
+
+        return intdiv($total, 60);
     }
 
     /** « 09:30 – 10:30 », ou « Journée ». */

@@ -37,18 +37,7 @@ class AgendaStats extends Report
     /** Minutes occupées de [du, au[, chevauchements comptés une fois. */
     private static function busy(Collection $events, CarbonImmutable $from, CarbonImmutable $to): int
     {
-        $total = 0;
-        $end = $from->getTimestamp();
-        foreach ($events->where('all_day', false)->sortBy('starts_at') as $event) {
-            $start = max($end, $event->starts_at->getTimestamp());
-            $stop = min($to->getTimestamp(), $event->ends_at->getTimestamp());
-            if ($stop > $start) {
-                $total += $stop - $start;
-                $end = $stop;
-            }
-        }
-
-        return intdiv($total, 60);
+        return CalendarEvent::busyMinutes($events->where('all_day', false)->sortBy('starts_at'), $from, $to);
     }
 
     /** @return array{days: int, absent: int} jours ouvrés travaillés, et jours ouvrés d'absence */

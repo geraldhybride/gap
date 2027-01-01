@@ -22,7 +22,8 @@ class AppSetting extends Model
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        $all = Cache::rememberForever(self::CACHE_KEY, fn () => self::query()->pluck('value', 'key')->all());
+        // memo() (0.21.2) : lu une fois par requête, au lieu d'une requête au cache (en base) à chaque appel.
+        $all = Cache::memo()->rememberForever(self::CACHE_KEY, fn () => self::query()->pluck('value', 'key')->all());
 
         return array_key_exists($key, $all) ? json_decode((string) $all[$key], true) : $default;
     }
@@ -30,6 +31,6 @@ class AppSetting extends Model
     public static function put(string $key, mixed $value): void
     {
         self::query()->updateOrCreate(['key' => $key], ['value' => json_encode($value)]);
-        Cache::forget(self::CACHE_KEY);
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 }

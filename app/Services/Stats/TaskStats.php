@@ -2,7 +2,6 @@
 
 namespace App\Services\Stats;
 
-use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\TasksDone;
@@ -46,7 +45,7 @@ class TaskStats extends Report
 
     private function done(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
-        return Task::query()->where('state', TaskState::Done)->where('closed_at', '>=', $from)->where('closed_at', '<', $to)
+        return Task::query()->finished()->where('closed_at', '>=', $from)->where('closed_at', '<', $to)
             ->with(['client', 'type', 'channel'])->get();
     }
 

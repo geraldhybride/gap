@@ -2,7 +2,6 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\TaskState;
 use App\Enums\TaskTrack;
 use App\Models\Client;
 use App\Models\Task;
@@ -64,7 +63,7 @@ class ListerTachesTool extends GapTool
             'aujourdhui' => $query->open()->whereDate('due_on', $today),
             'retard' => $query->open()->whereDate('due_on', '<', $today),
             'semaine' => $query->open()->whereDate('due_on', '>=', $today->startOfWeek())->whereDate('due_on', '<=', $today->endOfWeek()),
-            'terminees' => $query->where('state', TaskState::Done)->where('closed_at', '>=', $today->subDays(30)),
+            'terminees' => $query->finished()->where('closed_at', '>=', $today->subDays(30)),
             default => $query->open(),
         };
 

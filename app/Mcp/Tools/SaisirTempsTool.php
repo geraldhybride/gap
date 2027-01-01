@@ -59,6 +59,9 @@ class SaisirTempsTool extends GapTool
         if ($day === false || $start === false) {
             return Response::error('Date ou heure illisible : AAAA-MM-JJ (ou JJ/MM/AAAA) et HH:MM.');
         }
+        if ($day && $day->isAfter(today())) {
+            return Response::error('Le temps se saisit pour aujourd\'hui ou un jour passé, pas pour une date à venir.');
+        }
 
         $billable = $request->get('facturable');
         $entry = app(TimeTracker::class)->log(
