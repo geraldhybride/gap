@@ -54,4 +54,12 @@ return [
         'push' => (bool) env('GAP_CALENDAR_PUSH', true),
     ],
 
+    /*
+     * Sauvegarde de la base (sauvegarde:base) : dossier hors de l'application, donc hors du web et des mises en ligne.
+     */
+    'backup' => [
+        'path' => env('GAP_BACKUP_PATH', dirname(base_path()).'/sauvegardes'),
+        'days' => (int) env('GAP_BACKUP_DAYS', 30),
+    ],
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Services\Calendar;
 
+use App\Jobs\PushTaskToCalendar;
 use App\Models\CalendarEvent;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
@@ -14,6 +15,8 @@ use Throwable;
  *
  * - pull() : relit les rendez-vous de la fenêtre window() dans calendar_events ; le créneau d'une tâche déplacé dans
  *   Google déplace la tâche (échéance, heure, durée) ; supprimé dans Google, la tâche perd son créneau (date gardée).
+ *   Créneau inchangé dans Google depuis la copie locale mais différent de la tâche (0.21.0) : c'est GAP qui a changé,
+ *   l'envoi est en attente ou a échoué ; la tâche est gardée et renvoyée.
  * - pushTask() : une tâche cochée « Créneau dans Google Agenda » et datée avec une heure a son événement, créé ou
  *   mis à jour ; décochée, sans heure ou supprimée, l'événement est retiré. Appelée par l'événement saved de Task
  *   (job PushTaskToCalendar), jamais pendant pull() (drapeau $applying : pas d'aller-retour sans fin).
@@ -51,9 +54,11 @@ class CalendarSync
     {
         [$from, $to] = self::window();
 
+        $readAt = CarbonImmutable::now();
+
         try {
             $items = $this->google->events($from, $to);
-            $result = DB::transaction(fn () => $this->store($items, $from, $to));
+            $result = DB::transaction(fn () => $this->store($items, $from, $to, $readAt));
         } catch (Throwable $e) {
             CalendarSettings::recordSync(false, $e instanceof CalendarException ? $e->getMessage() : 'Erreur : '.$e->getMessage());
             throw $e;
@@ -182,12 +187,14 @@ class CalendarSync
     }
 
     /** @return array{events: int, moved: int, unlinked: int} */
-    private function store(array $items, CarbonImmutable $from, CarbonImmutable $to): array
+    private function store(array $items, CarbonImmutable $from, CarbonImmutable $to, CarbonImmutable $readAt): array
     {
         $seen = [];
         $moved = 0;
         $unlinked = 0;
         $tasks = Task::query()->whereNotNull('calendar_event_id')->get()->keyBy('calendar_event_id');
+        // Lues avant les suppressions ci-dessous : elles disent si c'est Google qui a changé (movedInGoogle()).
+        $copies = CalendarEvent::query()->whereIn('google_id', $tasks->keys())->get()->keyBy('google_id');
 
         foreach ($items as $item) {
             $id = (string) ($item['id'] ?? '');
@@ -195,11 +202,14 @@ class CalendarSync
                 continue;
             }
             $task = $tasks->get($id);
-            if ($task && $this->applyToTask($task, $item)) {
+            $seen[$id] = true;
+            if ($copies->get($id)?->updated_at?->greaterThan($readAt)) {
+                continue; // créneau envoyé par GAP pendant la lecture : la réponse de Google est déjà périmée
+            }
+            if ($task && $this->reconcile($task, $item, $copies->get($id))) {
                 $moved++;
             }
             $this->saveEvent($item, $task?->id);
-            $seen[$id] = true;
         }
 
         // Copies locales de la fenêtre absentes de la réponse : supprimées ou sorties de la fenêtre.
@@ -216,20 +226,56 @@ class CalendarSync
                 $this->quietly($task, ['calendar_event_id' => null, 'calendar_wanted' => false]);
                 CalendarEvent::query()->where('google_id', $id)->delete();
                 $unlinked++;
-            } elseif ($this->applyToTask($task, $item)) {
-                $moved++;
+            } else {
+                if ($this->reconcile($task, $item, $copies->get($id))) {
+                    $moved++;
+                }
+                $this->saveEvent($item, $task->id);
             }
         }
 
         return ['events' => count($seen), 'moved' => $moved, 'unlinked' => $unlinked];
     }
 
+    /** Tâche et créneau différents : celui des deux qui a changé l'emporte (Google si les deux). Vrai si la tâche a bougé. */
+    private function reconcile(Task $task, array $item, ?CalendarEvent $copy): bool
+    {
+        if ($copy === null || $this->movedInGoogle($item, $copy)) {
+            return $this->applyToTask($task, $item);
+        }
+        if ($this->changes($task, $item) !== []) {
+            PushTaskToCalendar::dispatch($task->id)->afterCommit();
+        }
+
+        return false;
+    }
+
+    private function movedInGoogle(array $item, CalendarEvent $copy): bool
+    {
+        [$start, $end, $allDay] = $this->times($item);
+
+        return $start !== null && ($allDay !== $copy->all_day || ! $start->equalTo($copy->starts_at) || ! $end->equalTo($copy->ends_at));
+    }
+
     /** Recopie dans la tâche la date, l'heure et la durée de son créneau ; vrai si elle a bougé. */
     private function applyToTask(Task $task, array $item): bool
     {
+        $changes = $this->changes($task, $item);
+        if ($changes === []) {
+            return false;
+        }
+
+        $this->quietly($task, $changes);
+
+        return true;
+    }
+
+    /** Ce qui changerait dans la tâche pour suivre son créneau ; vide si tout est pareil. */
+    private function changes(Task $task, array $item): array
+    {
         [$start, $end, $allDay] = $this->times($item);
         if (! $start) {
-            return false;
+            return [];
         }
 
         $changes = [
@@ -240,15 +286,15 @@ class CalendarSync
 
         $same = $task->due_on?->toDateString() === $changes['due_on']
             && ($task->due_time ? substr((string) $task->due_time, 0, 5) : null) === $changes['due_time']
-            && (int) $task->calendar_minutes === (int) $changes['calendar_minutes'];
+            && self::minutes($task->calendar_minutes) === self::minutes($changes['calendar_minutes']);
 
-        if ($same) {
-            return false;
-        }
+        return $same ? [] : $changes;
+    }
 
-        $this->quietly($task, $changes);
-
-        return true;
+    /** Durée réelle du créneau : sans durée, celle par défaut (sinon l'écart renverrait le créneau à chaque lecture). */
+    private static function minutes(?int $minutes): int
+    {
+        return max(5, $minutes ?: self::DEFAULT_MINUTES);
     }
 
     private function saveEvent(array $item, ?int $taskId): void

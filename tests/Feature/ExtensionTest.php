@@ -178,8 +178,9 @@ class ExtensionTest extends TestCase
         $this->getJson('/api/extension/chronos')->assertJsonPath('chronos.0.oublie', true);
         $this->postJson("/api/extension/chronos/{$entry->id}/arreter", ['fin' => '2026-12-18T19:00:00+01:00'])->assertUnprocessable()->assertJsonValidationErrors('fin');
         $this->postJson("/api/extension/chronos/{$entry->id}/arreter", ['fin' => '2026-12-18T08:00:00+01:00'])->assertUnprocessable();
-        $this->postJson("/api/extension/chronos/{$entry->id}/arreter", ['fin' => '2026-12-18T11:30:00+01:00'])->assertOk();
+        $this->postJson("/api/extension/chronos/{$entry->id}/arreter", ['fin' => '2026-12-18T10:30:00.000Z'])->assertOk(); // UTC, comme l'envoie l'extension
         $this->assertSame(150, $entry->fresh()->minutes);
+        $this->assertSame('2026-12-18 11:30:00', $entry->fresh()->getRawOriginal('ended_at'));
     }
 
     public function test_open_tasks_and_clients_are_searched(): void

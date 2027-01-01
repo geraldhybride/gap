@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\TaskTrack;
 use App\Filament\Pages\Connections;
 use App\Filament\Pages\TaskBoard;
+use App\Jobs\PushTaskToCalendar;
 use App\Jobs\RefreshCalendar;
 use App\Models\AppSetting;
 use App\Models\CalendarEvent;
@@ -210,6 +211,27 @@ class CalendarTest extends TestCase
         $this->assertSame(90, $task->calendar_minutes);
         $this->assertSame([], $this->calls('PATCH'), 'Le déplacement venu de Google ne repart pas vers Google.');
         $this->assertSame([], $this->calls('POST', '/calendars/primary/events'));
+    }
+
+    public function test_a_change_made_in_gap_is_not_undone_while_it_waits_to_be_sent(): void
+    {
+        $this->connect();
+        $task = Task::create(['name' => 'Revue', 'due_on' => '2026-12-17', 'due_time' => '09:00', 'calendar_wanted' => true]);
+        $id = $task->fresh()->calendar_event_id;
+
+        // Déplacée dans GAP, envoi encore en file quand Google est relu.
+        Queue::fake();
+        $task->fresh()->update(['due_on' => '2026-12-21']);
+        $this->assertSame(0, app(CalendarSync::class)->pull()['moved']);
+        $this->assertSame('2026-12-21', $task->fresh()->due_on->toDateString());
+        Queue::assertPushed(PushTaskToCalendar::class, 2); // le changement, puis la relance
+        $this->assertSame('2026-12-17T09:00:00+01:00', $this->google[$id]['start']['dateTime']);
+
+        // Une fois envoyée, plus rien à relancer, même sans durée choisie.
+        app(CalendarSync::class)->pushTask($task->fresh());
+        app(CalendarSync::class)->pull();
+        Queue::assertPushed(PushTaskToCalendar::class, 2);
+        $this->assertSame('2026-12-21T09:00:00+01:00', $this->google[$id]['start']['dateTime']);
     }
 
     public function test_a_slot_deleted_in_google_unlinks_the_task_and_keeps_its_date(): void

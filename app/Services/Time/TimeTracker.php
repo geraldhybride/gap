@@ -88,7 +88,8 @@ class TimeTracker
         if (! $entry->isRunning()) {
             return $entry;
         }
-        $end = $at ?? $entry->paused_at ?? CarbonImmutable::now();
+        // L'extension Chrome envoie l'heure de fin en UTC : enregistrée, comme le reste, à l'heure de Paris.
+        $end = ($at ?? $entry->paused_at ?? CarbonImmutable::now())->setTimezone(config('app.timezone'));
         if ($entry->paused_at && $end->greaterThan($entry->paused_at)) {
             $end = $entry->paused_at;
         }

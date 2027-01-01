@@ -2,9 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Console\Commands\BackupDatabase;
 use App\Filament\Resources\AccessEvents\AccessEventResource;
 use App\Http\Middleware\RestrictToFrance;
 use App\Models\AccessEvent;
+use App\Models\AppSetting;
 use App\Services\Security\GeoIp;
 use App\Services\Security\TemporaryAccess;
 use BackedEnum;
@@ -78,7 +80,23 @@ class Security extends Page
             'attribution' => GeoIp::ATTRIBUTION,
             'summary' => AccessEventResource::summary(7),
             'recent' => AccessEvent::query()->latest('id')->limit(8)->get(),
+            'backup' => $this->backup(),
             'historyUrl' => AccessEventResource::getUrl(),
         ];
+    }
+
+    /** Dernière sauvegarde de la base ; en alerte si elle a échoué ou date de plus de 36 heures. */
+    private function backup(): array
+    {
+        $last = AppSetting::get(BackupDatabase::SETTING);
+        if (! is_array($last)) {
+            return ['ok' => false, 'label' => 'aucune pour l\'instant'];
+        }
+        $at = CarbonImmutable::parse($last['at']);
+        $when = $at->timezone(config('app.timezone'))->format('d/m/Y à H:i');
+
+        return $last['ok']
+            ? ['ok' => $at->greaterThan(now()->subHours(36)), 'label' => $when.' ('.number_format($last['size'] / 1024, 0, ',', ' ').' Ko)']
+            : ['ok' => false, 'label' => 'échec le '.$when.' : '.$last['message']];
     }
 }

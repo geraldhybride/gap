@@ -51,6 +51,14 @@
             </dl>
             <p class="gs-note">À créer avant un déplacement à l'étranger ou l'usage d'un VPN. En SSH : php artisan gap:filtre lien.</p>
         </x-filament::section>
+
+        <x-filament::section heading="Sauvegarde de la base" icon="heroicon-o-circle-stack">
+            <dl class="gs-dl">
+                <dt>Dernière</dt>
+                <dd class="{{ $backup['ok'] ? 'gs-ok' : 'gs-bad' }}">{{ $backup['label'] }}</dd>
+            </dl>
+            <p class="gs-note">Chaque nuit à 3 h 20, gardée {{ config('gap.backup.days') }} jours sur le serveur, hors du web. À la main : php artisan sauvegarde:base.</p>
+        </x-filament::section>
     </div>
 
     <x-filament::section heading="Activité des 7 derniers jours" icon="heroicon-o-finger-print">

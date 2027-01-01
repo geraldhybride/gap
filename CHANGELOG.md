@@ -2,6 +2,21 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.21.0 — 1er janvier 2027 à 18 h 37
+
+### Ajouts
+- **Sauvegarde de la base** chaque nuit à 3 h 20, gardée 30 jours sur le serveur. La date de la dernière s'affiche dans
+  Sécurité, en rouge si elle a échoué ou date de plus de 36 heures.
+
+### Corrections
+- **Liens vers une tâche terminée** : la fiche s'ouvre depuis la recherche, les Statistiques ou Claude, même quand la liste
+  ne montre pas la tâche. Même correction pour une demande livrée.
+- **Agenda** : une tâche déplacée dans GAP ne revient plus à son ancienne date quand Google Agenda est relu avant l'envoi
+  du changement ; un envoi qui a échoué est relancé.
+- **Extension Chrome** : l'heure de fin corrigée d'un chrono oublié est enregistrée à l'heure de Paris (la durée était juste).
+- **Tâches de fond** : une commande interrompue par l'hébergeur ne bloque plus la file, les agents ou les notifications
+  pendant 24 heures, mais 10 à 60 minutes au plus.
+
 ## 0.20.3 — 1er janvier 2027 à 17 h 24
 
 ### Ajouts
