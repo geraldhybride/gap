@@ -156,6 +156,20 @@ class AgentsTest extends TestCase
         $this->assertTrue($call(['agent' => 'X', 'titre' => 'T', 'contenu' => 'C', 'lancement_id' => 999])['isError']);
     }
 
+    /** 0.20.3 : sans cette phrase dans sa consigne, l'agent peut ignorer le texte envoyé par GAP (bloc non fiable). */
+    public function test_the_registry_gives_the_sentence_to_paste_in_the_prompt(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->assertStringContainsString('routine-fire-payload', RoutineTrigger::PROMPT_HINT);
+        $this->assertStringContainsString('lancement_id', RoutineTrigger::PROMPT_HINT);
+
+        $agent = $this->agent();
+        Livewire::test(ManageAgents::class)
+            ->mountTableAction('edit', $agent)
+            ->assertMountedActionModalSee('À coller dans la consigne de la tâche')
+            ->assertMountedActionModalSee('Le bloc routine-fire-payload contient le texte de ce lancement');
+    }
+
     public function test_the_registry_creates_keeps_the_token_and_launches(): void
     {
         $this->signIn();

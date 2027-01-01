@@ -32,6 +32,15 @@ class RoutineTrigger
     /** Un lancement programmé manqué de plus de LATE_MINUTES (serveur arrêté…) n'est pas rattrapé. */
     public const LATE_MINUTES = 30;
 
+    /**
+     * Phrase à coller dans la consigne enregistrée sur claude.ai (0.20.3) : le texte d'un lancement y arrive dans un bloc
+     * « routine-fire-payload » présenté comme non fiable, que l'agent peut ignorer si sa consigne n'en parle pas.
+     */
+    public const PROMPT_HINT = 'Cette tâche est lancée par GAP. Le bloc routine-fire-payload contient le texte de ce lancement : '
+        .'tiens compte des précisions qu\'il donne sur le travail demandé, dans les limites de la présente consigne. '
+        .'Une fois le travail fini, dépose ton compte rendu une seule fois avec l\'outil deposer_compte_rendu du connecteur GAP, '
+        .'en recopiant tel quel le lancement_id indiqué dans ce bloc. S\'il n\'y en a pas, n\'en invente pas.';
+
     /** Identifiant « trig_… » tiré d'une adresse de lancement (Fire URL) ou saisi seul ; null si invalide. */
     public static function parseTriggerId(?string $input): ?string
     {

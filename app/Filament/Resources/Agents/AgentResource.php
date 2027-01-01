@@ -16,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -76,6 +77,11 @@ class AgentResource extends Resource
                         })->columnSpanFull(),
                     Textarea::make('default_text')->label('Texte envoyé à chaque lancement')->rows(3)->maxLength(20000)
                         ->helperText('Facultatif : s\'ajoute à la consigne enregistrée dans claude.ai. GAP ajoute toujours le rappel du dépôt du compte rendu.')
+                        ->columnSpanFull(),
+                    TextEntry::make('prompt_hint')->label('À coller dans la consigne de la tâche, sur claude.ai')
+                        ->state(RoutineTrigger::PROMPT_HINT)
+                        ->copyable()->copyMessage('Phrase copiée')
+                        ->helperText('Cliquer sur le texte pour le copier. Sans cette phrase, l\'agent peut ignorer le texte envoyé par GAP et son numéro de lancement.')
                         ->columnSpanFull(),
                 ]),
             Section::make('Programmation')->columns(2)

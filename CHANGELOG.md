@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.20.3 — 1er janvier 2027 à 17 h 24
+
+### Ajouts
+- **Agents, Registre** : une phrase à copier dans la consigne de chaque tâche planifiée de claude.ai. Sans elle, l'agent
+  peut ignorer le texte envoyé par GAP et le numéro de son lancement.
+
+### Technique
+- Parcours complet vérifié en réel : agent lancé depuis GAP, compte rendu déposé et rattaché à son lancement en
+  13 secondes (demande n° 3).
+
 ## 0.20.2 — 29 décembre 2026 à 22 h 45
 
 ### Corrections

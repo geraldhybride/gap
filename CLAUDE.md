@@ -258,7 +258,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   nom et son dernier lancement réussi de moins de 24 h sans compte rendu).
 - API d'Anthropic expérimentale (doc : platform.claude.com/docs/en/api/claude-code/routines-fire) : aucune lecture du
   résultat, le compte rendu arrive par le connecteur. Le déclencheur s'ajoute sur claude.ai/code/routines (jeton
-  affiché une seule fois) ; la tâche planifiée doit avoir le connecteur GAP.
+  affiché une seule fois) ; la tâche planifiée doit avoir le connecteur GAP. Le texte envoyé y arrive dans un bloc
+  `<routine-fire-payload>` présenté comme NON FIABLE : la consigne enregistrée doit dire d'en tenir compte
+  (`RoutineTrigger::PROMPT_HINT`, à copier depuis le Registre, 0.20.3). Parcours complet vérifié en réel le 01/01/2027.
 
 ## Extension Chrome des chronos (0.8.0)
 
