@@ -28,7 +28,8 @@ class EnsureClaudeAccess
             return self::refused('Compte non autorisé dans GAP.');
         }
 
-        if ($token === null || ! $token->can(Registrar::OAUTH_SCOPE)) {
+        // L'extension Chrome ne sert qu'aux chronos, même avec un jeton qui demanderait la portée de Claude.
+        if ($token === null || ! $token->can(Registrar::OAUTH_SCOPE) || $token->oauth_client_id === config('gap.extension.client_id')) {
             return self::refused('Jeton non prévu pour le connecteur Claude.');
         }
 

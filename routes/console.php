@@ -43,3 +43,6 @@ Schedule::command('model:prune', ['--model' => [AccessDetail::class, AccessEvent
 
 // Sauvegarde de la base (0.21.0) : chaque nuit, hors du dossier de l'application, gardée 30 jours.
 Schedule::command('sauvegarde:base')->dailyAt('03:20')->withoutOverlapping(60);
+
+// Connexions Claude et extension (0.21.1) : jetons expirés et clients jamais autorisés.
+Schedule::command('connexions:purger')->dailyAt('04:50')->withoutOverlapping(60);

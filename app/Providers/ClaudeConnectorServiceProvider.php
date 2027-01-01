@@ -17,6 +17,12 @@ use Laravel\Passport\Passport;
  */
 class ClaudeConnectorServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Connexion « par appareil » de Passport : inutilisée (ni table, ni client). Avant l'enregistrement des routes.
+        Passport::$deviceCodeGrantEnabled = false;
+    }
+
     public function boot(): void
     {
         Passport::authorizationView('mcp.authorize');
@@ -25,6 +31,16 @@ class ClaudeConnectorServiceProvider extends ServiceProvider
         Passport::tokensCan([
             Registrar::OAUTH_SCOPE => 'Lire et écrire dans GAP depuis Claude',
             config('gap.extension.scope') => 'Chronos de GAP depuis l\'extension Chrome',
+        ]);
+
+        // Découverte et enregistrement automatique, ouverts à tous : chaque enregistrement crée un client OAuth, d'où une
+        // limite par jour (par adresse d'abord : une seule adresse ne peut pas épuiser la limite commune). 0.21.1.
+        RateLimiter::for('oauth-connecteur', fn (Request $request) => [
+            Limit::perMinute(30)->by('oauth:'.$request->ip()),
+            ...($request->is('oauth/register') ? [
+                Limit::perDay(10)->by('oauth-client:'.$request->ip()),
+                Limit::perDay(100)->by('oauth-client'),
+            ] : []),
         ]);
 
         // Les appels de Claude arrivent d'adresses différentes à chaque requête : limite par compte.

@@ -50,11 +50,12 @@ class ModifierTacheTool extends GapTool
         }
 
         $before = $task->name;
+        $previous = self::previousValues($task, $changes);
         $task->update($changes);
         $task->load(['client', 'project.objective', 'objective', 'type'])->loadSum('timeEntries', 'minutes');
 
         $what = ($changes['state'] ?? null) === TaskState::Done ? 'Tâche terminée : ' : 'Tâche modifiée : ';
-        $this->record($request, 'task_updated', $task, $what.$before, self::loggedArguments($request));
+        $this->record($request, 'task_updated', $task, $what.$before, self::loggedArguments($request) + $previous);
 
         return self::json(['resultat' => trim($what, ' :').'.'] + self::task($task));
     }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AgentReports;
 
 use App\Filament\Resources\AgentReports\Pages\ManageAgentReports;
 use App\Models\AgentReport;
+use App\Support\SafeMarkdown;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -58,7 +59,7 @@ class AgentReportResource extends Resource
             TextEntry::make('run.created_at')->label('Lancement par GAP')->dateTime('d/m/Y à H:i')
                 ->prefix(fn (AgentReport $record) => 'n° '.$record->agent_run_id.' du ')->visible(fn (AgentReport $record) => $record->agent_run_id !== null),
             TextEntry::make('task.name')->label('Tâche')->placeholder('—'),
-            TextEntry::make('body')->label('Compte rendu')->markdown()->columnSpanFull(),
+            TextEntry::make('body')->label('Compte rendu')->prose()->formatStateUsing(fn (string $state) => SafeMarkdown::html($state))->columnSpanFull(),
         ]);
     }
 

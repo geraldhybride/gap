@@ -258,6 +258,8 @@ class ClaudeConnectorTest extends TestCase
         $task->refresh();
         $this->assertSame(TaskTrack::InProduction, $task->track);
         $this->assertNull($task->due_on);
+        $details = ActivityLog::query()->latest('id')->first()->details;
+        $this->assertSame(['inbox', '2026-12-18'], [$details['avant : suivi'], $details['avant : echeance']]);
 
         $this->tool('modifier_tache', ['tache_id' => $task->id, 'etat' => 'done']);
         $this->assertSame(TaskState::Done, $task->fresh()->state);

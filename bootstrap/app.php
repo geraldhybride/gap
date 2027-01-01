@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\LimitConnectorAccounts;
 use App\Http\Middleware\RestrictToFrance;
+use App\Http\Middleware\SecurityHeaders;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Blocage hors France, global : les pages de Filament n'utilisent pas le groupe « web ».
         $middleware->prepend(RestrictToFrance::class);
+        // En-têtes de sécurité (0.21.1) : ajouté après, donc le plus à l'extérieur.
+        $middleware->prepend(SecurityHeaders::class);
         // Adresses du connecteur Claude : jamais dans les écrans (posé aussi sur le panneau Filament).
         $middleware->web(append: [LimitConnectorAccounts::class]);
         // Notifications de Google Agenda (et des services des étapes suivantes) : protégées par leur propre jeton.

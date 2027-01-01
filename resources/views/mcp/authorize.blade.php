@@ -4,6 +4,8 @@
     $extension = (string) $client->getKey() === config('gap.extension.client_id');
     $allowed = $extension ? $user->isAllowed() : $user->canUseConnector();
     $what = $extension ? 'l\'extension Chrome' : 'Claude';
+    // Le nom est choisi par le demandeur : l'adresse de retour et la date, elles, ne trompent pas (0.21.1).
+    $returnTo = parse_url((string) ($request->redirect_uri ?: ($client->redirect_uris[0] ?? '')), PHP_URL_HOST);
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -23,6 +25,11 @@
                 <strong style="color:#1f2937;">{{ $client->name }}</strong> demande à utiliser GAP en votre nom
                 (<strong style="color:#1f2937;">{{ $user->email }}</strong>).
                 <br><a href="{{ request()->fullUrlWithQuery(['prompt' => 'login']) }}" style="color:#a21968;">Utiliser une autre adresse</a>
+            </p>
+            <p style="font-size:.9rem; line-height:1.5; margin:0 0 1rem; padding:.75rem; background:#f3f4f6; border-radius:.75rem;">
+                Retour vers <strong>{{ $returnTo ?: 'adresse inconnue' }}</strong>, connexion enregistrée le
+                {{ $client->created_at?->timezone(config('app.timezone'))->format('d/m/Y à H:i') }}.
+                <br>Si vous n'avez pas lancé cette connexion vous-même, refusez.
             </p>
             <ul style="text-align:left; color:#4b5563; line-height:1.5; margin:0 0 1.25rem; padding-left:1.25rem;">
                 @if ($extension)

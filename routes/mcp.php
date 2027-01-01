@@ -12,7 +12,7 @@ use Laravel\Mcp\Facades\Mcp;
 // Découverte OAuth (.well-known/oauth-protected-resource et oauth-authorization-server) et enregistrement automatique
 // des clients (POST /oauth/register). /oauth/authorize et /oauth/token sont celles de Passport ; /oauth/authorize,
 // ouverte dans le navigateur de Gérald, reste soumise au blocage hors France.
-Route::middleware('throttle:30,1')->group(fn () => Mcp::oauthRoutes());
+Route::middleware('throttle:oauth-connecteur')->group(fn () => Mcp::oauthRoutes());
 
 Mcp::web('/mcp', GapServer::class)
     ->middleware(['auth:api', EnsureClaudeAccess::class, 'throttle:mcp'])

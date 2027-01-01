@@ -2,6 +2,20 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.21.1 — 1er janvier 2027 à 18 h 42
+
+### Modifications
+- **Autorisation d'une connexion Claude** : la page montre l'adresse de retour et la date d'enregistrement, pour repérer une
+  demande que vous n'avez pas lancée.
+- **Agents, Journal** : une tâche modifiée par Claude garde ses anciennes valeurs (« avant : echeance »…), pour revenir en arrière.
+
+### Corrections
+- **Comptes rendus des agents** : mise en forme et liens seulement ; plus d'image distante ni de mise en page libre, qu'une
+  page web piégée aurait pu utiliser pour faire sortir des données.
+- **HTTPS obligatoire** et en-têtes de sécurité sur toutes les pages (affichage dans un autre site refusé, images limitées à GAP).
+- **Connexions Claude** : enregistrements limités à 10 par jour et par adresse ; jetons expirés et connexions jamais
+  autorisées effacés chaque nuit. L'extension Chrome reste limitée aux chronos.
+
 ## 0.21.0 — 1er janvier 2027 à 18 h 37
 
 ### Ajouts

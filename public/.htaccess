@@ -5,6 +5,12 @@
 
     RewriteEngine On
 
+    # Toujours en HTTPS (0.21.1), sauf la validation du certificat
+    RewriteCond %{REQUEST_URI} !^/\.well-known/(acme-challenge|pki-validation)/
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} ^g\.hybride\.app$ [NC]
+    RewriteRule ^ https://g.hybride.app%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -476,6 +476,10 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Mise en ligne : commit + push, puis `ssh g.hybride.app ~/g.hybride.app/deploy.sh` (script : `deploy/deploy.sh`).
 - Cron : `schedule:run` chaque minute avec `/opt/alt/php83/usr/bin/php`. Toujours `withoutOverlapping(n)` AVEC une durée
   (sans elle, verrou de 24 h si le processus est tué).
+- En-têtes de sécurité (0.21.1) : middleware global `SecurityHeaders` ; les images ne viennent que de GAP et de Google
+  (`img-src`) : toute nouvelle source d'images s'y ajoute. HTTPS forcé dans `public/.htaccess`.
+- Texte écrit par un agent et affiché en Markdown : toujours `App\Support\SafeMarkdown::html()`, jamais `->markdown()`.
+- Connexions OAuth : `connexions:purger` chaque nuit ; limites d'enregistrement dans `ClaudeConnectorServiceProvider`.
 - Sauvegarde (0.21.0) : `sauvegarde:base`, chaque nuit, dans `~/g.hybride.app/sauvegardes` (`config('gap.backup')`, 30 jours,
   droits 600) ; état dans Sécurité (AppSetting `backup.last`).
 

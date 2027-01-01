@@ -70,7 +70,7 @@ class GoogleLoginTest extends TestCase
 
         // Même avec une session ouverte : fermée à la première page, dans le panneau comme dans les autres routes.
         $user = User::query()->forceCreate(['name' => 'Gérald', 'email' => 'gerald.gyss@gmail.com']);
-        foreach (['/', '/taches/liste', '/reglages/connexions', '/agenda/connexion', '/oauth/device'] as $path) {
+        foreach (['/', '/taches/liste', '/reglages/connexions', '/agenda/connexion', '/reglages/extension-chrome.zip'] as $path) {
             $this->actingAs($user)->get($path)->assertRedirect('/login');
             $this->assertGuest();
         }

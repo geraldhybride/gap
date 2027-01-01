@@ -9,6 +9,8 @@ use App\Models\Objective;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\Calendar\CalendarSettings;
+use BackedEnum;
+use DateTimeInterface;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -153,5 +155,26 @@ trait WritesTask
     protected static function loggedArguments(Request $request): array
     {
         return collect($request->all())->except('agent')->all();
+    }
+
+    /**
+     * Anciennes valeurs des champs qui changent, pour le journal (0.21.1) : « avant : echeance » => « 2026-12-24 ».
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    protected static function previousValues(Task $task, array $changes): array
+    {
+        $names = ['name' => 'nom', 'project_id' => 'projet_id', 'objective_id' => 'objectif_id', 'due_on' => 'echeance', 'due_time' => 'heure',
+            'track' => 'suivi', 'state' => 'etat', 'summary' => 'resume', 'calendar_wanted' => 'creneau', 'calendar_minutes' => 'duree_creneau'];
+
+        return collect($changes)->mapWithKeys(function ($new, string $field) use ($task, $names) {
+            $old = $task->{$field};
+
+            return ['avant : '.($names[$field] ?? $field) => match (true) {
+                $old instanceof BackedEnum => $old->value,
+                $old instanceof DateTimeInterface => $old->format('Y-m-d'),
+                default => $old,
+            }];
+        })->all();
     }
 }
