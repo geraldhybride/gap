@@ -25,11 +25,6 @@ class AgentReport extends Model
         static::created(fn (AgentReport $report) => NotifyAgentReport::dispatch($report->id));
     }
 
-    public function registeredAgent(): BelongsTo
-    {
-        return $this->belongsTo(Agent::class, 'agent_id');
-    }
-
     public function run(): BelongsTo
     {
         return $this->belongsTo(AgentRun::class, 'agent_run_id');

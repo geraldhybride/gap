@@ -111,7 +111,7 @@ class AccessHistoryTest extends TestCase
             ->assertCanNotSeeTableRecords(AccessEvent::query()->where('type', 'login')->get());
 
         $this->get('/securite')->assertOk()->assertSee('Activité des 7 derniers jours')
-            ->assertSee('Accès refusé hors de France')->assertSee('(5 tentatives)', false)->assertSee('États-Unis');
+            ->assertSee('5 (1 adresse, toutes bloquées)')->assertDontSee('Accès refusé hors de France');
 
         $this->artisan('model:prune', ['--model' => [AccessEvent::class]]);
         $this->assertModelMissing($old);

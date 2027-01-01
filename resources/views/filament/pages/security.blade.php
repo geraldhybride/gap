@@ -71,21 +71,6 @@
             <dt>Tentatives hors de France</dt><dd>{{ $summary['abroadHits'] }} ({{ $summary['abroad'] }} adresse{{ $summary['abroad'] > 1 ? 's' : '' }}, toutes bloquées)</dd>
             <dt>Lien de secours utilisé</dt><dd>{{ $summary['bypass'] }} fois</dd>
         </dl>
-        @if ($recent->isNotEmpty())
-            <table class="gs-table">
-                <thead><tr><th>Date</th><th>Événement</th><th>Adresse</th><th>Pays</th></tr></thead>
-                <tbody>
-                    @foreach ($recent as $event)
-                        <tr>
-                            <td>{{ $event->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i') }}</td>
-                            <td>{{ $event->typeLabel() }}@if ($event->type === 'country_refused' && $event->hits > 1) ({{ $event->hits }} tentatives)@endif</td>
-                            <td>{{ $event->ip }}</td>
-                            <td>{{ \App\Filament\Resources\AccessEvents\AccessEventResource::countryLabel($event->country) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
     </x-filament::section>
 
     @if ($uses)

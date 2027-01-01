@@ -2,10 +2,6 @@
 <x-filament-panels::page>
     @include('filament.gap.tasks.styles')
     <style>
-        .gc-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
-        .gc-kpi { background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; }
-        .gc-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .gc-kpi-label { font-size: .8rem; color: var(--lb-muted); }
         .gp-bar { height: .4rem; margin-top: .5rem; border-radius: 999px; background: var(--gray-200); overflow: hidden; }
         html.dark .gp-bar { background: var(--gray-700); }
         .gp-bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary-600); }

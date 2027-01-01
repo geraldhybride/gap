@@ -2,6 +2,16 @@
 
 GAP (« Gérald App ») : poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil.
 
+## 0.21.3 — 1er janvier 2027 à 19 h 16
+
+### Modifications
+- **Sécurité** : la liste des derniers événements est retirée ; le résumé reste, et le détail est dans Historique des accès.
+
+### Technique
+- Feuille de style allégée de plus de moitié (styles d'Hybride Manager jamais utilisés par GAP), sans changement d'apparence.
+- Code de la reprise Notion retiré, la reprise étant terminée : les tâches gardent leur lien Notion.
+- Requêtes et formulaires recopiés regroupés, code inutilisé retiré, documentation interne mise à jour.
+
 ## 0.21.2 — 1er janvier 2027 à 19 h 02
 
 ### Modifications

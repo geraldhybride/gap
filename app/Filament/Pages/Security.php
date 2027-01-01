@@ -79,7 +79,6 @@ class Security extends Page
             'minutes' => TemporaryAccess::MINUTES,
             'attribution' => GeoIp::ATTRIBUTION,
             'summary' => AccessEventResource::summary(7),
-            'recent' => AccessEvent::query()->latest('id')->limit(8)->get(),
             'backup' => $this->backup(),
             'historyUrl' => AccessEventResource::getUrl(),
         ];

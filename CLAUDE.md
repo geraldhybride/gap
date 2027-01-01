@@ -1,7 +1,7 @@
 # GAP (Gérald App)
 
 Poste de pilotage personnel de Gérald pour son activité chez Hybride Conseil : tâches par client, temps passé
-(lean : touch time, lead time), Google Agenda, agents Claude (tâches planifiées de claude.ai), WhatsApp.
+(lean : touch time, lead time), Google Agenda, agents Claude (tâches planifiées de claude.ai). WhatsApp : mis de côté.
 Un seul utilisateur. Sur https://g.hybride.app. Version : voir `VERSION` ; historique dans `CHANGELOG.md`.
 Cahier des charges du 10/12/2026 : https://claude.ai/artifact/CYqAAyzS8Kyfj6UGNFKjcS (8 étapes, versions 0.1.0 à 0.8.0,
 chacune mise en ligne et validée par Gérald avant la suivante).
@@ -19,10 +19,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - PHP 8.3, Laravel 13, Filament 4 (un seul panneau `app`, à la racine : `App\Providers\Filament\GapPanelProvider`),
   Socialite (Google), `maxmind-db/reader` (base des pays DB-IP Lite).
 - Base MySQL (MariaDB 11.4) en production, SQLite en local et dans les tests. File d'attente `database`, traitée par
-  le planificateur (`queue:work --stop-when-empty`). Pas de build front (ni Vite, ni npm).
-- Thème : `public/css/gap/theme.css` (copie de `labo.css` de HM, classes `.fi-*` de Filament et `.lb-*` du Labo),
-  chargé par la vue `filament.gap.theme`. Navigation : `App\Filament\GapNavigation` (rubriques ; `soon` = étape à
-  venir, grisée), barre `filament.gap.rail`, menu latéral sur mobile. Un nouvel écran se range dans `sections()`.
+  le planificateur (`queue:work --stop-when-empty`). Pas de build front, sauf l'éditeur de notes (`npm run build`).
+- Thème : `public/css/gap/theme.css` (issu de `labo.css` de HM, allégé en 0.21.3 : une classe `.lb-*` vue dans HM n'existe pas forcément ici),
+  chargé par la vue `filament.gap.theme`. Navigation : `App\Filament\GapNavigation` (rubriques), barre `filament.gap.rail`, menu latéral sur mobile. Un nouvel écran se range dans `sections()`.
 
 ## Socle (0.1.0)
 
@@ -33,7 +32,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 - Blocage hors France : middleware GLOBAL `App\Http\Middleware\RestrictToFrance` (prepend dans `bootstrap/app.php` :
   Filament n'utilise pas le groupe « web »). Pays de `config('gap.country_filter.countries')` (FR) d'après
   `App\Services\Security\GeoIp` (`storage/app/geoip`, `geoip:update` le 5 du mois). Chemins ouverts :
-  `RestrictToFrance::OPEN_PATHS` (up, acces-secours, webhooks, mcp et OAuth du futur connecteur Claude). Adresses
+  `RestrictToFrance::OPEN_PATHS` (up, acces-secours, webhooks, mcp et OAuth du connecteur Claude). Adresses
   privées : toujours ouvertes. Base absente : rien n'est bloqué (signalé à l'écran Sécurité). Secours SSH :
   `php artisan gap:filtre etat|on|off|lien`.
 - Lien de secours : `App\Services\Security\TemporaryAccess` (empreinte du secret dans `app_settings`
@@ -147,12 +146,9 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   `commitments-table` ; date remplie par `advise()`, motif obligatoire, jour prévu déplacé seulement si la case est cochée.
 - Saisie rapide : composant `App\Livewire\QuickTask` (crochet BODY_END), ouvert par l'événement Livewire
   `gap-quick-task` : touche N hors d'un champ, ou bouton « Tâche » de la barre du haut (USER_MENU_BEFORE).
-- Reprise Notion (une fois) : `App\Services\Notion\NotionImport` + `gap:import-notion fichier [--proposer]
-  [--limite=N] [--confirmer]`. Fichier JSON (colonnes + lignes) lu depuis Notion par le connecteur de Claude, gardé
-  hors Git dans `storage/app/import/`. Trois temps validés par Gérald : correspondances de clients
-  (`correspondances.json`, choix hm / interne / nouveau), essai sur 10 tâches sans écriture, import complet.
-  Gardés : date de création, lien Notion (`notion_url`, `notion_id` unique : import relançable sans doublon), LD
-  (`notion_lead_time`) ; TT vide.
+- Reprise Notion : terminée le 13/12/2026, code retiré en 0.21.3 (voir l'historique Git). Restent le lien vers la page
+  (`notion_url`, `notion_id`) et l'ancien délai (`notion_lead_time`).
+- Carte de tâche : toujours charger par `Task::forCards()` ; choix d'une tâche dans un formulaire : `TimeActions::taskSelect()`.
 
 ## Temps passé (0.3.0)
 
@@ -236,7 +232,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
   pas notées. Écran Agents › Journal (`ActivityLogResource`, lecture seule).
 - Comptes rendus : `agent_reports` (`AgentReport` : agent, titre, texte Markdown, client, tâche, `read_at`), écran
   Agents › Comptes rendus (`AgentReportResource`, pastille des non lus, lu à l'ouverture ; Markdown nettoyé par
-  Filament). La rubrique Agents n'est plus grisée ; le registre des agents viendra en 0.6.0.
+  Filament). La rubrique Agents n'est plus grisée.
 - Réglages › Connexions : bloc « Connecteur Claude » (adresse, connexions actives par client OAuth, dernier appel),
   action « Couper Claude » (connexions au choix, une par client OAuth et compte : jetons et renouvellements révoqués). Tests `ClaudeConnectorTest` (parcours OAuth
   complet avec PKCE, clés RSA générées dans le test ; sous Windows, `OPENSSL_CONF` vers `extras/ssl/openssl.cnf` du
@@ -455,7 +451,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 
 ## Secrets
 
-- Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM, accès WhatsApp : chiffrés en base, jamais
+- Jetons Google, clés OAuth du connecteur Claude (fichiers `storage/oauth-*.key`), jetons des déclencheurs Claude, clé de l'API HM : chiffrés en base, jamais
   réaffichés après la saisie. Le `.env` de production n'existe que sur le serveur (`chmod 600`) ; jamais dans Git,
   jamais affiché. Le `.env` local pointe vers SQLite (pas vers la production).
 
@@ -489,7 +485,7 @@ chacune mise en ligne et validée par Gérald avant la suivante).
 ## Conventions
 
 - Textes, libellés, commentaires et docs en français ; dates au format français.
-- Versions en 0.x jusqu'à la mise en service (0.Y.0 = étape Y du cahier des charges, Z = correctif). À chaque mise en
+- Versions en 0.x jusqu'à la mise en service (Y = nouvelle fonction, Z = correctif). À chaque mise en
   ligne : `VERSION` (« GAP X.Y.Z (date) », lu par `App\Support\AppVersion`) et entrée en tête de `CHANGELOG.md`,
   titre « ## X.Y.Z — 12 décembre 2026 à 22 h 25 » (heure RÉELLE de mise en ligne, lue avec `date`).
 - Toute modification de schéma passe par une migration.

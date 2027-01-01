@@ -26,7 +26,7 @@ use Throwable;
 
 /**
  * Réglages › Connexions : Hybride Manager (adresse et clé de l'API en lecture, chiffrée, jamais réaffichée ;
- * relecture des clients). Google Agenda, Claude et WhatsApp s'y ajouteront aux étapes suivantes.
+ * relecture des clients), Google Agenda, Claude et extension Chrome.
  */
 class Connections extends Page
 {

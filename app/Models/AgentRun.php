@@ -40,9 +40,4 @@ class AgentRun extends Model
     {
         return self::STATUSES[$this->status] ?? $this->status;
     }
-
-    public function triggerLabel(): string
-    {
-        return self::TRIGGERS[$this->trigger] ?? $this->trigger;
-    }
 }

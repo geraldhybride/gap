@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\TimeEntries;
 
 use App\Filament\Resources\TimeEntries\Pages\ManageTimeEntries;
+use App\Filament\Support\TimeActions;
 use App\Models\Client;
-use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Support\Duration;
 use BackedEnum;
@@ -59,10 +59,7 @@ class TimeEntryResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('task_id')->label('Tâche')->searchable()->live()
-                ->getSearchResultsUsing(fn (string $search) => Task::query()->with('client')->where('name', 'like', "%{$search}%")
-                    ->orderByDesc('updated_at')->limit(30)->get()->mapWithKeys(fn (Task $t) => [$t->id => $t->name.($t->client ? ' · '.$t->client->name : '')])->all())
-                ->getOptionLabelUsing(fn ($value) => Task::find($value)?->name)
+            TimeActions::taskSelect()
                 ->columnSpanFull(),
             Select::make('client_id')->label('Client')->options(fn () => Client::query()->ordered()->pluck('name', 'id')->all())
                 ->searchable()->visible(fn (Get $get) => blank($get('task_id')))->columnSpanFull(),

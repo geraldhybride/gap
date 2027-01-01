@@ -44,7 +44,7 @@ use Filament\Support\Icons\Heroicon;
 /**
  * Navigation de GAP, sur le modèle du Labo de Hybride Manager : une barre de pictos sur grand écran (vue
  * filament.gap.rail), des onglets entre les écrans d'une rubrique (vue filament.gap.section-tabs) et le même
- * classement dans le menu latéral sur mobile. Une seule liste, sections() ; « soon » = étape à venir (grisée) ;
+ * classement dans le menu latéral sur mobile. Une seule liste, sections() ;
  * « hub » = page d'entrée de la rubrique (Tâches : dernière vue choisie). Un nouvel écran se range ici.
  */
 final class GapNavigation
@@ -113,10 +113,6 @@ final class GapNavigation
 
     private static function prepare(array $section): ?array
     {
-        if ($section['soon'] ?? false) {
-            return $section + ['items' => [], 'active' => false];
-        }
-
         $items = self::items($section['screens']);
         if ($items === []) {
             return null;
@@ -138,23 +134,13 @@ final class GapNavigation
         return $prepared;
     }
 
-    /** Menu latéral sur mobile : même classement, rubriques à venir grisées. */
+    /** Menu latéral sur mobile : même classement. */
     public static function build(NavigationBuilder $builder): NavigationBuilder
     {
         $items = [];
         $groups = [];
 
         foreach ([...self::sections(), self::administration()] as $section) {
-            if ($section['soon'] ?? false) {
-                $groups[] = NavigationGroup::make($section['label'])
-                    ->collapsible(false)
-                    ->extraSidebarAttributes(['class' => 'lb-nav-soon', 'aria-disabled' => 'true'])
-                    ->items([NavigationItem::make('Bientôt disponible')->icon($section['icon'])->url(null)
-                        ->extraAttributes(['class' => 'lb-nav-soon'])]);
-
-                continue;
-            }
-
             $screens = self::items($section['screens']);
 
             if (count($section['screens']) === 1) {

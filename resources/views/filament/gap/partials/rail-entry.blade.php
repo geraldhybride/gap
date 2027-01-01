@@ -1,13 +1,7 @@
-{{-- Une rubrique de la barre : à venir (grisée), lien direct (un écran), ou menu de plusieurs écrans. --}}
+{{-- Une rubrique de la barre : lien direct (un écran), ou menu de plusieurs écrans. --}}
 @php($key = $section['key'])
 
-@if ($section['soon'] ?? false)
-    <span class="lb-rail-btn lb-rail-soon" role="link" aria-disabled="true" tabindex="0"
-          data-tip="{{ $section['label'] }} · bientôt disponible" aria-label="{{ $section['label'] }} (bientôt disponible)">
-        <x-filament::icon :icon="$section['icon']" />
-        <span class="lb-rail-label" aria-hidden="true">{{ $section['label'] }}</span>
-    </span>
-@elseif (isset($section['url']))
+@if (isset($section['url']))
     {{-- Rubrique à page d'entrée (Tâches : dernière vue choisie) ; les onglets mènent aux autres écrans. --}}
     <a href="{{ $section['url'] }}" @class(['lb-rail-btn', 'lb-rail-on' => $section['active']])
        data-tip="{{ $section['label'] }}" aria-label="{{ $section['label'] }}" @if ($section['active']) aria-current="page" @endif>

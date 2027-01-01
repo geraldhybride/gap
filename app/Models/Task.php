@@ -313,6 +313,12 @@ class Task extends Model
         return '/taches/liste?tableAction=edit&tableActionRecord='.$this->id;
     }
 
+    /** Tout ce qu'une carte de tâche affiche (Kanban, Semaine, Terminées, fiches) : évite une requête par carte. */
+    public function scopeForCards(Builder $query): Builder
+    {
+        return $query->with(['client', 'type', 'openTimer', 'hmOrder', 'project', 'notes:id,title'])->withSum('timeEntries', 'minutes');
+    }
+
     /** Terminées, même archivées ensuite : la seule définition pour les listes, les statistiques et les engagements. */
     public function scopeFinished(Builder $query): Builder
     {

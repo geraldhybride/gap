@@ -45,15 +45,21 @@ final class TimeActions
             });
     }
 
+    /** Choix d'une tâche par son nom, les plus récentes d'abord. */
+    public static function taskSelect(): Select
+    {
+        return Select::make('task_id')->label('Tâche')->searchable()->live()
+            ->getSearchResultsUsing(fn (string $search) => Task::query()->with('client')->where('name', 'like', "%{$search}%")
+                ->orderByDesc('updated_at')->limit(30)->get()->mapWithKeys(fn (Task $t) => [$t->id => $t->name.($t->client ? ' · '.$t->client->name : '')])->all())
+            ->getOptionLabelUsing(fn ($value) => Task::find($value)?->name);
+    }
+
     /** Champs d'une saisie à la main ; $withTarget = choisir la tâche ou le client (écran Saisies). */
     public static function logSchema(bool $withTarget = false, ?bool $billable = null): array
     {
         return [
             ...($withTarget ? [
-                Select::make('task_id')->label('Tâche')->searchable()->live()
-                    ->getSearchResultsUsing(fn (string $search) => Task::query()->with('client')->where('name', 'like', "%{$search}%")
-                        ->orderByDesc('updated_at')->limit(30)->get()->mapWithKeys(fn (Task $t) => [$t->id => $t->name.($t->client ? ' · '.$t->client->name : '')])->all())
-                    ->getOptionLabelUsing(fn ($value) => Task::find($value)?->name)
+                self::taskSelect()
                     ->helperText('Vide : temps passé pour un client, sans tâche.'),
                 Select::make('client_id')->label('Client')->options(fn () => Client::query()->ordered()->pluck('name', 'id')->all())
                     ->searchable()->visible(fn (Get $get) => blank($get('task_id')))->required(fn (Get $get) => blank($get('task_id'))),

@@ -1,10 +1,6 @@
 <x-filament-panels::page>
     @include('filament.gap.tasks.styles')
     <style>
-        .gc-kpis { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
-        .gc-kpi { background: var(--lb-card, #fff); border-radius: 1.25rem; box-shadow: var(--lb-shadow); padding: 1rem 1.25rem; }
-        .gc-kpi-value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .gc-kpi-label { font-size: .8rem; color: var(--lb-muted); }
         .gc-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .9rem; }
         .gp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
         .gp-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .9rem; }
